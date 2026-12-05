@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { calcTrachNhat } from "../engine/huyenKhong.ts";
+import { BRANCHES } from "../engine/lunarCanChi.ts";
+import { calcQimenEightGates } from "../engine/qimenLite.ts";
 import { convertLunar2Solar, getFullLunarInfo } from "../engine/vietnameseLunar.ts";
 
 interface Props {
@@ -36,6 +38,7 @@ export function LunarCalendarTab({ onSelectDateForApp }: Props) {
   const [convLunarMonth, setConvLunarMonth] = useState(1);
   const [convLunarYear, setConvLunarYear] = useState(today.getFullYear());
   const [convLeap, setConvLeap] = useState(false);
+  const [qmHourIdx, setQmHourIdx] = useState(5); // Giờ Tỵ
 
   const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
   const firstWeekday = (new Date(viewYear, viewMonth - 1, 1).getDay() + 6) % 7; // 0=Mon..6=Sun
@@ -73,6 +76,10 @@ export function LunarCalendarTab({ onSelectDateForApp }: Props) {
   const selectedTrachNhat = useMemo(
     () => calcTrachNhat(viewYear, viewMonth, safeSelectedDay),
     [viewYear, viewMonth, safeSelectedDay]
+  );
+  const qimenGates = useMemo(
+    () => calcQimenEightGates(viewYear, viewMonth, safeSelectedDay, qmHourIdx),
+    [viewYear, viewMonth, safeSelectedDay, qmHourIdx]
   );
 
   const convertedSolar = useMemo(
@@ -129,6 +136,30 @@ export function LunarCalendarTab({ onSelectDateForApp }: Props) {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+            <div style={{ marginTop: 8, borderTop: "1px solid var(--border)", paddingTop: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <strong>Kỳ Môn Bát Môn ({qimenGates.dunType}):</strong>
+                <select
+                  style={{ width: "auto", marginBottom: 0, padding: "4px 8px", fontSize: "0.78rem" }}
+                  value={qmHourIdx}
+                  onChange={(e) => setQmHourIdx(Number(e.target.value))}
+                >
+                  {BRANCHES.map((b, i) => (
+                    <option key={b} value={i}>Giờ {b}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginTop: 6, fontSize: "0.76rem" }}>
+                {qimenGates.gatesByDir.map((g) => (
+                  <div key={g.direction}>
+                    <strong>{g.direction.split(" ")[0]}:</strong>{" "}
+                    <span style={{ color: g.gate.type.includes("Cát") ? "var(--cat)" : g.gate.type.includes("Hung") ? "var(--hung)" : "var(--muted)" }}>
+                      {g.gate.name}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

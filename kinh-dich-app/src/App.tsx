@@ -86,6 +86,7 @@ function HexagramBars({ lines, moving }: { lines: number[]; moving?: number[] })
 export default function App() {
   const [tab, setTab] = useState<"cast" | "lookup" | "ziwei" | "bazi" | "fengshui" | "tuong" | "lunar">("cast");
   const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem("cd_theme") === "light" ? "light" : "dark"));
+  const [shareCopied, setShareCopied] = useState(false);
   const [provinceName, setProvinceName] = useState("Hà Nội");
   const [birthClock, setBirthClock] = useState("09:30");
   const [method, setMethod] = useState<DivinationMethod>("thi_sach");
@@ -149,6 +150,50 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("cd_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get("tab");
+    if (t && ["cast", "lookup", "ziwei", "bazi", "fengshui", "tuong", "lunar"].includes(t)) {
+      setTab(t as typeof tab);
+    }
+    const q = sp.get("q");
+    if (q) setQuestion(q);
+    const linesParam = sp.get("lines");
+    if (linesParam && /^[6789]{6}$/.test(linesParam)) {
+      setValues(linesParam.split("").map(Number) as LineValue[]);
+    }
+    const zw = sp.get("zw");
+    if (zw) {
+      const [y, m, d, g] = zw.split("-");
+      if (Number(y)) setZwYear(Number(y));
+      if (Number(m)) setZwMonth(Number(m));
+      if (Number(d)) setZwDay(Number(d));
+      if (g === "Nữ" || g === "Nam") setZwGender(g);
+    }
+    const by = sp.get("by");
+    if (by && Number(by)) setBirthYear(Number(by));
+    const deg = sp.get("deg");
+    if (deg && !Number.isNaN(Number(deg))) setFacingDeg(Number(deg));
+  }, []);
+
+  const handleCopyShareLink = () => {
+    const sp = new URLSearchParams();
+    sp.set("tab", tab);
+    if (tab === "cast") {
+      sp.set("q", question);
+      sp.set("lines", values.join(""));
+    } else if (tab === "ziwei") {
+      sp.set("zw", `${zwYear}-${zwMonth}-${zwDay}-${zwGender}`);
+    } else if (tab === "fengshui") {
+      sp.set("by", String(birthYear));
+      sp.set("deg", String(facingDeg));
+    }
+    const url = `${window.location.origin}${window.location.pathname}?${sp.toString()}`;
+    navigator.clipboard?.writeText(url);
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 2000);
+  };
 
   const province = useMemo(
     () => VN_PROVINCES.find((p) => p.name === provinceName) ?? VN_PROVINCES[0],
@@ -329,6 +374,13 @@ export default function App() {
           </button>
           <button className={`tab-btn ${tab === "lunar" ? "active" : ""}`} onClick={() => setTab("lunar")}>
             Lịch Vạn Niên
+          </button>
+          <button
+            className="tab-btn"
+            onClick={handleCopyShareLink}
+            title="Sao chép đường dẫn chia sẻ kết quả hiện tại"
+          >
+            {shareCopied ? "✓ Đã chép Link" : "🔗 Chia sẻ"}
           </button>
           <button
             className="tab-btn"
@@ -715,10 +767,24 @@ export default function App() {
               <div style={{ borderTop: "1px solid var(--border)", paddingTop: 10 }}>
                 <div><strong>Can Chi:</strong> {zwChart.yearCanChi} ({zwChart.gender}) · <strong>{zwChart.cucName}</strong></div>
                 <div><strong>Bản Mệnh:</strong> {zwChart.napAm} · <strong>Thân cư:</strong> {zwChart.thanCung} ({zwChart.thanBranch})</div>
-                {zwChart.patterns.length > 0 && (
-                  <div style={{ marginTop: 6 }}>
-                    {zwChart.patterns.map((pt) => (
-                      <span key={pt} className="badge badge-gold" style={{ marginRight: 4, marginBottom: 4 }}>{pt}</span>
+                {zwChart.categorizedPatterns.length > 0 && (
+                  <div style={{ marginTop: 8 }}>
+                    {zwChart.categorizedPatterns.map((pt) => (
+                      <div key={pt.name} style={{ marginBottom: 4, fontSize: "0.78rem" }}>
+                        <span
+                          className={`badge ${
+                            pt.group === "Định Phú" || pt.group === "Định Quý"
+                              ? "badge-cat"
+                              : pt.group === "Cảnh Báo"
+                              ? "badge-hung"
+                              : "badge-gold"
+                          }`}
+                          style={{ marginRight: 6 }}
+                        >
+                          {pt.group}
+                        </span>
+                        <strong>{pt.name}:</strong> <span className="muted">{pt.desc}</span>
+                      </div>
                     ))}
                   </div>
                 )}

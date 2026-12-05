@@ -454,16 +454,59 @@ export function calcZiweiChart(params: ZiweiInput) {
   const tamHopBranches = [menhIdx, (menhIdx + 4) % 12, (menhIdx + 8) % 12];
   const tamHopMain = new Set(tamHopBranches.flatMap((i) => mainByBranch[i]));
   const tamHopAux = new Set(tamHopBranches.flatMap((i) => auxByBranch[i]));
-  const patterns: string[] = [];
-  if (tamHopMain.has("Tử Vi") && tamHopMain.has("Thiên Phủ")) patterns.push("Tử Phủ Đồng Lâm / Triều Viên");
-  if (tamHopMain.has("Thất Sát") && tamHopMain.has("Phá Quân") && tamHopMain.has("Tham Lang")) patterns.push("Sát Phá Tham");
-  if (tamHopMain.has("Thiên Cơ") && tamHopMain.has("Thái Âm") && tamHopMain.has("Thiên Đồng") && tamHopMain.has("Thiên Lương")) patterns.push("Cơ Nguyệt Đồng Lương");
-  if (tamHopAux.has("Tả Phụ") && tamHopAux.has("Hữu Bật")) patterns.push("Tả Hữu Hội Chiếu");
-  if (tamHopAux.has("Văn Xương") && tamHopAux.has("Văn Khúc")) patterns.push("Xương Khúc Khoa Danh");
-  if (tamHopAux.has("Lộc Tồn") && tamHopAux.has("Thiên Mã")) patterns.push("Lộc Mã Giao Trì (Phát tài phương xa)");
-  if (mainByBranch[menhIdx].length === 0 && (tuanSet.has(menhIdx) || trietSet.has(menhIdx))) {
-    patterns.push("Mệnh Vô Chính Diệu đắc Tuần/Triệt");
+  const tamHopSat = new Set(tamHopBranches.flatMap((i) => satByBranch[i]));
+  const tamHopStars = new Set([...tamHopMain, ...tamHopAux]);
+
+  // Phân loại Cách Cục 4 nhóm chuẩn cổ thư (Định Phú, Định Quý, Định Bần/Cảnh báo, Định Tạp)
+  const categorizedPatterns: { group: "Định Phú" | "Định Quý" | "Cảnh Báo" | "Định Tạp"; name: string; desc: string }[] = [];
+
+  if (tamHopStars.has(loc) && tamHopAux.has("Lộc Tồn")) {
+    categorizedPatterns.push({ group: "Định Phú", name: "Song Lộc Triều Viên", desc: "Hóa Lộc và Lộc Tồn cùng hội Tam Phương Mệnh — rất vượng tài lộc, tích lũy." });
   }
+  if (tamHopAux.has("Lộc Tồn") && tamHopAux.has("Thiên Mã")) {
+    categorizedPatterns.push({ group: "Định Phú", name: "Lộc Mã Giao Trì", desc: "Phát tài nhờ di chuyển, thương mại, giao dịch phương xa." });
+  }
+  if (tamHopMain.has("Tham Lang") && (tamHopSat.has("Hỏa Tinh") || tamHopSat.has("Linh Tinh"))) {
+    categorizedPatterns.push({ group: "Định Phú", name: "Hỏa Tham / Linh Tham", desc: "Cách cục hoạnh phát bất ngờ nếu biết nắm thời cơ và kiểm soát rủi ro." });
+  }
+  if (tamHopMain.has("Vũ Khúc") && tamHopMain.has("Tham Lang")) {
+    categorizedPatterns.push({ group: "Định Phú", name: "Vũ Tham Đồng Hành", desc: "Khéo kinh doanh thực chiến, trung hậu vận dễ tích lũy tài sản lớn." });
+  }
+
+  if (tamHopStars.has(loc) && tamHopStars.has(quyen) && tamHopStars.has(khoa)) {
+    categorizedPatterns.push({ group: "Định Quý", name: "Tam Kỳ Gia Hội (Khoa Quyền Lộc)", desc: "Danh tiếng, quyền lực và tài lộc hội tụ Tam Phương — dễ đạt vị thế cao." });
+  }
+  if (tamHopAux.has("Thiên Khôi") && tamHopAux.has("Thiên Việt")) {
+    categorizedPatterns.push({ group: "Định Quý", name: "Tọa Quý Hướng Quý (Khôi Việt)", desc: "Thường có quý nhân nâng đỡ đúng lúc trong học vấn và công danh." });
+  }
+  if (tamHopMain.has("Tử Vi") && tamHopMain.has("Thiên Phủ")) {
+    categorizedPatterns.push({ group: "Định Quý", name: "Tử Phủ Đồng Lâm / Triều Viên", desc: "Khí chất lãnh đạo vững vàng, uy tín và nền tảng ổn định." });
+  }
+  if (tamHopMain.has("Thiên Cơ") && tamHopMain.has("Thái Âm") && tamHopMain.has("Thiên Đồng") && tamHopMain.has("Thiên Lương")) {
+    categorizedPatterns.push({ group: "Định Quý", name: "Cơ Nguyệt Đồng Lương", desc: "Mưu lược, hợp chuyên môn sâu, cố vấn, quản trị hoặc công chức." });
+  }
+  if (tamHopAux.has("Văn Xương") && tamHopAux.has("Văn Khúc")) {
+    categorizedPatterns.push({ group: "Định Quý", name: "Xương Khúc Khoa Danh", desc: "Thông tuệ văn chương, học thuật, truyền thông và thi cử." });
+  }
+
+  if (satByBranch[menhIdx].includes("Địa Không") || satByBranch[menhIdx].includes("Địa Kiếp")) {
+    categorizedPatterns.push({ group: "Cảnh Báo", name: "Mệnh Lý Phùng Không (Không/Kiếp)", desc: "Tư duy đột phá mạnh nhưng dễ thăng trầm; cần quản trị rủi ro tài chính chặt." });
+  }
+  if ((satByBranch[(menhIdx + 1) % 12].includes("Kình Dương") || satByBranch[(menhIdx + 11) % 12].includes("Đà La")) && tamHopStars.has(ky)) {
+    categorizedPatterns.push({ group: "Cảnh Báo", name: "Dương Đà Kỵ Hội", desc: "Dễ gặp áp lực cạnh tranh hoặc thị phi; nên giữ bình tĩnh và minh bạch." });
+  }
+
+  if (tamHopMain.has("Thất Sát") && tamHopMain.has("Phá Quân") && tamHopMain.has("Tham Lang")) {
+    categorizedPatterns.push({ group: "Định Tạp", name: "Sát Phá Tham", desc: "Mẫu người hành động mạnh mẽ, tiên phong khai phá, hợp môi trường biến động." });
+  }
+  if (tamHopAux.has("Tả Phụ") && tamHopAux.has("Hữu Bật")) {
+    categorizedPatterns.push({ group: "Định Tạp", name: "Tả Hữu Hội Chiếu", desc: "Có cộng sự và bạn bè trợ lực." });
+  }
+  if (mainByBranch[menhIdx].length === 0 && (tuanSet.has(menhIdx) || trietSet.has(menhIdx))) {
+    categorizedPatterns.push({ group: "Định Tạp", name: "Mệnh Vô Chính Diệu đắc Tuần/Triệt", desc: "Linh hoạt thích nghi cao, biết chuyển hóa hoàn cảnh." });
+  }
+
+  const patterns = categorizedPatterns.map((c) => `[${c.group}] ${c.name}`);
 
   const menhPalace = palaces[menhIdx];
   const quanPalace = palaces.find((p) => p.cung === "Quan Lộc")!;
@@ -640,6 +683,7 @@ export function calcZiweiChart(params: ZiweiInput) {
     luuTuHoa: { viewYear, loc: lLoc, quyen: lQuyen, khoa: lKhoa, ky: lKy },
     diepGia,
     patterns,
+    categorizedPatterns,
     palaces,
     palaceScores,
     tatHealthNotes,
