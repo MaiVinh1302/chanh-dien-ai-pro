@@ -104,7 +104,7 @@
       <div>
         <label class="block text-xs font-semibold text-slate-400 mb-1.5">Mô hình chuỗi thời gian</label>
         <select id="modelSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-          <option value="forecast_raw">Robust Trimmed Ensemble (8 mô hình + Conformal CI)</option>
+          <option value="forecast_raw">Top-5 Pruned Ensemble (10 mô hình + Conformal CI)</option>
           <option value="arima">ARIMA / SARIMA (Tự động chọn AIC)</option>
           <option value="holt_winters">Holt-Winters Exponential Smoothing</option>
           <option value="theta">Theta Seasonal (7 ngày)</option>
@@ -113,6 +113,8 @@
           <option value="fourier_ridge">Fourier Harmonic Ridge (7/14/30d)</option>
           <option value="kalman_ucm">Kalman State-Space (UCM 7d)</option>
           <option value="huber_robust">Huber Robust RLM (Kháng nhiễu Outliers)</option>
+          <option value="ssa_caterpillar">SSA Caterpillar (SVD + Linear Recurrent)</option>
+          <option value="ssa_hgbt">SSA-HistGradientBoosting (Machine Learning)</option>
         </select>
       </div>
       <div>
@@ -215,6 +217,8 @@
               <th class="py-2 px-3">Fourier</th>
               <th class="py-2 px-3">Kalman UCM</th>
               <th class="py-2 px-3">Huber RLM</th>
+              <th class="py-2 px-3">SSA (SVD)</th>
+              <th class="py-2 px-3">SSA-HistGB</th>
             </tr>
           </thead>
           <tbody id="fcTableBody" class="divide-y divide-slate-800/60"></tbody>
@@ -914,6 +918,8 @@
           <td class="py-2 px-3 text-purple-300">${r.fourier_ridge ?? "-"}</td>
           <td class="py-2 px-3 text-sky-300">${r.kalman_ucm ?? "-"}</td>
           <td class="py-2 px-3 text-teal-300">${r.huber_robust ?? "-"}</td>
+          <td class="py-2 px-3 text-indigo-200">${r.ssa_caterpillar ?? "-"}</td>
+          <td class="py-2 px-3 text-emerald-200">${r.ssa_hgbt ?? "-"}</td>
         </tr>`;
       }).join("");
 
@@ -937,6 +943,8 @@
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Fourier_Ridge), mode: "lines", name: "Fourier Ridge", line: { dash: "dash", color: "#c084fc" } },
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Kalman_UCM), mode: "lines", name: "Kalman UCM", line: { dash: "dot", color: "#38bdf8" } },
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Huber_Robust), mode: "lines", name: "Huber RLM", line: { dash: "dash", color: "#2dd4bf" } },
+        { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.SSA_Caterpillar), mode: "lines", name: "SSA (SVD)", line: { dash: "dot", color: "#818cf8" } },
+        { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.SSA_HGBT), mode: "lines", name: "SSA-HistGB", line: { dash: "dashdot", color: "#4ade80" } },
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Ensemble), mode: "lines+markers", name: "Ensemble", line: { color: "#fb923c", width: 2.5 } }
       ];
       Plotly.newPlot("backtestChart", btTraces, getPlotLayout(), { responsive: true });

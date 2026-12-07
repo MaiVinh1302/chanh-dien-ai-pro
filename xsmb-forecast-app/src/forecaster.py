@@ -11,6 +11,7 @@ import pandas as pd
 import statsmodels.api as sm
 from scipy.linalg import solve_triangular, toeplitz
 from scipy.special import gamma
+from sklearn.ensemble import HistGradientBoostingRegressor
 from statsmodels.tsa.forecasting.theta import ThetaModel
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
 from statsmodels.tsa.statespace.sarimax import SARIMAX
@@ -455,15 +456,196 @@ def forecast_huber_robust(
     )
 
 
+def _ssa_denoise_and_lrf(y: np.ndarray, window_len: int = 21, rank: int = 5) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Singular Spectrum Analysis (SSA):
+    1) Tạo ma trận quỹ đạo Hankel (L x K)
+    2) SVD giữ `rank` thành phần chính -> Diagonal Averaging (chuỗi sạch)
+    3) Tính vector truy hồi tuyến tính LRF (Linear Recurrent Formula) để dự báo.
+    """
+    n = len(y)
+    L = min(window_len, max(4, n // 3))
+    K = n - L + 1
+    mean_y = float(np.mean(y))
+    yc = y - mean_y
+
+    X = np.column_stack([yc[i : i + L] for i in range(K)])
+    U, S, Vt = np.linalg.svd(X, full_matrices=False)
+    r = min(rank, len(S))
+    Xr = (U[:, :r] * S[:r]) @ Vt[:r, :]
+
+    # Diagonal Averaging (Hankelization)
+    recon = np.zeros(n, dtype=float)
+    counts = np.zeros(n, dtype=float)
+    for row_i in range(L):
+        for col_j in range(K):
+            recon[row_i + col_j] += Xr[row_i, col_j]
+            counts[row_i + col_j] += 1.0
+    denoised = recon / np.maximum(counts, 1.0) + mean_y
+
+    # Linear Recurrent Formula (LRF)
+    Ur = U[:, :r]
+    pi = Ur[-1, :]
+    nu2 = float(np.sum(pi**2))
+    if nu2 >= 0.98:
+        lrf = np.zeros(L - 1, dtype=float)
+    else:
+        lrf = (Ur[:-1, :] @ pi) / (1.0 - nu2)
+    return denoised, lrf
+
+
+def forecast_ssa_caterpillar(
+    series: pd.Series, horizon: int, target_col: str
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Dự báo bằng Phân tích Phổ Kỳ Dị (Singular Spectrum Analysis - Caterpillar LRF)."""
+    y = series.to_numpy(dtype=float)
+    n = len(y)
+    if n < 15:
+        m = np.full(horizon, float(np.mean(y)))
+        s = float(np.std(y))
+        return _clip_series(m, target_col), _clip_series(m - 1.28 * s, target_col), _clip_series(m + 1.28 * s, target_col)
+
+    try:
+        denoised, lrf = _ssa_denoise_and_lrf(y, window_len=21, rank=5)
+        mean_y = float(np.mean(y))
+        buf = list(denoised - mean_y)
+        L_minus_1 = len(lrf)
+        preds = []
+        for _ in range(horizon):
+            nxt = float(np.dot(lrf, buf[-L_minus_1:])) if L_minus_1 > 0 else 0.0
+            nxt = float(np.clip(nxt, -2.5 * np.std(y), 2.5 * np.std(y)))
+            preds.append(nxt + mean_y)
+            buf.append(nxt)
+        pred = np.array(preds, dtype=float)
+        resid_std = float(np.std(y - denoised))
+    except Exception:
+        pred = np.full(horizon, float(np.mean(y)))
+        resid_std = float(np.std(y))
+
+    steps = np.arange(1, horizon + 1)
+    margin = 1.28 * resid_std * np.sqrt(1.0 + 0.02 * steps)
+    return (
+        _clip_series(pred, target_col),
+        _clip_series(pred - margin, target_col),
+        _clip_series(pred + margin, target_col),
+    )
+
+
+def _build_ml_features(vals: np.ndarray, idx_dates: pd.DatetimeIndex) -> np.ndarray:
+    """Tạo ma trận đặc trưng tự hồi quy đa khung + lịch (sin/cos tuần & tháng)."""
+    n = len(vals)
+    feats = []
+    for i in range(14, n):
+        w = vals[i - 14 : i]
+        dt = idx_dates[i]
+        dow = dt.dayofweek
+        dom = dt.day
+        feats.append(
+            [
+                vals[i - 1],
+                vals[i - 2],
+                vals[i - 3],
+                vals[i - 7],
+                vals[i - 14],
+                float(np.mean(w[-7:])),
+                float(np.mean(w)),
+                float(np.std(w)),
+                float(np.sin(2.0 * np.pi * dow / 7.0)),
+                float(np.cos(2.0 * np.pi * dow / 7.0)),
+                float(np.sin(2.0 * np.pi * dom / 30.4)),
+                float(np.cos(2.0 * np.pi * dom / 30.4)),
+            ]
+        )
+    return np.array(feats, dtype=float)
+
+
+def forecast_ssa_hgbt(
+    series: pd.Series, horizon: int, target_col: str
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    SSA-Denoised HistGradientBoostingRegressor:
+    1) Lọc nhiễu chuỗi bằng SSA (SVD)
+    2) Tạo đặc trưng trễ & mùa vụ
+    3) Huấn luyện HistGradientBoosting (loss='squared_error', L2 regularization)
+    """
+    y = series.to_numpy(dtype=float)
+    n = len(y)
+    if n < 35:
+        m = np.full(horizon, float(np.mean(y)))
+        s = float(np.std(y))
+        return _clip_series(m, target_col), _clip_series(m - 1.28 * s, target_col), _clip_series(m + 1.28 * s, target_col)
+
+    try:
+        denoised, _ = _ssa_denoise_and_lrf(y, window_len=21, rank=6)
+        X_train = _build_ml_features(denoised, series.index)
+        y_train = y[14:]
+
+        reg = HistGradientBoostingRegressor(
+            max_iter=70,
+            max_depth=3,
+            learning_rate=0.05,
+            min_samples_leaf=8,
+            l2_regularization=3.0,
+            random_state=42,
+        )
+        reg.fit(X_train, y_train)
+        resid_std = float(np.std(y_train - reg.predict(X_train)))
+
+        # Dự báo đệ quy `horizon` bước
+        buf = list(denoised)
+        last_dt = series.index.max()
+        preds = []
+        for k in range(1, horizon + 1):
+            fut_dt = last_dt + pd.Timedelta(days=k)
+            w = np.array(buf[-14:], dtype=float)
+            x_row = np.array(
+                [[
+                    buf[-1],
+                    buf[-2],
+                    buf[-3],
+                    buf[-7],
+                    buf[-14],
+                    float(np.mean(w[-7:])),
+                    float(np.mean(w)),
+                    float(np.std(w)),
+                    float(np.sin(2.0 * np.pi * fut_dt.dayofweek / 7.0)),
+                    float(np.cos(2.0 * np.pi * fut_dt.dayofweek / 7.0)),
+                    float(np.sin(2.0 * np.pi * fut_dt.day / 30.4)),
+                    float(np.cos(2.0 * np.pi * fut_dt.day / 30.4)),
+                ]],
+                dtype=float,
+            )
+            p_k = float(reg.predict(x_row)[0])
+            preds.append(p_k)
+            # Cập nhật mượt vào buffer để tránh trôi đệ quy
+            buf.append(0.35 * p_k + 0.65 * float(np.mean(w[-7:])))
+
+        pred = np.array(preds, dtype=float)
+    except Exception:
+        pred = np.full(horizon, float(np.mean(y)))
+        resid_std = float(np.std(y))
+
+    steps = np.arange(1, horizon + 1)
+    margin = 1.28 * resid_std * np.sqrt(1.0 + 0.02 * steps)
+    return (
+        _clip_series(pred, target_col),
+        _clip_series(pred - margin, target_col),
+        _clip_series(pred + margin, target_col),
+    )
+
+
 def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Tuple[Dict[str, float], float]:
     """
     Tính trọng số tối ưu theo nghịch đảo RMSE^2 qua Walk-Forward 2 cửa sổ kiểm định,
     đồng thời tính Conformal Prediction Quantile 80% thực nghiệm từ phần dư Walk-Forward.
     """
-    keys = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"]
+    keys = [
+        "arima", "holt_winters", "theta", "grey_gm11", "rl_fgm",
+        "fourier_ridge", "kalman_ucm", "huber_robust", "ssa_caterpillar", "ssa_hgbt",
+    ]
     val_days = min(8, max(5, len(series) // 12))
     fallback_q80 = float(np.quantile(np.abs(series - series.mean()), 0.80))
-    if len(series) <= val_days * 2 + 21:
+    if len(series) <= val_days * 2 + 25:
         return {k: 1.0 / len(keys) for k in keys}, fallback_q80
 
     rmse_acc = {k: [] for k in keys}
@@ -483,6 +665,8 @@ def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Tuple[D
         p_fr, _, _ = forecast_fourier_ridge(train, val_days, target_col)
         p_km, _, _ = forecast_kalman_ucm(train, val_days, target_col)
         p_hb, _, _ = forecast_huber_robust(train, val_days, target_col)
+        p_ss, _, _ = forecast_ssa_caterpillar(train, val_days, target_col)
+        p_hg, _, _ = forecast_ssa_hgbt(train, val_days, target_col)
 
         fold_preds = {
             "arima": p_ar,
@@ -493,6 +677,8 @@ def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Tuple[D
             "fourier_ridge": p_fr,
             "kalman_ucm": p_km,
             "huber_robust": p_hb,
+            "ssa_caterpillar": p_ss,
+            "ssa_hgbt": p_hg,
         }
         fold_pred_list.append(fold_preds)
         fold_actual_list.append(actual)
@@ -500,8 +686,11 @@ def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Tuple[D
             rmse_acc[k].append(float(np.sqrt(np.mean((actual - p) ** 2))))
 
     mean_rmses = np.array([float(np.mean(rmse_acc[k])) for k in keys])
-    inv_sq = 1.0 / np.maximum(mean_rmses, 1e-3) ** 2
-    norm_w = inv_sq / np.sum(inv_sq)
+    # Top-K Pruning: chỉ giữ Top 5 mô hình có RMSE thấp nhất trên Walk-Forward để tránh mô hình nhiễu kéo tụt Ensemble
+    top_k_idx = np.argsort(mean_rmses)[:5]
+    inv_weights = np.zeros(len(keys), dtype=float)
+    inv_weights[top_k_idx] = 1.0 / (np.maximum(mean_rmses[top_k_idx], 1e-3) ** 3)
+    norm_w = inv_weights / np.sum(inv_weights)
     weights = {k: float(norm_w[i]) for i, k in enumerate(keys)}
 
     # Tính Conformal Quantile 80% trên phần dư tổ hợp của 2 fold
@@ -532,6 +721,8 @@ def run_forecast(
     fr_pred, fr_lo, fr_hi = forecast_fourier_ridge(series, horizon, target_col)
     km_pred, km_lo, km_hi = forecast_kalman_ucm(series, horizon, target_col)
     hb_pred, hb_lo, hb_hi = forecast_huber_robust(series, horizon, target_col)
+    ss_pred, ss_lo, ss_hi = forecast_ssa_caterpillar(series, horizon, target_col)
+    hg_pred, hg_lo, hg_hi = forecast_ssa_hgbt(series, horizon, target_col)
 
     weights, conformal_q80 = _compute_inverse_rmse_weights(series, target_col)
     adaptive = compute_adaptive_feedback(df, target_col=target_col, model_choice="ensemble")
@@ -555,8 +746,13 @@ def run_forecast(
         + weights["fourier_ridge"] * fr_pred
         + weights["kalman_ucm"] * km_pred
         + weights["huber_robust"] * hb_pred
+        + weights["ssa_caterpillar"] * ss_pred
+        + weights["ssa_hgbt"] * hg_pred
     )
-    model_stack = np.vstack([arima_pred, hw_pred, th_pred, gm_pred, rl_pred, fr_pred, km_pred, hb_pred])
+    model_stack = np.vstack([
+        arima_pred, hw_pred, th_pred, gm_pred, rl_pred,
+        fr_pred, km_pred, hb_pred, ss_pred, hg_pred,
+    ])
     median_pred = np.median(model_stack, axis=0)
     ens_pred = _clip_series(0.78 * weighted_mean + 0.22 * median_pred + bias_vec, target_col)
 
@@ -569,6 +765,8 @@ def run_forecast(
         + weights["fourier_ridge"] * fr_lo
         + weights["kalman_ucm"] * km_lo
         + weights["huber_robust"] * hb_lo
+        + weights["ssa_caterpillar"] * ss_lo
+        + weights["ssa_hgbt"] * hg_lo
     )
     raw_hi = (
         weights["arima"] * arima_hi
@@ -579,6 +777,8 @@ def run_forecast(
         + weights["fourier_ridge"] * fr_hi
         + weights["kalman_ucm"] * km_hi
         + weights["huber_robust"] * hb_hi
+        + weights["ssa_caterpillar"] * ss_hi
+        + weights["ssa_hgbt"] * hg_hi
     )
     model_half = 0.5 * (raw_hi - raw_lo)
     conf_half = conformal_q80 * np.sqrt(1.0 + 0.015 * np.arange(1, horizon + 1))
@@ -595,11 +795,13 @@ def run_forecast(
         "fourier_ridge": (fr_pred, fr_lo, fr_hi, "Fourier Harmonic Ridge"),
         "kalman_ucm": (km_pred, km_lo, km_hi, "Kalman State-Space (UCM 7d)"),
         "huber_robust": (hb_pred, hb_lo, hb_hi, "Huber Robust RLM (Outlier-Resistant)"),
+        "ssa_caterpillar": (ss_pred, ss_lo, ss_hi, "SSA Caterpillar (SVD + LRF)"),
+        "ssa_hgbt": (hg_pred, hg_lo, hg_hi, "SSA-Denoised HistGradientBoosting (ML)"),
         "ensemble": (
             ens_pred,
             ens_lo,
             ens_hi,
-            f"Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
+            "Robust Trimmed Walk-Forward Ensemble (10 mô hình + SSA-ML + Conformal CI)",
         ),
     }
     pred, lo, hi, used_desc = mapping.get(model_choice, mapping["ensemble"])
@@ -624,6 +826,8 @@ def run_forecast(
             "fourier_ridge": np.round(fr_pred, 2),
             "kalman_ucm": np.round(km_pred, 2),
             "huber_robust": np.round(hb_pred, 2),
+            "ssa_caterpillar": np.round(ss_pred, 2),
+            "ssa_hgbt": np.round(hg_pred, 2),
         }
     )
 
@@ -657,6 +861,8 @@ def run_backtest(df: pd.DataFrame, target_col: str, test_days: int = 14) -> Tupl
     fr_pred, _, _ = forecast_fourier_ridge(train, test_days, target_col)
     km_pred, _, _ = forecast_kalman_ucm(train, test_days, target_col)
     hb_pred, _, _ = forecast_huber_robust(train, test_days, target_col)
+    ss_pred, _, _ = forecast_ssa_caterpillar(train, test_days, target_col)
+    hg_pred, _, _ = forecast_ssa_hgbt(train, test_days, target_col)
 
     weights, _ = _compute_inverse_rmse_weights(train, target_col)
     w_mean = (
@@ -668,9 +874,11 @@ def run_backtest(df: pd.DataFrame, target_col: str, test_days: int = 14) -> Tupl
         + weights["fourier_ridge"] * fr_pred
         + weights["kalman_ucm"] * km_pred
         + weights["huber_robust"] * hb_pred
+        + weights["ssa_caterpillar"] * ss_pred
+        + weights["ssa_hgbt"] * hg_pred
     )
     m_med = np.median(
-        np.vstack([arima_pred, hw_pred, th_pred, gm_pred, rl_pred, fr_pred, km_pred, hb_pred]),
+        np.vstack([arima_pred, hw_pred, th_pred, gm_pred, rl_pred, fr_pred, km_pred, hb_pred, ss_pred, hg_pred]),
         axis=0,
     )
     ens_pred = _clip_series(0.78 * w_mean + 0.22 * m_med, target_col)
@@ -689,6 +897,8 @@ def run_backtest(df: pd.DataFrame, target_col: str, test_days: int = 14) -> Tupl
             "Fourier_Ridge": np.round(fr_pred, 2),
             "Kalman_UCM": np.round(km_pred, 2),
             "Huber_Robust": np.round(hb_pred, 2),
+            "SSA_Caterpillar": np.round(ss_pred, 2),
+            "SSA_HGBT": np.round(hg_pred, 2),
             "Ensemble": np.round(ens_pred, 2),
         }
     )
@@ -703,6 +913,8 @@ def run_backtest(df: pd.DataFrame, target_col: str, test_days: int = 14) -> Tupl
         ("Fourier Ridge", "Fourier_Ridge"),
         ("Kalman State-Space (UCM)", "Kalman_UCM"),
         ("Huber Robust RLM", "Huber_Robust"),
+        ("SSA Caterpillar (SVD)", "SSA_Caterpillar"),
+        ("SSA-HistGradientBoosting", "SSA_HGBT"),
         ("Robust Trimmed Ensemble", "Ensemble"),
     ]:
         err = actual - compare_df[col].to_numpy()
@@ -807,7 +1019,10 @@ def save_forecast_snapshot(
     FORECAST_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     base_cols = ["date", "date_vn", "forecast", "forecast_raw", "lower_80", "upper_80"]
-    comp_cols = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"]
+    comp_cols = [
+        "arima", "holt_winters", "theta", "grey_gm11", "rl_fgm",
+        "fourier_ridge", "kalman_ucm", "huber_robust", "ssa_caterpillar", "ssa_hgbt",
+    ]
     avail_comp = [c for c in comp_cols if c in fc_df.columns]
 
     snap = fc_df[base_cols + avail_comp].copy()
@@ -884,7 +1099,10 @@ def compute_adaptive_feedback(df: pd.DataFrame, target_col: str, model_choice: s
     ewm_bias = float(pd.Series(errors).ewm(alpha=0.45, adjust=True).mean().iloc[-1])
     bias_corr = round(0.25 * ewm_bias, 3)
 
-    comp_cols = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"]
+    comp_cols = [
+        "arima", "holt_winters", "theta", "grey_gm11", "rl_fgm",
+        "fourier_ridge", "kalman_ucm", "huber_robust", "ssa_caterpillar", "ssa_hgbt",
+    ]
     live_weights: Dict[str, float] = {}
     inv_rmses = {}
     for c in comp_cols:

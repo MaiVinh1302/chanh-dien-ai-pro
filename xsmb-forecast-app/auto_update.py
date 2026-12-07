@@ -86,6 +86,8 @@ def main(force_check: bool = True) -> None:
                 "fourier_ridge",
                 "kalman_ucm",
                 "huber_robust",
+                "ssa_caterpillar",
+                "ssa_hgbt",
             ]
         ].to_dict("records")
 

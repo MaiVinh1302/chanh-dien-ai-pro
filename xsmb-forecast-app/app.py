@@ -149,9 +149,12 @@ with st.sidebar:
 
     model_choice = st.selectbox(
         "Mô hình chuỗi thời gian",
-        options=["ensemble", "arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"],
+        options=[
+            "ensemble", "arima", "holt_winters", "theta", "grey_gm11",
+            "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust", "ssa_caterpillar", "ssa_hgbt",
+        ],
         format_func=lambda k: {
-            "ensemble": "Robust Trimmed Ensemble (8 mô hình + Conformal CI)",
+            "ensemble": "Top-5 Pruned Ensemble (10 mô hình + Conformal CI)",
             "arima": "ARIMA / SARIMA (Tự động chọn theo AIC)",
             "holt_winters": "Exponential Smoothing (Holt-Winters 7 ngày)",
             "theta": "Theta Seasonal (Phân rã xu hướng & mùa vụ)",
@@ -160,6 +163,8 @@ with st.sidebar:
             "fourier_ridge": "Fourier Harmonic Ridge (Sóng điều hòa 7/14/30d)",
             "kalman_ucm": "Kalman State-Space (Bộ lọc Kalman UCM 7d)",
             "huber_robust": "Huber Robust RLM (Kháng nhiễu Ngoại lai)",
+            "ssa_caterpillar": "SSA Caterpillar (SVD + Linear Recurrent)",
+            "ssa_hgbt": "SSA-HistGradientBoosting (Machine Learning)",
         }[k],
         index=0,
     )
@@ -375,6 +380,8 @@ with tab1:
             "fourier_ridge",
             "kalman_ucm",
             "huber_robust",
+            "ssa_caterpillar",
+            "ssa_hgbt",
         ]
     ].rename(
         columns={
@@ -392,6 +399,8 @@ with tab1:
             "fourier_ridge": "Fourier Ridge",
             "kalman_ucm": "Kalman UCM",
             "huber_robust": "Huber RLM",
+            "ssa_caterpillar": "SSA (SVD)",
+            "ssa_hgbt": "SSA-HistGB",
         }
     )
     st.dataframe(display_fc, use_container_width=True, hide_index=True)
@@ -429,6 +438,8 @@ with tab2:
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Fourier_Ridge"], mode="lines", name="Fourier Ridge", line=dict(dash="dash")))
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Kalman_UCM"], mode="lines", name="Kalman UCM", line=dict(dash="dot")))
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Huber_Robust"], mode="lines", name="Huber RLM", line=dict(dash="dash")))
+        fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["SSA_Caterpillar"], mode="lines", name="SSA (SVD)", line=dict(dash="dot")))
+        fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["SSA_HGBT"], mode="lines", name="SSA-HistGB", line=dict(dash="dashdot")))
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Ensemble"], mode="lines+markers", name="Ensemble", line=dict(color="#ff7f0e", width=2.5)))
         fig_bt.update_layout(
             template=PLOTLY_TEMPLATE,
