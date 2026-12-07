@@ -458,15 +458,14 @@
       const tables = doc.querySelectorAll("table.table-xsmb");
       const out = [];
       tables.forEach(tbl => {
-        let cur = tbl.previousElementSibling;
         let dateVn = null;
-        for (let i = 0; i < 6 && cur; i++) {
-          const m = (cur.textContent || "").match(/(\d{2}\/\d{2}\/\d{4})/);
-          if (m) { dateVn = m[1]; break; }
-          cur = cur.previousElementSibling;
+        const container = tbl.closest(".block") || tbl.parentElement?.parentElement || tbl.parentElement;
+        if (container) {
+          const m = (container.textContent || "").match(/(\d{2}\/\d{2}\/\d{4})/);
+          if (m) dateVn = m[1];
         }
-        if (!dateVn && tbl.parentElement) {
-          const m = (tbl.parentElement.textContent || "").match(/(\d{2}\/\d{2}\/\d{4})/);
+        if (!dateVn && tbl.parentElement?.previousElementSibling) {
+          const m = (tbl.parentElement.previousElementSibling.textContent || "").match(/(\d{2}\/\d{2}\/\d{4})/);
           if (m) dateVn = m[1];
         }
         if (!dateVn) return;
@@ -660,31 +659,104 @@
       renderHistoryTable(document.getElementById("historyFilter").value || "");
     }
 
+    async function fetchFromRss2Json() {
+      try {
+        const rssUrl = "https://xskt.com.vn/rss-feed/mien-bac-xsmb.rss";
+        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&t=${Date.now()}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        const res = await fetch(apiUrl, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (data.status !== "ok" || !Array.isArray(data.items)) return [];
+
+        const out = [];
+        data.items.forEach(item => {
+          let dateVn = null;
+          const linkMatch = (item.link || "").match(/ngay-(\d{1,2})-(\d{1,2})-(\d{4})/);
+          if (linkMatch) {
+            dateVn = `${linkMatch[1].padStart(2, "0")}/${linkMatch[2].padStart(2, "0")}/${linkMatch[3]}`;
+          } else {
+            const titleMatch = (item.title || "").match(/(\d{1,2})\/(\d{1,2})/);
+            const yrMatch = (item.pubDate || "").match(/(\d{4})/);
+            if (titleMatch && yrMatch) {
+              dateVn = `${titleMatch[1].padStart(2, "0")}/${titleMatch[2].padStart(2, "0")}/${yrMatch[1]}`;
+            }
+          }
+          if (!dateVn) return;
+
+          const desc = (item.description || "").replace(/<[^>]+>/g, " ");
+          const gdbMatch = desc.match(/ĐB:\s*(\d{4,6})/);
+          if (!gdbMatch) return;
+          const gdb = gdbMatch[1];
+
+          const allNums = [];
+          const lines = desc.split(/\r?\n/);
+          lines.forEach(line => {
+            const m = line.match(/^(?:ĐB|[1-7]):\s*(.+)$/);
+            if (m) {
+              const parts = m[1].match(/\d{2,6}/g) || [];
+              parts.forEach(p => allNums.push(p));
+            }
+          });
+          if (allNums.length >= 20) {
+            out.push(buildRowFromPrizes(dateVn, gdb, allNums));
+          }
+        });
+        return out;
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function fetchFromGithubRaw() {
+      try {
+        const rawUrl = `https://raw.githubusercontent.com/MaiVinh1302/chanh-dien-ai-pro/main/xsmb-forecast-app/data/xsmb_web_payload.json?t=${Date.now()}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        const res = await fetch(rawUrl, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function syncLiveFromWeb(isManual = false) {
       const badge = document.getElementById("syncBadge");
       badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-cyan-400 mr-1"></i> Đang kiểm tra KQXS thực tế...`;
 
-      const latestIso = PAYLOAD.history[PAYLOAD.history.length - 1].date;
-      const expectedIso = getExpectedLatestDrawISO();
-      const gapDays = Math.round((new Date(expectedIso) - new Date(latestIso)) / 86400000);
-      const xdpUrl = gapDays > 28
-        ? "https://xosodaiphat.com/xsmb-200-ngay.html"
-        : (gapDays > 6 ? "https://xosodaiphat.com/xsmb-30-ngay.html" : "https://xosodaiphat.com/xsmb-xo-so-mien-bac.html");
+      // Chạy song song: RSS2JSON (xskt.com.vn - CORS mở 100%) + GitHub Raw (bypass cache Pages)
+      const [rssRows, rawPayload] = await Promise.all([
+        fetchFromRss2Json(),
+        fetchFromGithubRaw(),
+      ]);
 
-      let fetched = [];
-      const html1 = await fetchHtmlViaCorsProxy(xdpUrl);
-      if (html1) fetched = parseXsmbLiveHtml(html1);
-      if (!fetched.length) {
-        const html2 = await fetchHtmlViaCorsProxy("https://www.minhngoc.net.vn/ket-qua-xo-so/mien-bac.html");
-        if (html2) fetched = parseMinhNgocLiveHtml(html2);
+      let fetched = [...rssRows];
+      if (rawPayload && Array.isArray(rawPayload.history)) {
+        const curLatest = PAYLOAD.history[PAYLOAD.history.length - 1].date;
+        const rawLatest = rawPayload.history[rawPayload.history.length - 1].date;
+        if (rawLatest > curLatest) {
+          // Nếu GitHub Raw mới hơn cả payload đang mở, cập nhật luôn dự báo & bạc nhớ chuẩn từ Python
+          PAYLOAD.forecasts = rawPayload.forecasts;
+          PAYLOAD.backtests = rawPayload.backtests;
+          PAYLOAD.bac_nho = rawPayload.bac_nho;
+          PAYLOAD.all_prizes_14d = rawPayload.all_prizes_14d;
+          PAYLOAD.based_on_date = rawPayload.based_on_date;
+        }
+        fetched = [...fetched, ...rawPayload.history];
       }
 
       const added = applyMergedRows(fetched);
       if (added > 0) {
         try {
-          const oldExtra = JSON.parse(localStorage.getItem("xsmb_live_extra_rows") || "[]");
-          const mergedExtra = [...oldExtra, ...fetched].reduce((acc, r) => { acc[r.date] = r; return acc; }, {});
-          localStorage.setItem("xsmb_live_extra_rows", JSON.stringify(Object.values(mergedExtra)));
+          if (rssRows.length) {
+            const oldExtra = JSON.parse(localStorage.getItem("xsmb_live_extra_rows") || "[]");
+            const mergedExtra = [...oldExtra, ...rssRows].reduce((acc, r) => { acc[r.date] = r; return acc; }, {});
+            localStorage.setItem("xsmb_live_extra_rows", JSON.stringify(Object.values(mergedExtra)));
+          }
         } catch (e) {}
         const latest = PAYLOAD.history[PAYLOAD.history.length - 1];
         refreshAllUI(`Đã tự động cập nhật đến ${latest.date_vn} (+${added} kỳ mới)`);
