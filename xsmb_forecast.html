@@ -175,6 +175,7 @@
     <div class="flex flex-wrap gap-2">
       <button class="tab-btn active px-4 py-2 rounded-lg border border-slate-700 bg-slate-900/60 text-xs font-semibold transition" data-tab="tab-forecast">📈 Dự báo Các Ngày Tiếp Theo</button>
       <button class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900/60 text-xs font-semibold transition" data-tab="tab-all27">🎰 Dự báo 27 Giải (G.ĐB → G.7)</button>
+      <button class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900/60 text-xs font-semibold transition" data-tab="tab-postmortem">🔍 So Sánh &amp; Rút Kinh Nghiệm</button>
       <button class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900/60 text-xs font-semibold transition" data-tab="tab-backtest">🧪 Kiểm thử Mô hình (Backtest)</button>
       <button class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900/60 text-xs font-semibold transition" data-tab="tab-loto">🔥 Tần suất &amp; Loto Gan (00–99)</button>
       <button class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900/60 text-xs font-semibold transition" data-tab="tab-history">🗂️ Dữ liệu Lịch sử 27 Giải</button>
@@ -357,6 +358,54 @@
           </thead>
           <tbody id="prizeDetailBody" class="divide-y divide-slate-800/60"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- TAB: POST-MORTEM & LESSONS LEARNED -->
+    <section id="tab-postmortem" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="glass-card rounded-xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">MAE Trung Bình (14d)</div>
+          <div id="pmMae" class="text-2xl font-black text-cyan-400 mt-1">--</div>
+        </div>
+        <div class="glass-card rounded-xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Trúng Vùng CI 80%</div>
+          <div id="pmCiRate" class="text-2xl font-black text-emerald-400 mt-1">--</div>
+        </div>
+        <div class="glass-card rounded-xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Độ Lệch TB (Bias)</div>
+          <div id="pmBias" class="text-2xl font-black text-amber-400 mt-1">--</div>
+        </div>
+        <div class="glass-card rounded-xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Mô Hình Sát Nhất</div>
+          <div id="pmTopModel" class="text-lg font-black text-purple-400 mt-1">--</div>
+        </div>
+      </div>
+
+      <div id="pmLessonBox" class="glass-card rounded-xl p-4 border-l-4 border-l-amber-500 text-xs text-slate-200 leading-relaxed"></div>
+
+      <div class="glass-card rounded-xl p-5">
+        <h3 class="text-sm font-bold text-white mb-3">Biểu đồ Đối chiếu: Dự báo (t→t+1) vs Thực tế về (14 ngày gần nhất)</h3>
+        <div id="postmortemChart" class="w-full h-[360px]"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="glass-card rounded-xl p-5 overflow-x-auto">
+          <h3 class="text-sm font-bold text-amber-400 mb-3">🏆 Số ngày sát thực tế nhất</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-1.5">Mô hình</th><th>Thắng</th><th>Tỷ lệ</th></tr></thead>
+            <tbody id="pmRankBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+        <div class="glass-card rounded-xl p-5 lg:col-span-2 overflow-x-auto">
+          <h3 class="text-sm font-bold text-white mb-3">📋 Chi tiết đối chiếu từng ngày</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800 uppercase text-[11px]">
+              <tr><th class="py-1.5 px-2">Ngày KQ</th><th class="py-1.5 px-2">Dự báo</th><th class="py-1.5 px-2">Thực tế</th><th class="py-1.5 px-2">Sai số</th><th class="py-1.5 px-2">Lệch</th><th class="py-1.5 px-2">CI 80%</th><th class="py-1.5 px-2">Sát nhất</th></tr>
+            </thead>
+            <tbody id="pmTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -891,6 +940,50 @@
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Ensemble), mode: "lines+markers", name: "Ensemble", line: { color: "#fb923c", width: 2.5 } }
       ];
       Plotly.newPlot("backtestChart", btTraces, getPlotLayout(), { responsive: true });
+      renderPostmortem(target);
+    }
+
+    function renderPostmortem(target) {
+      if (!PAYLOAD || !PAYLOAD.postmortem || !PAYLOAD.postmortem[target]) return;
+      const pm = PAYLOAD.postmortem[target];
+      const sm = pm.summary;
+      document.getElementById("pmMae").textContent = sm.mean_mae;
+      document.getElementById("pmCiRate").textContent = sm.ci_hit_rate + "%";
+      document.getElementById("pmBias").textContent = (sm.mean_bias >= 0 ? "+" : "") + sm.mean_bias;
+      document.getElementById("pmTopModel").textContent = `${sm.top_model} (${sm.top_model_wins}/${sm.days}d)`;
+      document.getElementById("pmLessonBox").innerHTML = `💡 <strong>Kết luận rút kinh nghiệm:</strong> ${sm.lesson_text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-300">$1</strong>')}`;
+
+      const asc = [...pm.rows].reverse();
+      const pmTraces = [
+        {
+          x: [...asc.map(r => r.date), ...asc.slice().reverse().map(r => r.date)],
+          y: [...asc.map(r => r.upper_80), ...asc.slice().reverse().map(r => r.lower_80)],
+          fill: "toself",
+          fillcolor: "rgba(56, 189, 248, 0.14)",
+          line: { color: "transparent" },
+          name: "Vùng CI 80%",
+          hoverinfo: "skip"
+        },
+        { x: asc.map(r => r.date), y: asc.map(r => r.Ky_vong), mode: "lines+markers", name: "Dự báo (t→t+1)", line: { color: "#f59e0b", width: 2.5, dash: "dash" } },
+        { x: asc.map(r => r.date), y: asc.map(r => r.Thuc_te), mode: "lines+markers", name: "Thực tế về", line: { color: "#10b981", width: 2.5 } }
+      ];
+      Plotly.newPlot("postmortemChart", pmTraces, getPlotLayout(), { responsive: true });
+
+      document.getElementById("pmRankBody").innerHTML = pm.model_ranking.map(r =>
+        `<tr><td class="py-1.5 font-semibold text-white">${r.Mo_hinh}</td><td class="text-amber-300 font-bold">${r.So_ngay_thang}</td><td>${r.Ty_le_pct}%</td></tr>`
+      ).join("");
+
+      document.getElementById("pmTableBody").innerHTML = pm.rows.map(r =>
+        `<tr class="hover:bg-slate-800/40">
+          <td class="py-1.5 px-2 font-semibold text-white whitespace-nowrap">${r.date_vn}</td>
+          <td class="py-1.5 px-2 font-bold text-amber-300">${r.Du_bao}</td>
+          <td class="py-1.5 px-2 font-bold text-emerald-400">${r.Thuc_te}</td>
+          <td class="py-1.5 px-2">${r.Sai_so}</td>
+          <td class="py-1.5 px-2 text-[11px]">${r.Xu_huong_lech}</td>
+          <td class="py-1.5 px-2">${r.Trung_CI_80 ? "✅" : "❌"}</td>
+          <td class="py-1.5 px-2 text-cyan-300 font-semibold">${r.Mo_hinh_sat_nhat}</td>
+        </tr>`
+      ).join("");
     }
 
     function renderLotoStats() {

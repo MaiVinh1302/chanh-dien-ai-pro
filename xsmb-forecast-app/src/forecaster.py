@@ -1275,3 +1275,175 @@ def analyze_bac_nho_transitions(df: pd.DataFrame) -> Dict:
         "dau_transition": dau_transition,
         "dau_drift": drift_rows,
     }
+
+
+def build_forecast_postmortem(
+    df: pd.DataFrame, target_col: str = "de_2so", days: int = 14
+) -> Dict:
+    """
+    So sánh kết quả dự báo (t -> t+1) với kết quả thực tế của `days` ngày gần nhất
+    để kiểm tra, chấm điểm từng mô hình và tự động rút kinh nghiệm.
+    """
+    series = _prepare_series(df, target_col)
+    if len(series) < days + 25:
+        days = max(5, len(series) // 5)
+
+    # Đọc log dự báo thực tế đã lưu trước đó (nếu có)
+    log_lookup: Dict[str, Dict] = {}
+    if FORECAST_LOG_PATH.exists():
+        try:
+            ldf = pd.read_csv(FORECAST_LOG_PATH)
+            sub_l = ldf[(ldf["target_col"] == target_col) & (ldf["model_choice"] == "ensemble")].copy()
+            sub_l = sub_l.sort_values(["target_date", "based_on_date"]).drop_duplicates(subset=["target_date"], keep="last")
+            for _, r in sub_l.iterrows():
+                log_lookup[str(r["target_date"])] = r.to_dict()
+        except Exception:
+            pass
+
+    is_int = TARGET_CONFIG[target_col]["is_int"]
+    rows = []
+    win_counts: Dict[str, int] = {}
+
+    start_idx = len(series) - days
+    for i in range(start_idx, len(series)):
+        target_dt = series.index[i]
+        target_iso = target_dt.strftime("%Y-%m-%d")
+        target_vn = target_dt.strftime("%d/%m/%Y")
+        prev_vn = series.index[i - 1].strftime("%d/%m/%Y")
+        actual = float(series.iloc[i])
+
+        train_s = series.iloc[:i]
+        # Dự báo 1 bước tiếp theo (t -> t+1) của các mô hình
+        p_hw, lo_hw, hi_hw = forecast_holt_winters(train_s, 1, target_col)
+        p_th, lo_th, hi_th = forecast_theta_seasonal(train_s, 1, target_col)
+        p_gm, _, _ = forecast_grey_gm11(train_s, 1, target_col)
+        p_rl, _, _, _ = forecast_rl_fgm(train_s, 1, target_col)
+        p_fr, _, _ = forecast_fourier_ridge(train_s, 1, target_col)
+        p_km, _, _ = forecast_kalman_ucm(train_s, 1, target_col)
+        p_hb, _, _ = forecast_huber_robust(train_s, 1, target_col)
+
+        comp = {
+            "Holt-Winters": float(p_hw[0]),
+            "Theta": float(p_th[0]),
+            "Grey GM(1,1)": float(p_gm[0]),
+            "Markov-RL-FGM": float(p_rl[0]),
+            "Fourier Ridge": float(p_fr[0]),
+            "Kalman UCM": float(p_km[0]),
+            "Huber RLM": float(p_hb[0]),
+        }
+
+        if target_iso in log_lookup:
+            lg = log_lookup[target_iso]
+            pred_raw = float(lg["forecast_raw"])
+            lo_val = float(lg["lower_80"])
+            hi_val = float(lg["upper_80"])
+            source_tag = "Log thực tế"
+        else:
+            vals = list(comp.values())
+            pred_raw = float(0.75 * np.mean(vals) + 0.25 * np.median(vals))
+            lo_val = float(0.5 * (lo_hw[0] + lo_th[0]))
+            hi_val = float(0.5 * (hi_hw[0] + hi_th[0]))
+            source_tag = "Mô phỏng 1-step"
+
+        pred_round = int(round(pred_raw)) if is_int else round(pred_raw, 2)
+        actual_disp = int(round(actual)) if is_int else round(actual, 2)
+        err = round(abs(actual - pred_raw), 2)
+        diff = round(pred_raw - actual, 2)
+        in_ci = bool(lo_val <= actual <= hi_val)
+
+        # Kiểm tra khớp vùng Đầu / Đuôi (±1) nếu là de_2so
+        dau_match = None
+        duoi_match = None
+        if target_col == "de_2so":
+            p_int = int(round(pred_raw))
+            a_int = int(round(actual))
+            dau_match = abs((p_int // 10) - (a_int // 10)) <= 1
+            duoi_match = abs((p_int % 10) - (a_int % 10)) <= 1
+
+        # Tìm mô hình sát thực tế nhất trong ngày
+        best_m = min(comp.keys(), key=lambda k: abs(comp[k] - actual))
+        win_counts[best_m] = win_counts.get(best_m, 0) + 1
+
+        rows.append(
+            {
+                "date": target_iso,
+                "date_vn": target_vn,
+                "based_on_vn": prev_vn,
+                "Nguon": source_tag,
+                "Du_bao": pred_round,
+                "Ky_vong": round(pred_raw, 2),
+                "Thuc_te": actual_disp,
+                "Sai_so": err,
+                "Do_lech": diff,
+                "Xu_huong_lech": "Cao hơn thực tế" if diff > 0.5 else ("Thấp hơn thực tế" if diff < -0.5 else "Rất sát"),
+                "CI_80": f"{round(lo_val, 1)} – {round(hi_val, 1)}",
+                "lower_80": round(lo_val, 2),
+                "upper_80": round(hi_val, 2),
+                "Trung_CI_80": in_ci,
+                "Khop_Dau_pm1": dau_match,
+                "Khop_Duoi_pm1": duoi_match,
+                "Mo_hinh_sat_nhat": best_m,
+            }
+        )
+
+    rows_desc = list(reversed(rows))
+    n_days = max(len(rows), 1)
+    ci_hit_rate = round(100.0 * sum(1 for r in rows if r["Trung_CI_80"]) / n_days, 1)
+    mean_err = round(float(np.mean([r["Sai_so"] for r in rows])), 2)
+    mean_bias = round(float(np.mean([r["Do_lech"] for r in rows])), 2)
+
+    dau_rate = None
+    duoi_rate = None
+    if target_col == "de_2so":
+        dau_rate = round(100.0 * sum(1 for r in rows if r["Khop_Dau_pm1"]) / n_days, 1)
+        duoi_rate = round(100.0 * sum(1 for r in rows if r["Khop_Duoi_pm1"]) / n_days, 1)
+
+    top_model = max(win_counts.items(), key=lambda x: x[1]) if win_counts else ("Robust Ensemble", 0)
+    ranking = sorted(
+        [{"Mo_hinh": k, "So_ngay_thang": v, "Ty_le_pct": round(100.0 * v / n_days, 1)} for k, v in win_counts.items()],
+        key=lambda x: x["So_ngay_thang"],
+        reverse=True,
+    )
+
+    bias_note = (
+        f"có xu hướng dự báo CAO hơn thực tế trung bình +{abs(mean_bias)} đơn vị (cần giảm nhẹ)."
+        if mean_bias > 1.5
+        else (
+            f"có xu hướng dự báo THẤP hơn thực tế trung bình -{abs(mean_bias)} đơn vị (cần nâng nhẹ)."
+            if mean_bias < -1.5
+            else "khá cân bằng quanh mức trung bình thực tế (độ lệch nhỏ)."
+        )
+    )
+    ci_note = (
+        "Khoảng tin cậy 80% đang bao phủ TỐT thực tế."
+        if ci_hit_rate >= 75.0
+        else "Biến động thực tế đang rộng hơn dự kiến; nên mở rộng biên độ tham khảo."
+    )
+    region_note = (
+        f" Tỷ lệ bắt trúng vùng Đầu (±1) đạt **{dau_rate}%**, vùng Đuôi (±1) đạt **{duoi_rate}%**."
+        if dau_rate is not None
+        else ""
+    )
+
+    lesson_text = (
+        f"Qua đối chiếu **{n_days} ngày** gần nhất: Sai số tuyệt đối trung bình **MAE = {mean_err}**, "
+        f"tỷ lệ thực tế nằm trong vùng tin cậy 80% đạt **{ci_hit_rate}%** ({ci_note}). "
+        f"Hệ thống {bias_note}{region_note} "
+        f"Mô hình bám sát thực tế nhiều ngày nhất là **{top_model[0]}** ({top_model[1]}/{n_days} ngày) — nên ưu tiên tham khảo thêm mô hình này cho kỳ tới."
+    )
+
+    return {
+        "rows": rows_desc,
+        "summary": {
+            "days": n_days,
+            "mean_mae": mean_err,
+            "mean_bias": mean_bias,
+            "ci_hit_rate": ci_hit_rate,
+            "dau_hit_rate": dau_rate,
+            "duoi_hit_rate": duoi_rate,
+            "top_model": top_model[0],
+            "top_model_wins": top_model[1],
+            "lesson_text": lesson_text,
+        },
+        "model_ranking": ranking,
+    }

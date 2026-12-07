@@ -9,6 +9,7 @@ from src.forecaster import (
     TARGET_CONFIG,
     analyze_bac_nho_transitions,
     analyze_loto_00_99,
+    build_forecast_postmortem,
     forecast_all_27_prizes,
     run_backtest,
     run_forecast,
@@ -58,6 +59,7 @@ def main(force_check: bool = True) -> None:
         .to_dict("records"),
         "forecasts": {},
         "backtests": {},
+        "postmortem": {},
         "loto_stats": analyze_loto_00_99(df, window=min(200, len(df))).to_dict("records"),
         "bac_nho": analyze_bac_nho_transitions(df),
         "all_prizes_14d": forecast_all_27_prizes(df, horizon=14).to_dict("records"),
@@ -98,6 +100,7 @@ def main(force_check: bool = True) -> None:
             "metrics": metrics_df.to_dict("records"),
             "rows": bt_records,
         }
+        web_payload["postmortem"][target_col] = build_forecast_postmortem(df, target_col=target_col, days=14)
         summary["forecasts"][target_col] = {
             "label": TARGET_CONFIG[target_col]["label"],
             "model": meta["model_desc"],

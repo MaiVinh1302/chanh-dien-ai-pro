@@ -12,6 +12,7 @@ from src.forecaster import (
     TARGET_CONFIG,
     analyze_bac_nho_transitions,
     analyze_loto_00_99,
+    build_forecast_postmortem,
     compute_adaptive_feedback,
     evaluate_recent_forecasts,
     forecast_all_27_prizes,
@@ -285,10 +286,11 @@ with st.container(border=True):
                 hide_index=True,
             )
 
-tab1, tab5, tab2, tab3, tab4 = st.tabs(
+tab1, tab5, tab6, tab2, tab3, tab4 = st.tabs(
     [
         "📈 Dự báo Các Ngày Tiếp Theo",
         "🎰 Dự báo 27 Giải (G.ĐB → G.7)",
+        "🔍 So Sánh & Rút Kinh Nghiệm",
         "🧪 Kiểm thử & Đối chiếu Dự báo",
         "🔥 Thống kê Tần suất & Loto Gan (00–99)",
         "🗂️ Dữ liệu Lịch sử 27 Giải",
@@ -613,3 +615,82 @@ with tab5:
                 file_name=f"xsmb_27_prizes_{day_27['date'].iloc[0]}.csv",
                 mime="text/csv",
             )
+
+# ---------------- TAB 6: POST-MORTEM & LESSONS LEARNED ----------------
+with tab6:
+    st.subheader("🔍 So Sánh Dự Báo vs Thực Tế & Rút Kinh Nghiệm Tự Động")
+    pm_days = st.slider("Số ngày đối chiếu gần nhất", min_value=7, max_value=30, value=14, step=1)
+    with st.spinner("Đang đối chiếu dự báo từng ngày với thực tế và tổng kết bài học..."):
+        pm = build_forecast_postmortem(df, target_col=target_col, days=pm_days)
+
+    pm_sum = pm["summary"]
+    pm_rows = pm["rows"]
+    pm_df = pd.DataFrame(pm_rows)
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("MAE trung bình", f"{pm_sum['mean_mae']}")
+    k2.metric("Trúng vùng CI 80%", f"{pm_sum['ci_hit_rate']}%")
+    k3.metric("Độ lệch TB (Bias)", f"{pm_sum['mean_bias']:+.2f}")
+    k4.metric("Mô hình sát nhất", f"{pm_sum['top_model']} ({pm_sum['top_model_wins']}/{pm_sum['days']}d)")
+
+    st.info(f"💡 **Kết luận rút kinh nghiệm:** {pm_sum['lesson_text']}")
+
+    if not pm_df.empty:
+        pm_asc = pm_df.sort_values("date")
+        fig_pm = go.Figure()
+        fig_pm.add_trace(
+            go.Scatter(
+                x=pd.concat([pm_asc["date"], pm_asc["date"][::-1]]),
+                y=pd.concat([pm_asc["upper_80"], pm_asc["lower_80"][::-1]]),
+                fill="toself",
+                fillcolor="rgba(56, 189, 248, 0.14)",
+                line=dict(color="rgba(255,255,255,0)"),
+                name="Vùng tin cậy 80%",
+                hoverinfo="skip",
+            )
+        )
+        fig_pm.add_trace(
+            go.Scatter(x=pm_asc["date"], y=pm_asc["Ky_vong"], mode="lines+markers", name="Dự báo (t→t+1)", line=dict(color="#f59e0b", width=2.5, dash="dash"))
+        )
+        fig_pm.add_trace(
+            go.Scatter(x=pm_asc["date"], y=pm_asc["Thuc_te"], mode="lines+markers", name="Thực tế về", line=dict(color="#10b981", width=2.5))
+        )
+        fig_pm.update_layout(template=PLOTLY_TEMPLATE, height=380, hovermode="x unified", margin=dict(l=20, r=20, t=30, b=20))
+        st.plotly_chart(fig_pm, use_container_width=True)
+
+        c_pm1, c_pm2 = st.columns([1, 2.3])
+        with c_pm1:
+            st.markdown("##### 🏆 Số ngày sát thực tế nhất theo mô hình")
+            st.dataframe(pd.DataFrame(pm["model_ranking"]), use_container_width=True, hide_index=True)
+        with c_pm2:
+            st.markdown("##### 📋 Bảng đối chiếu chi tiết từng ngày")
+            cols_show = ["date_vn", "based_on_vn", "Du_bao", "Thuc_te", "Sai_so", "Xu_huong_lech", "CI_80", "Trung_CI_80", "Mo_hinh_sat_nhat"]
+            if target_col == "de_2so":
+                cols_show.extend(["Khop_Dau_pm1", "Khop_Duoi_pm1"])
+            st.dataframe(
+                pm_df[cols_show].rename(
+                    columns={
+                        "date_vn": "Ngày KQ",
+                        "based_on_vn": "Dự báo từ",
+                        "Du_bao": "Dự báo",
+                        "Thuc_te": "Thực tế",
+                        "Sai_so": "Sai số",
+                        "Xu_huong_lech": "Xu hướng lệch",
+                        "CI_80": "Vùng 80%",
+                        "Trung_CI_80": "Trúng CI",
+                        "Mo_hinh_sat_nhat": "Sát nhất",
+                        "Khop_Dau_pm1": "Đầu ±1",
+                        "Khop_Duoi_pm1": "Đuôi ±1",
+                    }
+                ),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        csv_pm = pm_df.to_csv(index=False).encode("utf-8-sig")
+        st.download_button(
+            "⬇️ Tải báo cáo đối chiếu & rút kinh nghiệm (.csv)",
+            data=csv_pm,
+            file_name=f"xsmb_postmortem_{target_col}_{pm_days}d.csv",
+            mime="text/csv",
+        )
