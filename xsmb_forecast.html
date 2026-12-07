@@ -104,7 +104,7 @@
       <div>
         <label class="block text-xs font-semibold text-slate-400 mb-1.5">Mô hình chuỗi thời gian</label>
         <select id="modelSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-          <option value="forecast_raw">Walk-Forward Ensemble (7 mô hình)</option>
+          <option value="forecast_raw">Robust Trimmed Ensemble (8 mô hình + Conformal CI)</option>
           <option value="arima">ARIMA / SARIMA (Tự động chọn AIC)</option>
           <option value="holt_winters">Holt-Winters Exponential Smoothing</option>
           <option value="theta">Theta Seasonal (7 ngày)</option>
@@ -112,6 +112,7 @@
           <option value="rl_fgm">Markov-RL-FGM (Phân số + Markov)</option>
           <option value="fourier_ridge">Fourier Harmonic Ridge (7/14/30d)</option>
           <option value="kalman_ucm">Kalman State-Space (UCM 7d)</option>
+          <option value="huber_robust">Huber Robust RLM (Kháng nhiễu Outliers)</option>
         </select>
       </div>
       <div>
@@ -212,6 +213,7 @@
               <th class="py-2 px-3">Markov-RL-FGM</th>
               <th class="py-2 px-3">Fourier</th>
               <th class="py-2 px-3">Kalman UCM</th>
+              <th class="py-2 px-3">Huber RLM</th>
             </tr>
           </thead>
           <tbody id="fcTableBody" class="divide-y divide-slate-800/60"></tbody>
@@ -270,6 +272,36 @@
       <div class="glass-card rounded-xl p-5">
         <h3 class="text-sm font-bold text-white mb-3">🗺️ Bản đồ nhiệt Số ngày Gan hiện tại (00–99)</h3>
         <div id="lotoHeatmap" class="w-full h-[460px]"></div>
+      </div>
+
+      <div class="glass-card rounded-xl p-5 space-y-4">
+        <div>
+          <h3 class="text-sm font-bold text-white">🧭 Phân Tích Chuyên Sâu: Bạc Nhớ Markov, Lô Rơi &amp; Biến Động Đầu Số (7d/30d/90d)</h3>
+          <p id="bacNhoSummary" class="text-xs text-cyan-300 mt-1"></p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+            <h4 id="bnFollowTitle" class="text-xs font-bold text-amber-400 mb-2">🔁 Top Loto hay về hôm sau</h4>
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-1">Số</th><th>Số lần</th><th>Xác suất</th></tr></thead>
+              <tbody id="bnFollowBody" class="divide-y divide-slate-800/60"></tbody>
+            </table>
+          </div>
+          <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+            <h4 id="bnDauTitle" class="text-xs font-bold text-emerald-400 mb-2">🎲 Xác suất Đầu Đề ngày mai</h4>
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-1">Đầu</th><th>Số lần</th><th>Xác suất</th></tr></thead>
+              <tbody id="bnDauBody" class="divide-y divide-slate-800/60"></tbody>
+            </table>
+          </div>
+          <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+            <h4 class="text-xs font-bold text-rose-400 mb-2">📊 Biến động Đầu số (7d vs 30d vs 90d)</h4>
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-1">Đầu</th><th>7d</th><th>30d</th><th>90d</th><th>Trạng thái</th></tr></thead>
+              <tbody id="bnDriftBody" class="divide-y divide-slate-800/60"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -631,8 +663,16 @@
     async function syncLiveFromWeb(isManual = false) {
       const badge = document.getElementById("syncBadge");
       badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-cyan-400 mr-1"></i> Đang kiểm tra KQXS thực tế...`;
+
+      const latestIso = PAYLOAD.history[PAYLOAD.history.length - 1].date;
+      const expectedIso = getExpectedLatestDrawISO();
+      const gapDays = Math.round((new Date(expectedIso) - new Date(latestIso)) / 86400000);
+      const xdpUrl = gapDays > 28
+        ? "https://xosodaiphat.com/xsmb-200-ngay.html"
+        : (gapDays > 6 ? "https://xosodaiphat.com/xsmb-30-ngay.html" : "https://xosodaiphat.com/xsmb-xo-so-mien-bac.html");
+
       let fetched = [];
-      const html1 = await fetchHtmlViaCorsProxy("https://xosodaiphat.com/xsmb-xo-so-mien-bac.html");
+      const html1 = await fetchHtmlViaCorsProxy(xdpUrl);
       if (html1) fetched = parseXsmbLiveHtml(html1);
       if (!fetched.length) {
         const html2 = await fetchHtmlViaCorsProxy("https://www.minhngoc.net.vn/ket-qua-xo-so/mien-bac.html");
@@ -752,6 +792,7 @@
           <td class="py-2 px-3 text-pink-300">${r.rl_fgm ?? "-"}</td>
           <td class="py-2 px-3 text-purple-300">${r.fourier_ridge ?? "-"}</td>
           <td class="py-2 px-3 text-sky-300">${r.kalman_ucm ?? "-"}</td>
+          <td class="py-2 px-3 text-teal-300">${r.huber_robust ?? "-"}</td>
         </tr>`;
       }).join("");
 
@@ -774,6 +815,7 @@
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.RL_FGM), mode: "lines", name: "RL-FGM", line: { dash: "dashdot", color: "#fb7185" } },
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Fourier_Ridge), mode: "lines", name: "Fourier Ridge", line: { dash: "dash", color: "#c084fc" } },
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Kalman_UCM), mode: "lines", name: "Kalman UCM", line: { dash: "dot", color: "#38bdf8" } },
+        { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Huber_Robust), mode: "lines", name: "Huber RLM", line: { dash: "dash", color: "#2dd4bf" } },
         { x: bt.rows.map(r => r.date), y: bt.rows.map(r => r.Ensemble), mode: "lines+markers", name: "Ensemble", line: { color: "#fb923c", width: 2.5 } }
       ];
       Plotly.newPlot("backtestChart", btTraces, getPlotLayout(), { responsive: true });
@@ -820,6 +862,29 @@
         yaxis: { autorange: "reversed" },
         margin: { l: 60, r: 20, t: 20, b: 40 }
       }, { responsive: true });
+
+      renderBacNho();
+    }
+
+    function renderBacNho() {
+      const bn = PAYLOAD.bac_nho;
+      if (!bn) return;
+      document.getElementById("bacNhoSummary").innerHTML =
+        `Đề mới nhất: <strong class="text-amber-300">${bn.latest_de}</strong> (Đầu <strong>${bn.latest_dau}</strong>, Đuôi <strong>${bn.latest_duoi}</strong>) | ` +
+        `Tỷ lệ Đề rơi lại Loto hôm sau: <strong>${bn.repeat_loto_pct}%</strong> | ` +
+        `Đề rơi lại Đề: <strong>${bn.repeat_gdb_pct}%</strong> (${bn.same_dau_events} lần Đầu ${bn.latest_dau} xuất hiện)`;
+      document.getElementById("bnFollowTitle").textContent = `🔁 Top Loto hay về sau Đầu ${bn.latest_dau}`;
+      document.getElementById("bnDauTitle").textContent = `🎲 Xác suất Đầu Đề ngày mai sau Đầu ${bn.latest_dau}`;
+
+      document.getElementById("bnFollowBody").innerHTML = (bn.top_follow_loto || []).map(r =>
+        `<tr><td class="py-1 font-bold text-amber-300">${r.So}</td><td>${r.So_lan_ve}</td><td>${r.Xac_suat_pct}%</td></tr>`
+      ).join("");
+      document.getElementById("bnDauBody").innerHTML = (bn.dau_transition || []).map(r =>
+        `<tr><td class="py-1 font-bold text-emerald-300">Đầu ${r.Dau_ngay_mai}</td><td>${r.So_lan}</td><td>${r.Xac_suat_pct}%</td></tr>`
+      ).join("");
+      document.getElementById("bnDriftBody").innerHTML = (bn.dau_drift || []).map(r =>
+        `<tr><td class="py-1 font-bold text-white">Đầu ${r.Dau}</td><td>${r.TB_7d}</td><td>${r.TB_30d}</td><td>${r.TB_90d}</td><td class="text-[11px]">${r.Trang_thai}</td></tr>`
+      ).join("");
     }
 
     function renderHistoryTable(query) {

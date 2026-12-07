@@ -7,6 +7,7 @@ from pathlib import Path
 
 from src.forecaster import (
     TARGET_CONFIG,
+    analyze_bac_nho_transitions,
     analyze_loto_00_99,
     forecast_all_27_prizes,
     run_backtest,
@@ -58,6 +59,7 @@ def main(force_check: bool = True) -> None:
         "forecasts": {},
         "backtests": {},
         "loto_stats": analyze_loto_00_99(df, window=min(200, len(df))).to_dict("records"),
+        "bac_nho": analyze_bac_nho_transitions(df),
         "all_prizes_14d": forecast_all_27_prizes(df, horizon=14).to_dict("records"),
     }
 
@@ -81,6 +83,7 @@ def main(force_check: bool = True) -> None:
                 "rl_fgm",
                 "fourier_ridge",
                 "kalman_ucm",
+                "huber_robust",
             ]
         ].to_dict("records")
 

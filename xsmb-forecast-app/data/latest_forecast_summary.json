@@ -1,205 +1,203 @@
 {
   "sync_info": {
     "checked": true,
-    "updated": true,
-    "added_count": 1,
-    "added_dates": [
-      "19/11/2026"
-    ],
-    "last_checked_at": "20/11/2026 08:36:08",
-    "latest_data_date": "2026-11-19",
-    "expected_date": "2026-11-19",
-    "status": "Đã tự động cập nhật thêm 1 kỳ mới: 19/11/2026"
+    "updated": false,
+    "added_count": 0,
+    "added_dates": [],
+    "last_checked_at": "07/12/2026 08:39:17",
+    "latest_data_date": "2026-12-06",
+    "expected_date": "2026-12-06",
+    "status": "Chưa có kết quả ngày mới (mới nhất vẫn là 06/12/2026)"
   },
-  "based_on_date": "2026-11-19",
-  "total_records": 201,
+  "based_on_date": "2026-12-06",
+  "total_records": 218,
   "forecasts": {
     "de_2so": {
       "label": "2 số cuối Giải Đặc Biệt (Đề: 00–99)",
-      "model": "Walk-Forward Softmax Ensemble (7 mô hình: SARIMA(1, 0, 1)x(1, 0, 1, 7) + ETS + Theta + GM(1,1) + RL-FGM(r=1.0) + Fourier + Kalman)",
+      "model": "Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
       "next_3_days": [
         {
-          "date_vn": "20/11/2026",
-          "weekday_vn": "Thứ 6",
-          "forecast": 54,
-          "lower_80": 14.76,
-          "upper_80": 84.98
+          "date_vn": "07/12/2026",
+          "weekday_vn": "Thứ 2",
+          "forecast": 43,
+          "lower_80": 2.4,
+          "upper_80": 83.03
         },
         {
-          "date_vn": "21/11/2026",
-          "weekday_vn": "Thứ 7",
-          "forecast": 49,
-          "lower_80": 8.11,
-          "upper_80": 85.08
+          "date_vn": "08/12/2026",
+          "weekday_vn": "Thứ 3",
+          "forecast": 42,
+          "lower_80": 0.85,
+          "upper_80": 83.69
         },
         {
-          "date_vn": "22/11/2026",
-          "weekday_vn": "Chủ Nhật",
-          "forecast": 51,
-          "lower_80": 9.81,
-          "upper_80": 87.22
+          "date_vn": "09/12/2026",
+          "weekday_vn": "Thứ 4",
+          "forecast": 39,
+          "lower_80": 0.0,
+          "upper_80": 80.96
         }
       ]
     },
     "dau_de": {
       "label": "Chữ số Đầu Giải Đặc Biệt (0–9)",
-      "model": "Walk-Forward Softmax Ensemble (7 mô hình: SARIMA(1, 0, 1)x(1, 0, 1, 7) + ETS + Theta + GM(1,1) + RL-FGM(r=0.75) + Fourier + Kalman)",
+      "model": "Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
       "next_3_days": [
         {
-          "date_vn": "20/11/2026",
-          "weekday_vn": "Thứ 6",
-          "forecast": 5,
-          "lower_80": 0.89,
-          "upper_80": 7.86
+          "date_vn": "07/12/2026",
+          "weekday_vn": "Thứ 2",
+          "forecast": 4,
+          "lower_80": 0.0,
+          "upper_80": 7.58
         },
         {
-          "date_vn": "21/11/2026",
-          "weekday_vn": "Thứ 7",
-          "forecast": 5,
-          "lower_80": 0.43,
-          "upper_80": 7.77
+          "date_vn": "08/12/2026",
+          "weekday_vn": "Thứ 3",
+          "forecast": 4,
+          "lower_80": 0.0,
+          "upper_80": 7.6
         },
         {
-          "date_vn": "22/11/2026",
-          "weekday_vn": "Chủ Nhật",
-          "forecast": 5,
-          "lower_80": 0.57,
-          "upper_80": 7.92
+          "date_vn": "09/12/2026",
+          "weekday_vn": "Thứ 4",
+          "forecast": 3,
+          "lower_80": 0.0,
+          "upper_80": 7.26
         }
       ]
     },
     "duoi_de": {
       "label": "Chữ số Đuôi Giải Đặc Biệt (0–9)",
-      "model": "Walk-Forward Softmax Ensemble (7 mô hình: SARIMA(1, 0, 1)x(1, 0, 1, 7) + ETS + Theta + GM(1,1) + RL-FGM(r=1.0) + Fourier + Kalman)",
+      "model": "Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
       "next_3_days": [
         {
-          "date_vn": "20/11/2026",
-          "weekday_vn": "Thứ 6",
+          "date_vn": "07/12/2026",
+          "weekday_vn": "Thứ 2",
           "forecast": 6,
-          "lower_80": 1.78,
-          "upper_80": 8.35
+          "lower_80": 1.22,
+          "upper_80": 9.0
         },
         {
-          "date_vn": "21/11/2026",
-          "weekday_vn": "Thứ 7",
-          "forecast": 5,
-          "lower_80": 0.66,
-          "upper_80": 7.93
+          "date_vn": "08/12/2026",
+          "weekday_vn": "Thứ 3",
+          "forecast": 6,
+          "lower_80": 1.14,
+          "upper_80": 9.0
         },
         {
-          "date_vn": "22/11/2026",
-          "weekday_vn": "Chủ Nhật",
+          "date_vn": "09/12/2026",
+          "weekday_vn": "Thứ 4",
           "forecast": 5,
-          "lower_80": 0.8,
-          "upper_80": 8.12
+          "lower_80": 1.09,
+          "upper_80": 9.0
         }
       ]
     },
     "tong_de": {
       "label": "Tổng 2 số cuối Giải Đặc Biệt (0–18)",
-      "model": "Walk-Forward Softmax Ensemble (7 mô hình: SARIMA(1, 0, 1)x(1, 0, 1, 7) + ETS + Theta + GM(1,1) + RL-FGM(r=0.75) + Fourier + Kalman)",
+      "model": "Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
       "next_3_days": [
         {
-          "date_vn": "20/11/2026",
-          "weekday_vn": "Thứ 6",
-          "forecast": 11,
-          "lower_80": 4.69,
-          "upper_80": 14.13
+          "date_vn": "07/12/2026",
+          "weekday_vn": "Thứ 2",
+          "forecast": 9,
+          "lower_80": 3.34,
+          "upper_80": 15.24
         },
         {
-          "date_vn": "21/11/2026",
-          "weekday_vn": "Thứ 7",
-          "forecast": 10,
-          "lower_80": 3.08,
-          "upper_80": 13.85
+          "date_vn": "08/12/2026",
+          "weekday_vn": "Thứ 3",
+          "forecast": 9,
+          "lower_80": 2.85,
+          "upper_80": 15.33
         },
         {
-          "date_vn": "22/11/2026",
-          "weekday_vn": "Chủ Nhật",
-          "forecast": 10,
-          "lower_80": 3.12,
-          "upper_80": 14.2
+          "date_vn": "09/12/2026",
+          "weekday_vn": "Thứ 4",
+          "forecast": 9,
+          "lower_80": 2.5,
+          "upper_80": 15.12
         }
       ]
     },
     "loto_mean": {
       "label": "Trung bình cộng 27 giải Loto (0–99)",
-      "model": "Walk-Forward Softmax Ensemble (7 mô hình: SARIMA(1, 0, 1)x(1, 0, 1, 7) + ETS + Theta + GM(1,1) + RL-FGM(r=1.0) + Fourier + Kalman)",
+      "model": "Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
       "next_3_days": [
         {
-          "date_vn": "20/11/2026",
-          "weekday_vn": "Thứ 6",
-          "forecast": 51.41,
-          "lower_80": 43.07,
-          "upper_80": 56.11
+          "date_vn": "07/12/2026",
+          "weekday_vn": "Thứ 2",
+          "forecast": 50.74,
+          "lower_80": 43.82,
+          "upper_80": 57.67
         },
         {
-          "date_vn": "21/11/2026",
-          "weekday_vn": "Thứ 7",
-          "forecast": 52.18,
-          "lower_80": 43.23,
-          "upper_80": 57.9
+          "date_vn": "08/12/2026",
+          "weekday_vn": "Thứ 3",
+          "forecast": 50.76,
+          "lower_80": 43.5,
+          "upper_80": 58.03
         },
         {
-          "date_vn": "22/11/2026",
-          "weekday_vn": "Chủ Nhật",
-          "forecast": 49.9,
-          "lower_80": 40.55,
-          "upper_80": 56.38
+          "date_vn": "09/12/2026",
+          "weekday_vn": "Thứ 4",
+          "forecast": 49.72,
+          "lower_80": 42.2,
+          "upper_80": 57.24
         }
       ]
     },
     "even_count": {
       "label": "Số lượng Loto Chẵn trong ngày (0–27)",
-      "model": "Walk-Forward Softmax Ensemble (7 mô hình: SARIMA(1, 0, 1)x(1, 0, 1, 7) + ETS + Theta + GM(1,1) + RL-FGM(r=0.25) + Fourier + Kalman)",
+      "model": "Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
       "next_3_days": [
         {
-          "date_vn": "20/11/2026",
-          "weekday_vn": "Thứ 6",
-          "forecast": 14,
-          "lower_80": 10.54,
-          "upper_80": 16.8
+          "date_vn": "07/12/2026",
+          "weekday_vn": "Thứ 2",
+          "forecast": 13,
+          "lower_80": 9.56,
+          "upper_80": 16.79
         },
         {
-          "date_vn": "21/11/2026",
-          "weekday_vn": "Thứ 7",
-          "forecast": 14,
-          "lower_80": 10.68,
-          "upper_80": 17.58
+          "date_vn": "08/12/2026",
+          "weekday_vn": "Thứ 3",
+          "forecast": 13,
+          "lower_80": 9.08,
+          "upper_80": 16.62
         },
         {
-          "date_vn": "22/11/2026",
-          "weekday_vn": "Chủ Nhật",
-          "forecast": 14,
-          "lower_80": 9.77,
-          "upper_80": 17.13
+          "date_vn": "09/12/2026",
+          "weekday_vn": "Thứ 4",
+          "forecast": 13,
+          "lower_80": 9.2,
+          "upper_80": 16.97
         }
       ]
     },
     "high_count": {
       "label": "Số lượng Loto Tài >= 50 trong ngày (0–27)",
-      "model": "Walk-Forward Softmax Ensemble (7 mô hình: SARIMA(1, 0, 1)x(1, 0, 1, 7) + ETS + Theta + GM(1,1) + RL-FGM(r=0.75) + Fourier + Kalman)",
+      "model": "Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
       "next_3_days": [
         {
-          "date_vn": "20/11/2026",
-          "weekday_vn": "Thứ 6",
+          "date_vn": "07/12/2026",
+          "weekday_vn": "Thứ 2",
           "forecast": 14,
-          "lower_80": 10.15,
-          "upper_80": 16.42
+          "lower_80": 10.72,
+          "upper_80": 17.42
         },
         {
-          "date_vn": "21/11/2026",
-          "weekday_vn": "Thứ 7",
+          "date_vn": "08/12/2026",
+          "weekday_vn": "Thứ 3",
           "forecast": 14,
-          "lower_80": 10.19,
-          "upper_80": 17.14
+          "lower_80": 10.47,
+          "upper_80": 17.48
         },
         {
-          "date_vn": "22/11/2026",
-          "weekday_vn": "Chủ Nhật",
-          "forecast": 13,
-          "lower_80": 8.86,
-          "upper_80": 16.3
+          "date_vn": "09/12/2026",
+          "weekday_vn": "Thứ 4",
+          "forecast": 14,
+          "lower_80": 10.04,
+          "upper_80": 17.28
         }
       ]
     }

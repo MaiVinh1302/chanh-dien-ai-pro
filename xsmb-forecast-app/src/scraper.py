@@ -424,18 +424,29 @@ def smart_auto_sync(
         }
         return cached_df, info
 
-    # Tiến hành fetch nhanh 7 kỳ mới nhất (Dual-Source: xosodaiphat.com + fallback minhngoc.net.vn)
+    # Chọn phạm vi tải tự động theo khoảng cách ngày bị thiếu (tránh hổng dữ liệu khi lâu ngày không mở app)
+    gap_days = (expected_date - last_data_date).days
+    if gap_days <= 6:
+        auto_source = "moi_nhat"
+    elif gap_days <= 28:
+        auto_source = "30_ngay"
+    else:
+        auto_source = "200_ngay"
+
     fresh_df = pd.DataFrame()
     err_msg = None
     try:
-        fresh_df = fetch_xsmb_data(source_key="moi_nhat")
+        fresh_df = fetch_xsmb_data(source_key=auto_source)
     except Exception as exc:
         err_msg = str(exc)
 
     existing_dates = set(cached_df["date"].dt.date)
     if fresh_df.empty or fresh_df[~fresh_df["date"].dt.date.isin(existing_dates)].empty:
         try:
-            mn_df = fetch_xsmb_minhngoc()
+            if gap_days > 6:
+                mn_df = fetch_minhngoc_history_days(days=min(gap_days + 7, 200))
+            else:
+                mn_df = fetch_xsmb_minhngoc()
             if not mn_df.empty:
                 fresh_df = pd.concat([fresh_df, mn_df], ignore_index=True) if not fresh_df.empty else mn_df
                 fresh_df = fresh_df.drop_duplicates(subset=["date"], keep="last")

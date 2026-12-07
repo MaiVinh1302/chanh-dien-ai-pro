@@ -8,6 +8,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from scipy.linalg import solve_triangular, toeplitz
 from scipy.special import gamma
 from statsmodels.tsa.forecasting.theta import ThetaModel
@@ -424,14 +425,51 @@ def forecast_kalman_ucm(
         )
 
 
-def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Dict[str, float]:
-    """Tính trọng số Softmax trên -RMSE qua Walk-Forward 2 cửa sổ kiểm định."""
-    keys = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm"]
+def forecast_huber_robust(
+    series: pd.Series, horizon: int, target_col: str
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Hồi quy Kháng nhiễu Ngoại lai (Huber Robust RLM) trên sóng Fourier 7/14 ngày + xu hướng."""
+    y = series.to_numpy(dtype=float)
+    n = len(y)
+    t_train = np.arange(n, dtype=float)
+    X_train = _fourier_design_matrix(t_train, periods=(7, 14))
+    t_fut = np.arange(n, n + horizon, dtype=float)
+    X_fut = _fourier_design_matrix(t_fut, periods=(7, 14))
+
+    try:
+        rlm = sm.RLM(y, X_train, M=sm.robust.norms.HuberT()).fit(maxiter=80)
+        pred = rlm.predict(X_fut)
+        resid_std = float(np.median(np.abs(y - rlm.fittedvalues)) * 1.4826)  # MAD scale
+        if resid_std < 1e-6:
+            resid_std = float(np.std(y))
+    except Exception:
+        pred = np.full(horizon, float(np.median(y[-min(30, n) :])))
+        resid_std = float(np.std(y))
+
+    steps = np.arange(1, horizon + 1)
+    margin = 1.28 * resid_std * np.sqrt(1.0 + 0.02 * steps)
+    return (
+        _clip_series(pred, target_col),
+        _clip_series(pred - margin, target_col),
+        _clip_series(pred + margin, target_col),
+    )
+
+
+def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Tuple[Dict[str, float], float]:
+    """
+    Tính trọng số tối ưu theo nghịch đảo RMSE^2 qua Walk-Forward 2 cửa sổ kiểm định,
+    đồng thời tính Conformal Prediction Quantile 80% thực nghiệm từ phần dư Walk-Forward.
+    """
+    keys = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"]
     val_days = min(8, max(5, len(series) // 12))
+    fallback_q80 = float(np.quantile(np.abs(series - series.mean()), 0.80))
     if len(series) <= val_days * 2 + 21:
-        return {k: 1.0 / len(keys) for k in keys}
+        return {k: 1.0 / len(keys) for k in keys}, fallback_q80
 
     rmse_acc = {k: [] for k in keys}
+    fold_pred_list = []
+    fold_actual_list = []
+
     for fold_end in (len(series), len(series) - val_days):
         sub = series.iloc[:fold_end]
         train = sub.iloc[:-val_days]
@@ -444,6 +482,7 @@ def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Dict[st
         p_rl, _, _, _ = forecast_rl_fgm(train, val_days, target_col)
         p_fr, _, _ = forecast_fourier_ridge(train, val_days, target_col)
         p_km, _, _ = forecast_kalman_ucm(train, val_days, target_col)
+        p_hb, _, _ = forecast_huber_robust(train, val_days, target_col)
 
         fold_preds = {
             "arima": p_ar,
@@ -453,16 +492,25 @@ def _compute_inverse_rmse_weights(series: pd.Series, target_col: str) -> Dict[st
             "rl_fgm": p_rl,
             "fourier_ridge": p_fr,
             "kalman_ucm": p_km,
+            "huber_robust": p_hb,
         }
+        fold_pred_list.append(fold_preds)
+        fold_actual_list.append(actual)
         for k, p in fold_preds.items():
             rmse_acc[k].append(float(np.sqrt(np.mean((actual - p) ** 2))))
 
     mean_rmses = np.array([float(np.mean(rmse_acc[k])) for k in keys])
-    temp = max(float(np.std(mean_rmses)), 0.5)
-    logits = -(mean_rmses - np.min(mean_rmses)) / temp
-    exp_w = np.exp(np.clip(logits, -10.0, 0.0))
-    norm_w = exp_w / np.sum(exp_w)
-    return {k: float(norm_w[i]) for i, k in enumerate(keys)}
+    inv_sq = 1.0 / np.maximum(mean_rmses, 1e-3) ** 2
+    norm_w = inv_sq / np.sum(inv_sq)
+    weights = {k: float(norm_w[i]) for i, k in enumerate(keys)}
+
+    # Tính Conformal Quantile 80% trên phần dư tổ hợp của 2 fold
+    abs_resids = []
+    for f_preds, f_act in zip(fold_pred_list, fold_actual_list):
+        ens_f = sum(weights[k] * f_preds[k] for k in keys)
+        abs_resids.extend(np.abs(f_act - ens_f).tolist())
+    conformal_q80 = float(np.quantile(abs_resids, 0.80)) if abs_resids else fallback_q80
+    return weights, conformal_q80
 
 
 def run_forecast(
@@ -483,12 +531,13 @@ def run_forecast(
     rl_pred, rl_lo, rl_hi, rl_order = forecast_rl_fgm(series, horizon, target_col)
     fr_pred, fr_lo, fr_hi = forecast_fourier_ridge(series, horizon, target_col)
     km_pred, km_lo, km_hi = forecast_kalman_ucm(series, horizon, target_col)
+    hb_pred, hb_lo, hb_hi = forecast_huber_robust(series, horizon, target_col)
 
-    weights = _compute_inverse_rmse_weights(series, target_col)
+    weights, conformal_q80 = _compute_inverse_rmse_weights(series, target_col)
     adaptive = compute_adaptive_feedback(df, target_col=target_col, model_choice="ensemble")
     if adaptive["live_weights"]:
         blended = {
-            k: 0.60 * weights[k] + 0.40 * adaptive["live_weights"].get(k, weights[k])
+            k: 0.65 * weights[k] + 0.35 * adaptive["live_weights"].get(k, weights[k])
             for k in weights
         }
         s_w = sum(blended.values())
@@ -497,7 +546,7 @@ def run_forecast(
     step_decay = np.exp(-0.12 * np.arange(horizon, dtype=float))
     bias_vec = adaptive["bias_correction"] * step_decay
 
-    ens_pred = _clip_series(
+    weighted_mean = (
         weights["arima"] * arima_pred
         + weights["holt_winters"] * hw_pred
         + weights["theta"] * th_pred
@@ -505,43 +554,52 @@ def run_forecast(
         + weights["rl_fgm"] * rl_pred
         + weights["fourier_ridge"] * fr_pred
         + weights["kalman_ucm"] * km_pred
-        + bias_vec,
-        target_col,
+        + weights["huber_robust"] * hb_pred
     )
-    ens_lo = _clip_series(
+    model_stack = np.vstack([arima_pred, hw_pred, th_pred, gm_pred, rl_pred, fr_pred, km_pred, hb_pred])
+    median_pred = np.median(model_stack, axis=0)
+    ens_pred = _clip_series(0.78 * weighted_mean + 0.22 * median_pred + bias_vec, target_col)
+
+    raw_lo = (
         weights["arima"] * arima_lo
         + weights["holt_winters"] * hw_lo
         + weights["theta"] * th_lo
         + weights["grey_gm11"] * gm_lo
         + weights["rl_fgm"] * rl_lo
         + weights["fourier_ridge"] * fr_lo
-        + weights["kalman_ucm"] * km_lo,
-        target_col,
+        + weights["kalman_ucm"] * km_lo
+        + weights["huber_robust"] * hb_lo
     )
-    ens_hi = _clip_series(
+    raw_hi = (
         weights["arima"] * arima_hi
         + weights["holt_winters"] * hw_hi
         + weights["theta"] * th_hi
         + weights["grey_gm11"] * gm_hi
         + weights["rl_fgm"] * rl_hi
         + weights["fourier_ridge"] * fr_hi
-        + weights["kalman_ucm"] * km_hi,
-        target_col,
+        + weights["kalman_ucm"] * km_hi
+        + weights["huber_robust"] * hb_hi
     )
+    model_half = 0.5 * (raw_hi - raw_lo)
+    conf_half = conformal_q80 * np.sqrt(1.0 + 0.015 * np.arange(1, horizon + 1))
+    blended_half = 0.5 * model_half + 0.5 * conf_half
+    ens_lo = _clip_series(ens_pred - blended_half, target_col)
+    ens_hi = _clip_series(ens_pred + blended_half, target_col)
 
     mapping = {
         "arima": (arima_pred, arima_lo, arima_hi, arima_desc),
         "holt_winters": (hw_pred, hw_lo, hw_hi, "Holt-Winters (ETS)"),
         "theta": (th_pred, th_lo, th_hi, "Theta Seasonal (7d)"),
         "grey_gm11": (gm_pred, gm_lo, gm_hi, "Grey System GM(1,1) Rolling"),
-        "rl_fgm": (rl_pred, rl_lo, rl_hi, f"RL-FGM Fractional Grey (order={rl_order})"),
+        "rl_fgm": (rl_pred, rl_lo, rl_hi, f"Markov-RL-FGM (order={rl_order})"),
         "fourier_ridge": (fr_pred, fr_lo, fr_hi, "Fourier Harmonic Ridge"),
         "kalman_ucm": (km_pred, km_lo, km_hi, "Kalman State-Space (UCM 7d)"),
+        "huber_robust": (hb_pred, hb_lo, hb_hi, "Huber Robust RLM (Outlier-Resistant)"),
         "ensemble": (
             ens_pred,
             ens_lo,
             ens_hi,
-            f"Walk-Forward Softmax Ensemble (7 mô hình: {arima_desc} + ETS + Theta + GM(1,1) + RL-FGM(r={rl_order}) + Fourier + Kalman)",
+            f"Robust Trimmed Walk-Forward Ensemble (8 mô hình + Conformal CI)",
         ),
     }
     pred, lo, hi, used_desc = mapping.get(model_choice, mapping["ensemble"])
@@ -565,6 +623,7 @@ def run_forecast(
             "rl_fgm": np.round(rl_pred, 2),
             "fourier_ridge": np.round(fr_pred, 2),
             "kalman_ucm": np.round(km_pred, 2),
+            "huber_robust": np.round(hb_pred, 2),
         }
     )
 
@@ -597,18 +656,24 @@ def run_backtest(df: pd.DataFrame, target_col: str, test_days: int = 14) -> Tupl
     rl_pred, _, _, rl_order = forecast_rl_fgm(train, test_days, target_col)
     fr_pred, _, _ = forecast_fourier_ridge(train, test_days, target_col)
     km_pred, _, _ = forecast_kalman_ucm(train, test_days, target_col)
+    hb_pred, _, _ = forecast_huber_robust(train, test_days, target_col)
 
-    weights = _compute_inverse_rmse_weights(train, target_col)
-    ens_pred = _clip_series(
+    weights, _ = _compute_inverse_rmse_weights(train, target_col)
+    w_mean = (
         weights["arima"] * arima_pred
         + weights["holt_winters"] * hw_pred
         + weights["theta"] * th_pred
         + weights["grey_gm11"] * gm_pred
         + weights["rl_fgm"] * rl_pred
         + weights["fourier_ridge"] * fr_pred
-        + weights["kalman_ucm"] * km_pred,
-        target_col,
+        + weights["kalman_ucm"] * km_pred
+        + weights["huber_robust"] * hb_pred
     )
+    m_med = np.median(
+        np.vstack([arima_pred, hw_pred, th_pred, gm_pred, rl_pred, fr_pred, km_pred, hb_pred]),
+        axis=0,
+    )
+    ens_pred = _clip_series(0.78 * w_mean + 0.22 * m_med, target_col)
 
     actual = test.to_numpy()
     compare_df = pd.DataFrame(
@@ -623,6 +688,7 @@ def run_backtest(df: pd.DataFrame, target_col: str, test_days: int = 14) -> Tupl
             "RL_FGM": np.round(rl_pred, 2),
             "Fourier_Ridge": np.round(fr_pred, 2),
             "Kalman_UCM": np.round(km_pred, 2),
+            "Huber_Robust": np.round(hb_pred, 2),
             "Ensemble": np.round(ens_pred, 2),
         }
     )
@@ -633,10 +699,11 @@ def run_backtest(df: pd.DataFrame, target_col: str, test_days: int = 14) -> Tupl
         ("Holt-Winters (ETS)", "Holt_Winters"),
         ("Theta Seasonal", "Theta"),
         ("Grey GM(1,1) Rolling", "Grey_GM11"),
-        (f"RL-FGM (r={rl_order})", "RL_FGM"),
+        (f"Markov-RL-FGM (r={rl_order})", "RL_FGM"),
         ("Fourier Ridge", "Fourier_Ridge"),
         ("Kalman State-Space (UCM)", "Kalman_UCM"),
-        ("Walk-Forward Softmax Ensemble", "Ensemble"),
+        ("Huber Robust RLM", "Huber_Robust"),
+        ("Robust Trimmed Ensemble", "Ensemble"),
     ]:
         err = actual - compare_df[col].to_numpy()
         mae = float(np.mean(np.abs(err)))
@@ -740,7 +807,7 @@ def save_forecast_snapshot(
     FORECAST_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     base_cols = ["date", "date_vn", "forecast", "forecast_raw", "lower_80", "upper_80"]
-    comp_cols = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm"]
+    comp_cols = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"]
     avail_comp = [c for c in comp_cols if c in fc_df.columns]
 
     snap = fc_df[base_cols + avail_comp].copy()
@@ -817,7 +884,7 @@ def compute_adaptive_feedback(df: pd.DataFrame, target_col: str, model_choice: s
     ewm_bias = float(pd.Series(errors).ewm(alpha=0.45, adjust=True).mean().iloc[-1])
     bias_corr = round(0.25 * ewm_bias, 3)
 
-    comp_cols = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm"]
+    comp_cols = ["arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"]
     live_weights: Dict[str, float] = {}
     inv_rmses = {}
     for c in comp_cols:
@@ -1100,3 +1167,111 @@ def forecast_all_27_prizes(df: pd.DataFrame, horizon: int = 14) -> pd.DataFrame:
             )
 
     return pd.DataFrame(rows)
+
+
+def analyze_bac_nho_transitions(df: pd.DataFrame) -> Dict:
+    """
+    Phân tích chuyên sâu Bạc Nhớ (Markov Transition), Lô Rơi & Biến động Đa Khung Thời Gian (7d / 30d / 90d).
+    """
+    sub = df.sort_values("date").reset_index(drop=True)
+    if len(sub) < 10:
+        return {}
+
+    latest_de = int(sub["de_2so"].iloc[-1])
+    latest_dau = latest_de // 10
+    latest_duoi = latest_de % 10
+
+    # 1) Tỷ lệ Lô Rơi (GĐB hôm nay rơi lại trong 27 giải ngày mai)
+    de_repeat_loto = 0
+    de_repeat_gdb = 0
+    same_dau_next_loto: Dict[str, int] = {}
+    same_dau_next_dau: Dict[int, int] = {d: 0 for d in range(10)}
+    total_same_dau_events = 0
+
+    for i in range(len(sub) - 1):
+        cur_de = int(sub["de_2so"].iloc[i])
+        cur_de_str = f"{cur_de:02d}"
+        cur_dau = cur_de // 10
+
+        next_de = int(sub["de_2so"].iloc[i + 1])
+        next_dau = next_de // 10
+        next_loto = set(str(sub["loto_27"].iloc[i + 1]).split(","))
+
+        if cur_de_str in next_loto:
+            de_repeat_loto += 1
+        if cur_de == next_de:
+            de_repeat_gdb += 1
+
+        if cur_dau == latest_dau:
+            total_same_dau_events += 1
+            same_dau_next_dau[next_dau] += 1
+            for num_s in next_loto:
+                ns = num_s.strip().zfill(2)
+                same_dau_next_loto[ns] = same_dau_next_loto.get(ns, 0) + 1
+
+    # Top cặp số hay về ngày hôm sau khi Đầu GĐB hôm nay = latest_dau
+    top_follow_loto = sorted(
+        [
+            {
+                "So": k,
+                "So_lan_ve": v,
+                "Xac_suat_pct": round(100.0 * v / max(total_same_dau_events, 1), 1),
+            }
+            for k, v in same_dau_next_loto.items()
+        ],
+        key=lambda x: (x["So_lan_ve"], -int(x["So"])),
+        reverse=True,
+    )[:10]
+
+    dau_transition = sorted(
+        [
+            {
+                "Dau_ngay_mai": d,
+                "So_lan": cnt,
+                "Xac_suat_pct": round(100.0 * cnt / max(total_same_dau_events, 1), 1),
+            }
+            for d, cnt in same_dau_next_dau.items()
+        ],
+        key=lambda x: x["So_lan"],
+        reverse=True,
+    )
+
+    # 2) Biến động Đa Khung Thời Gian (7d vs 30d vs 90d) của 10 Đầu số (0..9)
+    def _dau_freq(slice_df: pd.DataFrame) -> Dict[int, float]:
+        counts = {d: 0 for d in range(10)}
+        for s in slice_df["loto_27"].astype(str):
+            for item in s.split(","):
+                item = item.strip().zfill(2)
+                if item.isdigit():
+                    counts[int(item) // 10] += 1
+        days_cnt = max(len(slice_df), 1)
+        return {d: round(counts[d] / days_cnt, 2) for d in range(10)}
+
+    f7 = _dau_freq(sub.tail(7))
+    f30 = _dau_freq(sub.tail(30))
+    f90 = _dau_freq(sub.tail(90))
+    drift_rows = []
+    for d in range(10):
+        drift = round(f7[d] - f90[d], 2)
+        drift_rows.append(
+            {
+                "Dau": d,
+                "TB_7d": f7[d],
+                "TB_30d": f30[d],
+                "TB_90d": f90[d],
+                "Xu_huong_7d_vs_90d": drift,
+                "Trang_thai": "🔥 Đang nóng" if drift >= 0.4 else ("❄️ Đang nguội" if drift <= -0.4 else "⚖️ Ổn định"),
+            }
+        )
+
+    return {
+        "latest_de": f"{latest_de:02d}",
+        "latest_dau": latest_dau,
+        "latest_duoi": latest_duoi,
+        "repeat_loto_pct": round(100.0 * de_repeat_loto / max(len(sub) - 1, 1), 1),
+        "repeat_gdb_pct": round(100.0 * de_repeat_gdb / max(len(sub) - 1, 1), 2),
+        "same_dau_events": total_same_dau_events,
+        "top_follow_loto": top_follow_loto,
+        "dau_transition": dau_transition,
+        "dau_drift": drift_rows,
+    }

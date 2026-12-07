@@ -2,8 +2,9 @@ name: Auto Update XSMB Forecast Data
 
 on:
   schedule:
-    # 18:45 hàng ngày giờ Việt Nam (UTC+7) = 11:45 UTC
+    # 18:45 va 19:15 hang ngay gio Viet Nam (UTC+7) = 11:45 va 12:15 UTC
     - cron: "45 11 * * *"
+    - cron: "15 12 * * *"
   workflow_dispatch:
 
 permissions:

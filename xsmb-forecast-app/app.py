@@ -10,6 +10,7 @@ import streamlit as st
 
 from src.forecaster import (
     TARGET_CONFIG,
+    analyze_bac_nho_transitions,
     analyze_loto_00_99,
     compute_adaptive_feedback,
     evaluate_recent_forecasts,
@@ -147,9 +148,9 @@ with st.sidebar:
 
     model_choice = st.selectbox(
         "Mô hình chuỗi thời gian",
-        options=["ensemble", "arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm"],
+        options=["ensemble", "arima", "holt_winters", "theta", "grey_gm11", "rl_fgm", "fourier_ridge", "kalman_ucm", "huber_robust"],
         format_func=lambda k: {
-            "ensemble": "Walk-Forward Ensemble (7 mô hình)",
+            "ensemble": "Robust Trimmed Ensemble (8 mô hình + Conformal CI)",
             "arima": "ARIMA / SARIMA (Tự động chọn theo AIC)",
             "holt_winters": "Exponential Smoothing (Holt-Winters 7 ngày)",
             "theta": "Theta Seasonal (Phân rã xu hướng & mùa vụ)",
@@ -157,6 +158,7 @@ with st.sidebar:
             "rl_fgm": "Markov-RL-FGM (Tích lũy phân số + Markov)",
             "fourier_ridge": "Fourier Harmonic Ridge (Sóng điều hòa 7/14/30d)",
             "kalman_ucm": "Kalman State-Space (Bộ lọc Kalman UCM 7d)",
+            "huber_robust": "Huber Robust RLM (Kháng nhiễu Ngoại lai)",
         }[k],
         index=0,
     )
@@ -370,6 +372,7 @@ with tab1:
             "rl_fgm",
             "fourier_ridge",
             "kalman_ucm",
+            "huber_robust",
         ]
     ].rename(
         columns={
@@ -386,6 +389,7 @@ with tab1:
             "rl_fgm": "Markov-RL-FGM",
             "fourier_ridge": "Fourier Ridge",
             "kalman_ucm": "Kalman UCM",
+            "huber_robust": "Huber RLM",
         }
     )
     st.dataframe(display_fc, use_container_width=True, hide_index=True)
@@ -422,6 +426,7 @@ with tab2:
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["RL_FGM"], mode="lines", name="RL-FGM", line=dict(dash="dashdot")))
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Fourier_Ridge"], mode="lines", name="Fourier Ridge", line=dict(dash="dash")))
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Kalman_UCM"], mode="lines", name="Kalman UCM", line=dict(dash="dot")))
+        fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Huber_Robust"], mode="lines", name="Huber RLM", line=dict(dash="dash")))
         fig_bt.add_trace(go.Scatter(x=cmp_df["date"], y=cmp_df["Ensemble"], mode="lines+markers", name="Ensemble", line=dict(color="#ff7f0e", width=2.5)))
         fig_bt.update_layout(
             template=PLOTLY_TEMPLATE,
@@ -497,6 +502,27 @@ with tab3:
         )
         fig_hm.update_layout(template=PLOTLY_TEMPLATE, height=480, yaxis=dict(autorange="reversed"), margin=dict(l=20, r=20, t=20, b=20))
         st.plotly_chart(fig_hm, use_container_width=True)
+
+        st.divider()
+        st.subheader("🧭 Phân Tích Chuyên Sâu: Bạc Nhớ Markov, Lô Rơi & Biến Động Đầu Số (7d/30d/90d)")
+        bn = analyze_bac_nho_transitions(df)
+        if bn:
+            st.info(
+                f"Đề mới nhất về **`{bn['latest_de']}`** (Đầu **`{bn['latest_dau']}`**, Đuôi **`{bn['latest_duoi']}`**) | "
+                f"Tỷ lệ Đề rơi lại Loto ngày hôm sau: **`{bn['repeat_loto_pct']}%`** | "
+                f"Đề rơi lại Đề: **`{bn['repeat_gdb_pct']}%`** | "
+                f"Số lần Đầu `{bn['latest_dau']}` xuất hiện trong lịch sử: **`{bn['same_dau_events']}` lần**"
+            )
+            bc1, bc2, bc3 = st.columns(3)
+            with bc1:
+                st.markdown(f"##### 🔁 Top Cặp Loto hay về sau Đầu `{bn['latest_dau']}`")
+                st.dataframe(pd.DataFrame(bn["top_follow_loto"]), use_container_width=True, hide_index=True)
+            with bc2:
+                st.markdown(f"##### 🎲 Xác suất Đầu Đề ngày mai sau Đầu `{bn['latest_dau']}`")
+                st.dataframe(pd.DataFrame(bn["dau_transition"]), use_container_width=True, hide_index=True)
+            with bc3:
+                st.markdown("##### 📊 Biến động Đầu số (7d vs 30d vs 90d)")
+                st.dataframe(pd.DataFrame(bn["dau_drift"]), use_container_width=True, hide_index=True)
 
 # ---------------- TAB 4: RAW DATA ----------------
 with tab4:
