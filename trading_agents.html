@@ -37,10 +37,10 @@
           <div class="flex items-center space-x-2">
             <h1 class="font-bold text-base sm:text-lg text-white tracking-tight flex items-center gap-2">
               <span>TradingAgents AI Pro</span>
-              <span class="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">v2.0 VN Hedge Fund</span>
+              <span class="text-[10px] bg-gradient-to-r from-amber-500/20 to-emerald-500/20 text-amber-300 border border-amber-500/30 font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">v3.0 Vibe-Trading VN</span>
             </h1>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block">Mô phỏng Quỹ Đầu Tư Đa Tác Tử (TauricResearch + AI Hedge Fund) • Google Gemini Engine</p>
+          <p class="text-xs text-slate-400 hidden sm:block">TauricResearch + AI Hedge Fund + HKUDS Vibe-Trading • Google Gemini Engine</p>
         </div>
       </div>
 
@@ -237,6 +237,23 @@
             </p>
           </div>
 
+          <!-- Vibe Trading Intent Prompt (HKUDS Vibe-Trading) -->
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-indigo-500/30 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-sky-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-sparkles text-sky-400"></i> Chiến Lược Vibe (Ngôn ngữ tự nhiên):
+              </span>
+              <span class="text-[9px] text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded font-mono">Vibe-Trading</span>
+            </div>
+            <textarea id="vibePromptInput" rows="2" placeholder="VD: Tôi có 200 triệu, muốn giữ 1-3 tháng, ưu tiên cổ phiếu có khối ngoại gom và cắt lỗ chặt 6%..." class="w-full bg-slate-950/80 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-[11px] text-slate-200 placeholder-slate-500 outline-none resize-none"></textarea>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="vibe-preset px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition" data-vibe="Đánh lướt sóng ngắn hạn T+3 đến T+10 theo dòng tiền bùng nổ và khối ngoại mua ròng.">⚡ Lướt T+3</button>
+              <button type="button" class="vibe-preset px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition" data-vibe="Đầu tư tích sản trung-dài hạn 6-12 tháng, ưu tiên cổ tức tiền mặt cao, ROE > 15% và định giá P/E rẻ.">💎 Tích sản</button>
+              <button type="button" class="vibe-preset px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition" data-vibe="Phân tích Arbitrage chênh lệch giá Vàng SJC / Nhẫn 9999 so với XAU/USD quy đổi và rủi ro điều hành NHNN.">🥇 Vàng SJC</button>
+              <button type="button" class="vibe-preset px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition" data-vibe="Ưu tiên phòng thủ bảo toàn vốn, tìm vùng hỗ trợ cứng và thiết lập điểm cắt lỗ tối đa 5%.">🛡️ Phòng thủ</button>
+            </div>
+          </div>
+
           <!-- Execute Button -->
           <button id="btnStartAnalysis" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-sm shadow-xl shadow-indigo-600/30 transition duration-200 flex items-center justify-center gap-2 group">
             <i class="fa-solid fa-play text-xs group-hover:scale-125 transition"></i>
@@ -338,18 +355,21 @@
         </div>
 
         <!-- DECISION BANNER (WHEN COMPLETED) -->
-        <div id="decisionCard" class="glass-panel rounded-2xl p-5 border-2 border-indigo-500/40 relative overflow-hidden hidden">
+        <div id="decisionCard" class="glass-panel rounded-2xl p-5 border-2 border-indigo-500/40 relative overflow-hidden hidden space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Phán quyết tối hậu từ Portfolio Manager</span>
-              <div class="flex items-center gap-3 mt-1">
+              <div class="flex items-center gap-3 mt-1 flex-wrap">
                 <span id="finalDecisionBadge" class="px-4 py-1.5 rounded-xl font-black text-base uppercase tracking-wider bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20">
                   MUA MẠNH (BUY)
                 </span>
                 <span id="finalTickerLabel" class="font-extrabold text-lg text-white">FPT.VN</span>
+                <span id="tradeScoreBadge" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-mono text-xs font-bold">
+                  Trade Score: 82/100
+                </span>
               </div>
             </div>
-            <div class="flex items-center gap-4 text-xs font-mono">
+            <div class="flex items-center gap-3 text-xs font-mono flex-wrap">
               <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
                 <div class="text-slate-400 text-[10px]">Tỷ trọng đề xuất</div>
                 <div id="decisionWeight" class="text-emerald-400 font-bold text-sm">20% NAV</div>
@@ -358,6 +378,49 @@
                 <div class="text-slate-400 text-[10px]">Khung thời gian</div>
                 <div id="decisionHorizon" class="text-indigo-300 font-bold text-sm">T+15 đến T+45</div>
               </div>
+              <button id="btnSaveThesis" type="button" class="px-3 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-sans font-bold text-xs shadow-lg shadow-sky-600/20 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-bookmark"></i> Lưu Luận Điểm
+              </button>
+            </div>
+          </div>
+
+          <!-- 4-Pillar Trade Score Breakdown -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+            <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1"><span>Kỹ thuật</span><span id="scoreTechVal" class="text-sky-300 font-mono font-bold">80</span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="scoreTechBar" class="h-full bg-sky-500 rounded-full" style="width: 80%"></div></div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1"><span>Cơ bản &amp; Moat</span><span id="scoreFundVal" class="text-emerald-300 font-mono font-bold">85</span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="scoreFundBar" class="h-full bg-emerald-500 rounded-full" style="width: 85%"></div></div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1"><span>Dòng tiền Ngoại</span><span id="scoreFlowVal" class="text-amber-300 font-mono font-bold">78</span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="scoreFlowBar" class="h-full bg-amber-500 rounded-full" style="width: 78%"></div></div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1"><span>Vĩ mô &amp; Rủi ro</span><span id="scoreMacroVal" class="text-purple-300 font-mono font-bold">80</span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="scoreMacroBar" class="h-full bg-purple-500 rounded-full" style="width: 80%"></div></div>
+            </div>
+          </div>
+
+          <!-- Actionable Execution Plan (Entry / Target / Stop-Loss / R:R) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+              <div class="text-[10px] text-emerald-400 font-semibold">Vùng Mua Tích Lũy</div>
+              <div id="decisionEntry" class="text-slate-100 font-mono font-bold mt-0.5 text-[11px]">Quanh MA20</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-500/5 border border-sky-500/20">
+              <div class="text-[10px] text-sky-400 font-semibold">Mục Tiêu (Target)</div>
+              <div id="decisionTarget" class="text-slate-100 font-mono font-bold mt-0.5 text-[11px]">+15% đến +22%</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-500/5 border border-rose-500/20">
+              <div class="text-[10px] text-rose-400 font-semibold">Cắt Lỗ (Stop-Loss)</div>
+              <div id="decisionStopLoss" class="text-slate-100 font-mono font-bold mt-0.5 text-[11px]">Thủng MA50 (-5.5%)</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-500/5 border border-amber-500/20">
+              <div class="text-[10px] text-amber-400 font-semibold">Tỷ Lệ Risk / Reward</div>
+              <div id="decisionRR" class="text-slate-100 font-mono font-bold mt-0.5 text-[11px]">1 : 3.0</div>
             </div>
           </div>
         </div>
@@ -408,6 +471,27 @@
               <i class="fa-solid fa-file-invoice text-4xl text-slate-700"></i>
               <p>Chưa có báo cáo nào được tạo. Chọn mã và nhấn phân tích để xem báo cáo chi tiết.</p>
             </div>
+          </div>
+        </div>
+
+        <!-- VIBE THESIS MEMORY (HKUDS Vibe-Trading) -->
+        <div class="glass-panel rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 flex-wrap gap-2">
+            <div class="flex items-center space-x-2">
+              <i class="fa-solid fa-brain text-sky-400"></i>
+              <h3 class="font-bold text-xs sm:text-sm text-white uppercase tracking-wider">4. Sổ Luận Điểm Đầu Tư (Vibe Thesis Memory)</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnExportTheses" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition">
+                <i class="fa-solid fa-download mr-1"></i> Xuất JSON
+              </button>
+              <button id="btnClearTheses" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-900/40 text-slate-400 hover:text-rose-300 text-[11px] font-semibold border border-slate-700 transition">
+                Xóa hết
+              </button>
+            </div>
+          </div>
+          <div id="thesisMemoryList" class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar text-xs">
+            <p class="text-slate-500 text-center py-4">Chưa có luận điểm nào được lưu. Sau khi phân tích xong, bấm "Lưu Luận Điểm" để theo dõi hiệu quả qua thời gian.</p>
           </div>
         </div>
 
@@ -667,6 +751,7 @@
       setupEventListeners();
       computeGoldPrice();
       updateChart(currentTvSymbol, currentTickerName);
+      renderThesisMemory();
     }
 
     function updateApiStatusUI(isConnected) {
@@ -1394,37 +1479,50 @@
       throw new Error(lastErrorMessage || "Toàn bộ cụm mô hình Gemini đều đang quá tải.");
     }
 
+    let lastAnalysisSnapshot = null;
+
     function buildEnhancedPrompt(ticker, name, useLegends, useVnDesk) {
-      return `Bạn là Giám đốc Điều hành Quỹ Đầu Tư Đa Tác Tử (Multi-Agent Hedge Fund) chuyên trách Thị trường Tài chính Việt Nam.
-Hãy tích hợp kiến trúc của TauricResearch TradingAgents và AI Hedge Fund (virattt) để phân tích tài sản: "${ticker}" (${name}).
-Chỉ số Benchmark so sánh: E1VFVN30.VN (VN30 Index ETF).
+      const vibeIntent = (document.getElementById("vibePromptInput")?.value || "").trim();
+      return `Bạn là Hệ thống Nghiên cứu Đầu tư Đa Tác Tử Thế hệ Mới kết hợp:
+- TauricResearch TradingAgents (Phân tích đa tác tử & Tranh biện Bull/Bear)
+- virattt AI Hedge Fund (Hội đồng Huyền thoại Đầu tư)
+- HKUDS Vibe-Trading (Vòng lặp 4 bước: Route -> Ground -> Test -> Deliver & Lưu luận điểm)
+- Hệ thống chấm điểm định lượng VN Stock Trade Score (0 - 100 điểm).
+
+Tài sản mục tiêu: "${ticker}" (${name}) | Benchmark: E1VFVN30.VN (VN30 Index ETF).
+${vibeIntent ? `\n🎯 MỤC TIÊU VIBE TỪ NHÀ ĐẦU TƯ: "${vibeIntent}"\n(Mọi tác tử BẮT BUỘC xoay quanh mục tiêu & khẩu vị rủi ro này để thiết kế chiến lược đi tiền!)` : ''}
 
 Hãy đóng vai các Tác tử chuyên biệt sau:
 1. Technical Analyst (RSI 14, MACD, MA20/MA50, Kháng cự/Hỗ trợ, Động lượng Volume)
 ${useLegends ? '2. Hội đồng Huyền thoại Đầu tư:\n   - Warren Buffett Agent: Con hào kinh tế (Moat), ROE > 15%, Dòng tiền tự do FCF, Ban lãnh đạo liêm chính.\n   - Peter Lynch Agent: Tỷ số PEG < 1, Tiềm năng mở rộng sản phẩm thực tế.\n   - Michael Burry Agent: Thẩm định rủi ro nợ xấu, đòn bẩy tài chính, kịch bản suy thoái.' : ''}
 ${useVnDesk ? '3. Tác tử Đặc thù Việt Nam:\n   - Foreign & Proprietary Desk: Động thái mua/bán ròng của Khối ngoại và Tự doanh CTCK.\n   - SBV Monetary Agent: Tác động của tỷ giá USD/VND, lãi suất điều hành NHNN và thanh khoản hệ thống OMO.' : ''}
 4. Bullish Researcher vs Bearish Researcher (Tranh biện đối kháng tìm động lực tăng vs bẫy điều chỉnh)
-5. Portfolio Manager (Ký duyệt quyết định cuối cùng).
+5. Risk & Portfolio Manager (Kiểm thử độ bền chiến lược & Ký duyệt quyết định cuối cùng).
 
-BẮT BUỘC định dạng khối thông tin quyết định tối hậu ở đầu báo cáo:
+BẮT BUỘC định dạng chính xác khối quyết định tối hậu sau ở ĐẦU báo cáo:
 \`\`\`
 **RATING**: [MUA MẠNH / MUA / NẮM GIỮ / BÁN / BÁN MẠNH]
 **TICKER**: ${ticker}
+**TRADE_SCORE**: [Số nguyên 0-100]
+**SCORE_TECH**: [0-100]
+**SCORE_FUND**: [0-100]
+**SCORE_FLOW**: [0-100]
+**SCORE_MACRO**: [0-100]
 **TỶ TRỌNG PHÂN BỔ**: [Ví dụ: 15% - 25% NAV]
-**VÙNG GIÁ MUA TÍCH LŨY**: [Mức giá cụ thể]
-**MỤC TIÊU (TARGET PRICE)**: [Mức giá cụ thể]
-**CẮT LỖ (STOP-LOSS)**: [Mức giá cụ thể]
+**VÙNG GIÁ MUA TÍCH LŨY**: [Mức giá hoặc vùng hỗ trợ cụ thể]
+**MỤC TIÊU (TARGET PRICE)**: [Mức giá chốt lời cụ thể]
+**CẮT LỖ (STOP-LOSS)**: [Mức giá cắt lỗ cụ thể]
 **TỶ LỆ RISK/REWARD**: [Ví dụ: 1 : 2.8]
 **KHUNG THỜI GIAN**: [Ví dụ: T+15 đến T+45 ngày]
 \`\`\`
 
 Sau đó là các phần chi tiết:
-# I. TỔNG QUAN TÀI SẢN & ĐỊNH VỊ THỊ TRƯỜNG
+# I. TỔNG QUAN TÀI SẢN & ĐỊNH VỊ VIBE-TRADING
 # II. PHÂN TÍCH KỸ THUẬT & DÒNG TIỀN (TECHNICAL & VOLUME)
 ${useLegends ? '# III. GÓC NHÌN TỪ CÁC HUYỀN THOẠI ĐẦU TƯ (BUFFETT - LYNCH - BURRY)' : ''}
 ${useVnDesk ? '# IV. DÒNG VỐN KHỐI NGOẠI & BỐI CẢNH VĨ MÔ NGÂN HÀNG NHÀ NƯỚC' : ''}
 # V. TRANH BIỆN ĐỐI KHÁNG (BULL VS BEAR DEBATE)
-# VI. KẾT LUẬN & CHIẾN LƯỢC ĐI TIỀN CỦA PORTFOLIO MANAGER
+# VI. KẾ HOẠCH GIẢI NGÂN, QUẢN TRỊ RỦI RO & ĐIỀU KIỆN VÔ HIỆU HÓA LUẬN ĐIỂM (INVALIDATION)
 
 (Nếu tài sản là Vàng XAUUSD, VANG_SJC hoặc PNJ.VN: Bắt buộc phân tích công thức quy đổi giá vàng thế giới, tỷ giá USD/VND và chênh lệch vàng miếng SJC trong nước).`;
     }
@@ -1433,19 +1531,40 @@ ${useVnDesk ? '# IV. DÒNG VỐN KHỐI NGOẠI & BỐI CẢNH VĨ MÔ NGÂN HÀ
       let rating = "MUA (BUY)";
       let weight = "15% - 20% NAV";
       let horizon = "T+20 đến T+45";
+      let entry = "Quanh vùng hỗ trợ MA20";
+      let target = "Kỳ vọng +15% - 20%";
+      let stopLoss = "Thủng MA50 (-6%)";
+      let rr = "1 : 2.5";
 
       if (text.includes("MUA MẠNH") || text.includes("STRONG BUY")) rating = "MUA MẠNH (BUY)";
       else if (text.includes("BÁN MẠNH") || text.includes("STRONG SELL")) rating = "BÁN MẠNH (SELL)";
       else if (text.includes("BÁN") || text.includes("SELL")) rating = "BÁN (SELL)";
       else if (text.includes("NẮM GIỮ") || text.includes("HOLD")) rating = "NẮM GIỮ (HOLD)";
 
-      const weightMatch = text.match(/TỶ TRỌNG PHÂN BỔ\*\*:\s*([^\n\r]+)/i);
-      if (weightMatch) weight = weightMatch[1].trim();
+      const matchField = (regex, fallback) => {
+        const m = text.match(regex);
+        return m ? m[1].trim() : fallback;
+      };
+      const matchNum = (regex, fallback) => {
+        const m = text.match(regex);
+        const val = m ? parseInt(m[1], 10) : NaN;
+        return (!isNaN(val) && val >= 0 && val <= 100) ? val : fallback;
+      };
 
-      const horizonMatch = text.match(/KHUNG THỜI GIAN\*\*:\s*([^\n\r]+)/i);
-      if (horizonMatch) horizon = horizonMatch[1].trim();
+      weight = matchField(/TỶ TRỌNG PHÂN BỔ\*\*:\s*([^\n\r]+)/i, weight);
+      horizon = matchField(/KHUNG THỜI GIAN\*\*:\s*([^\n\r]+)/i, horizon);
+      entry = matchField(/VÙNG GIÁ MUA TÍCH LŨY\*\*:\s*([^\n\r]+)/i, entry);
+      target = matchField(/MỤC TIÊU \(TARGET PRICE\)\*\*:\s*([^\n\r]+)/i, target);
+      stopLoss = matchField(/CẮT LỖ \(STOP-LOSS\)\*\*:\s*([^\n\r]+)/i, stopLoss);
+      rr = matchField(/TỶ LỆ RISK\/REWARD\*\*:\s*([^\n\r]+)/i, rr);
 
-      return { rating, weight, horizon };
+      const scoreTech = matchNum(/SCORE_TECH\*\*:\s*(\d+)/i, rating.includes("MUA") ? 80 : 58);
+      const scoreFund = matchNum(/SCORE_FUND\*\*:\s*(\d+)/i, rating.includes("MUA") ? 84 : 62);
+      const scoreFlow = matchNum(/SCORE_FLOW\*\*:\s*(\d+)/i, rating.includes("MUA") ? 76 : 52);
+      const scoreMacro = matchNum(/SCORE_MACRO\*\*:\s*(\d+)/i, rating.includes("MUA") ? 78 : 60);
+      const scoreTotal = matchNum(/TRADE_SCORE\*\*:\s*(\d+)/i, Math.round((scoreTech + scoreFund + scoreFlow + scoreMacro) / 4));
+
+      return { rating, weight, horizon, entry, target, stopLoss, rr, scoreTotal, scoreTech, scoreFund, scoreFlow, scoreMacro };
     }
 
     function renderDecision(data, ticker) {
@@ -1455,6 +1574,35 @@ ${useVnDesk ? '# IV. DÒNG VỐN KHỐI NGOẠI & BỐI CẢNH VĨ MÔ NGÂN HÀ
       decisionHorizon.innerText = data.horizon;
       finalDecisionBadge.innerText = data.rating;
 
+      const setBar = (idVal, idBar, val) => {
+        const v = val ?? 75;
+        const elV = document.getElementById(idVal);
+        const elB = document.getElementById(idBar);
+        if (elV) elV.innerText = v;
+        if (elB) elB.style.width = `${v}%`;
+      };
+      setBar("scoreTechVal", "scoreTechBar", data.scoreTech);
+      setBar("scoreFundVal", "scoreFundBar", data.scoreFund);
+      setBar("scoreFlowVal", "scoreFlowBar", data.scoreFlow);
+      setBar("scoreMacroVal", "scoreMacroBar", data.scoreMacro);
+
+      const scoreBadge = document.getElementById("tradeScoreBadge");
+      const total = data.scoreTotal ?? 80;
+      if (scoreBadge) {
+        scoreBadge.innerText = `Trade Score: ${total}/100`;
+        scoreBadge.className = total >= 75
+          ? "px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-mono text-xs font-bold"
+          : total >= 50
+            ? "px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 font-mono text-xs font-bold"
+            : "px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 font-mono text-xs font-bold";
+      }
+
+      const setText = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val || "-"; };
+      setText("decisionEntry", data.entry);
+      setText("decisionTarget", data.target);
+      setText("decisionStopLoss", data.stopLoss);
+      setText("decisionRR", data.rr);
+
       if (data.rating.includes("MUA")) {
         finalDecisionBadge.className = "px-4 py-1.5 rounded-xl font-black text-sm uppercase tracking-wider bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25";
       } else if (data.rating.includes("BÁN")) {
@@ -1462,25 +1610,148 @@ ${useVnDesk ? '# IV. DÒNG VỐN KHỐI NGOẠI & BỐI CẢNH VĨ MÔ NGÂN HÀ
       } else {
         finalDecisionBadge.className = "px-4 py-1.5 rounded-xl font-black text-sm uppercase tracking-wider bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25";
       }
+
+      lastAnalysisSnapshot = {
+        id: Date.now(),
+        date: new Date().toLocaleString("vi-VN"),
+        ticker,
+        vibe: (document.getElementById("vibePromptInput")?.value || "Phân tích chuẩn đa tác tử").trim(),
+        ...data,
+        report: reportContainer ? reportContainer.innerText.slice(0, 1200) : ""
+      };
     }
+
+    // --- VIBE THESIS MEMORY (LOCALSTORAGE) ---
+    function getSavedTheses() {
+      try {
+        return JSON.parse(localStorage.getItem("tradingagents_vibe_theses") || "[]");
+      } catch (e) { return []; }
+    }
+
+    function renderThesisMemory() {
+      const box = document.getElementById("thesisMemoryList");
+      if (!box) return;
+      const list = getSavedTheses();
+      if (!list.length) {
+        box.innerHTML = '<p class="text-slate-500 text-center py-4">Chưa có luận điểm nào được lưu. Sau khi phân tích xong, bấm "Lưu Luận Điểm" để theo dõi hiệu quả qua thời gian.</p>';
+        return;
+      }
+      box.innerHTML = "";
+      list.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "p-3 rounded-xl bg-slate-900/75 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2";
+        const badgeColor = item.rating?.includes("MUA") ? "text-emerald-300 bg-emerald-500/15 border-emerald-500/30" : item.rating?.includes("BÁN") ? "text-rose-300 bg-rose-500/15 border-rose-500/30" : "text-amber-300 bg-amber-500/15 border-amber-500/30";
+        div.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-extrabold text-white font-mono">${item.ticker}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeColor}">${item.rating}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Score: ${item.scoreTotal ?? 80}/100</span>
+              <span class="text-[10px] text-slate-500 font-mono">${item.date}</span>
+            </div>
+            <div class="text-[11px] text-slate-400">🎯 <i>${item.vibe}</i></div>
+            <div class="text-[10px] text-slate-400 font-mono">Mua: <span class="text-emerald-300">${item.entry || '-'}</span> | Mục tiêu: <span class="text-sky-300">${item.target || '-'}</span> | Cắt lỗ: <span class="text-rose-300">${item.stopLoss || '-'}</span></div>
+          </div>
+          <button onclick="deleteSavedThesis(${idx})" class="self-start sm:self-center px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-slate-400 hover:text-rose-300 text-[10px] transition">Xóa</button>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function deleteSavedThesis(idx) {
+      const list = getSavedTheses();
+      list.splice(idx, 1);
+      localStorage.setItem("tradingagents_vibe_theses", JSON.stringify(list));
+      renderThesisMemory();
+    }
+
+    // Wire Vibe Presets & Thesis buttons
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".vibe-preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById("vibePromptInput");
+          if (inp) inp.value = btn.dataset.vibe || "";
+        });
+      });
+
+      document.getElementById("btnSaveThesis")?.addEventListener("click", () => {
+        if (!lastAnalysisSnapshot) return;
+        lastAnalysisSnapshot.report = reportContainer ? reportContainer.innerText.slice(0, 1200) : "";
+        const list = getSavedTheses();
+        list.unshift(lastAnalysisSnapshot);
+        localStorage.setItem("tradingagents_vibe_theses", JSON.stringify(list.slice(0, 30)));
+        renderThesisMemory();
+        logToConsole(`💾 Đã lưu luận điểm ${lastAnalysisSnapshot.ticker} vào Sổ Luận Điểm (Vibe Thesis Memory)!`, "success");
+      });
+
+      document.getElementById("btnExportTheses")?.addEventListener("click", () => {
+        const list = getSavedTheses();
+        if (!list.length) return alert("Chưa có luận điểm nào để xuất.");
+        const blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `VibeTrading_Theses_${Date.now()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      });
+
+      document.getElementById("btnClearTheses")?.addEventListener("click", () => {
+        if (confirm("Xóa toàn bộ lịch sử luận điểm đã lưu?")) {
+          localStorage.removeItem("tradingagents_vibe_theses");
+          renderThesisMemory();
+        }
+      });
+    });
 
     // --- MOCK DATA FOR DEMO MODE ---
     function getMockDecision(ticker) {
       if (ticker === "HPG.VN" || ticker === "FPT.VN" || ticker.includes("XAU") || ticker.includes("VANG") || ticker === "PNJ.VN") {
-        return { rating: "MUA TÍCH LŨY (BUY)", weight: "20% - 25% NAV", horizon: "T+30 đến T+60 ngày" };
+        return {
+          rating: "MUA TÍCH LŨY (BUY)",
+          weight: "20% - 25% NAV",
+          horizon: "T+30 đến T+60 ngày",
+          entry: "Vùng nền giá vững chắc quanh MA20",
+          target: "Kỳ vọng tỷ suất sinh lời 15% - 22%",
+          stopLoss: "Thủng đường xu hướng MA50 (-5.5%)",
+          rr: "1 : 3.0",
+          scoreTotal: 84,
+          scoreTech: 82,
+          scoreFund: 88,
+          scoreFlow: 81,
+          scoreMacro: 85
+        };
       }
-      return { rating: "NẮM GIỮ (HOLD)", weight: "10% NAV", horizon: "Theo dõi thêm" };
+      return {
+        rating: "NẮM GIỮ (HOLD)",
+        weight: "10% NAV",
+        horizon: "Theo dõi thêm",
+        entry: "Chờ tích lũy lại quanh MA20",
+        target: "+8% - 12%",
+        stopLoss: "-5% từ điểm vào",
+        rr: "1 : 2.0",
+        scoreTotal: 64,
+        scoreTech: 60,
+        scoreFund: 68,
+        scoreFlow: 58,
+        scoreMacro: 70
+      };
     }
 
     function getMockReport(ticker, name, dec) {
       return `\`\`\`
 **RATING**: ${dec.rating}
 **TICKER**: ${ticker}
+**TRADE_SCORE**: ${dec.scoreTotal ?? 84}
+**SCORE_TECH**: ${dec.scoreTech ?? 82}
+**SCORE_FUND**: ${dec.scoreFund ?? 88}
+**SCORE_FLOW**: ${dec.scoreFlow ?? 81}
+**SCORE_MACRO**: ${dec.scoreMacro ?? 85}
 **TỶ TRỌNG PHÂN BỔ**: ${dec.weight}
-**VÙNG GIÁ MUA TÍCH LŨY**: Vùng nền giá vững chắc quanh MA20
-**MỤC TIÊU (TARGET PRICE)**: Kỳ vọng tỷ suất sinh lời 15% - 22%
-**CẮT LỖ (STOP-LOSS)**: Cắt lỗ khi thủng đường xu hướng MA50 (-5.5%)
-**TỶ LỆ RISK/REWARD**: 1 : 3.0
+**VÙNG GIÁ MUA TÍCH LŨY**: ${dec.entry}
+**MỤC TIÊU (TARGET PRICE)**: ${dec.target}
+**CẮT LỖ (STOP-LOSS)**: ${dec.stopLoss}
+**TỶ LỆ RISK/REWARD**: ${dec.rr}
 **KHUNG THỜI GIAN**: ${dec.horizon}
 \`\`\`
 
