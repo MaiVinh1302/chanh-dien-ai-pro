@@ -9,6 +9,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.15/dist/docx-preview.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
     body { font-family: 'Inter', system-ui, sans-serif; background: #0b1120; color: #e2e8f0; }
@@ -230,10 +232,37 @@
         <details class="bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
           <summary class="text-xs font-semibold text-amber-300 cursor-pointer select-none flex items-center justify-between">
             <span><i class="fa-solid fa-book-bookmark mr-1.5"></i>Bảng thuật ngữ cố định (Glossary: Gốc = Dịch)</span>
-            <span class="text-[10px] text-slate-400 font-normal">Mỗi dòng 1 cặp</span>
+            <span class="text-[10px] text-slate-400 font-normal">Tự động / Thủ công</span>
           </summary>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <button type="button" onclick="extractGlossaryWithAi()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-bold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>AI Tự Trích Xuất Thuật Ngữ</span>
+            </button>
+            <span id="tmStatsBadge" class="text-[10px] text-emerald-400 mono">TM Cache: 0 câu</span>
+          </div>
           <textarea id="glossaryText" rows="3" onchange="saveConfig()" placeholder="Employer = Chủ đầu tư&#10;Contractor = Nhà thầu&#10;Bill of Quantities = Bảng khối lượng mời thầu" class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 mono focus:outline-none focus:border-amber-400"></textarea>
         </details>
+
+        <!-- PRO CAT & PDF2ZH ENGINE OPTIONS -->
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-900/50 border border-slate-800 rounded-xl p-2.5">
+          <label class="flex items-center gap-1.5 cursor-pointer text-slate-300" title="Tái sử dụng câu đã dịch trước đó để tiết kiệm Token">
+            <input id="chkUseTmCache" type="checkbox" checked class="accent-emerald-500" />
+            <span>Bộ nhớ dịch (TM Cache)</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-slate-300" title="Giữ nguyên LaTeX, mã QCVN/TCVN, số hiệu hợp đồng">
+            <input id="chkPreserveCodes" type="checkbox" checked class="accent-sky-500" />
+            <span>Bảo vệ Công thức &amp; Mã hiệu</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-slate-300" title="Dùng Tesseract OCR khi trang PDF là ảnh scan">
+            <input id="chkOcrScannedPdf" type="checkbox" checked class="accent-amber-500" />
+            <span>Tự động OCR PDF Scan</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-slate-300" title="Tô màu xanh nghiêng phần dịch trong file DOCX song ngữ">
+            <input id="chkBilingualColor" type="checkbox" checked class="accent-indigo-500" />
+            <span>Tô màu dòng dịch DOCX</span>
+          </label>
+        </div>
 
         <!-- ACTION BUTTONS -->
         <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -277,12 +306,19 @@
           <button id="tabBtnPdfGeo" onclick="switchViewTab('pdfgeo')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
             <i class="fa-solid fa-vector-square mr-1.5"></i>Soi Hình Học PDF (ONLYOFFICE)
           </button>
+          <button id="tabBtnDocPreview" onclick="switchViewTab('docpreview')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            <i class="fa-solid fa-eye mr-1.5"></i>Xem Tài Liệu (Word/Excel)
+          </button>
           <button id="tabBtnLogs" onclick="switchViewTab('logs')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
             <i class="fa-solid fa-terminal mr-1.5"></i>Nhật Ký
           </button>
         </div>
 
         <div id="downloadBar" class="flex items-center gap-2 flex-wrap">
+          <button id="btnPreviewOutputDocx" disabled onclick="previewOutputDocument()" class="px-3 py-1.5 rounded-lg bg-indigo-600 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-eye"></i>
+            <span>Xem Trước Kết Quả</span>
+          </button>
           <button id="btnDownloadTranslated" disabled onclick="downloadTranslatedOutput()" class="px-3 py-1.5 rounded-lg bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
             <i class="fa-solid fa-download"></i>
             <span>Tải File Đã Dịch</span>
@@ -349,6 +385,20 @@
             <canvas id="pdfRenderCanvas" class="block bg-white rounded"></canvas>
             <canvas id="pdfOverlayCanvas" class="absolute inset-0 pointer-events-none"></canvas>
           </div>
+        </div>
+      </div>
+
+      <!-- TAB 2B: ONLYOFFICE-STYLE VISUAL DOCUMENT PREVIEW (DOCX / XLSX) -->
+      <div id="viewTabDocPreview" class="hidden glass rounded-2xl p-4 flex-1 flex flex-col min-h-[540px]">
+        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+          <span class="text-xs font-bold text-slate-200"><i class="fa-solid fa-file-word text-sky-400 mr-1.5"></i>Trình Xem Tài Liệu Trực Quan (DOCX / XLSX Preview)</span>
+          <div class="flex items-center gap-2">
+            <button onclick="previewOriginalDocument()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200">Xem Bản Gốc</button>
+            <button onclick="previewOutputDocument()" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white">Xem Bản Đã Dịch / DOCX</button>
+          </div>
+        </div>
+        <div id="docPreviewHost" class="flex-1 overflow-auto scrollbar-thin bg-white text-slate-900 rounded-xl p-4 border border-slate-700 shadow-inner min-h-[460px]">
+          <div class="text-center text-slate-400 text-xs py-16">Nạp tệp DOCX, XLSX hoặc PDF (sau khi chuyển/dịch) để xem bố cục trực quan tại đây.</div>
         </div>
       </div>
 
@@ -450,14 +500,16 @@ function copyShareLink() {
 }
 
 function switchViewTab(tab) {
-  ['segments', 'pdfgeo', 'logs'].forEach(t => {
-    document.getElementById(`viewTab${t === 'segments' ? 'Segments' : t === 'pdfgeo' ? 'PdfGeo' : 'Logs'}`).classList.toggle('hidden', t !== tab);
-    const btn = document.getElementById(`tabBtn${t === 'segments' ? 'Segments' : t === 'pdfgeo' ? 'PdfGeo' : 'Logs'}`);
+  const map = { segments: 'Segments', pdfgeo: 'PdfGeo', docpreview: 'DocPreview', logs: 'Logs' };
+  Object.keys(map).forEach(t => {
+    document.getElementById(`viewTab${map[t]}`).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById(`tabBtn${map[t]}`);
     btn.className = t === tab
       ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white transition'
       : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
   });
   if (tab === 'pdfgeo' && STATE.pdfDoc) renderPdfGeoPage();
+  if (tab === 'docpreview' && STATE.file) previewOriginalDocument();
 }
 
 function setExecMode(mode) {
@@ -653,7 +705,9 @@ dropZone.addEventListener('drop', e => {
   if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
 });
 fileInput.addEventListener('change', e => {
-  if (e.target.files && e.target.files[0]) handleFileUpload(e.target.files[0]);
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) handleFileUpload(f);
 });
 
 async function handleFileUpload(file) {
@@ -671,6 +725,7 @@ async function handleFileUpload(file) {
   document.getElementById('pdfQuickBar').classList.toggle('hidden', STATE.fileExt !== 'pdf');
   document.getElementById('btnDownloadTranslated').disabled = true;
   document.getElementById('btnDownloadBilingualHtml').disabled = true;
+  document.getElementById('btnPreviewOutputDocx').disabled = !['pdf', 'docx', 'xlsx'].includes(STATE.fileExt);
 
   addLog(`Đã nạp file: ${file.name} [${STATE.fileExt.toUpperCase()}]`);
 
@@ -716,7 +771,7 @@ async function parsePdfWithOnlyOfficeGeo(bytes) {
     const textContent = await page.getTextContent();
 
     // Stage 1: BuildTextLineGroups (cluster spans by Y baseline & sort by X)
-    const rawItems = textContent.items
+    let rawItems = textContent.items
       .filter(it => it.str && it.str.trim().length > 0)
       .map(it => {
         const tx = it.transform;
@@ -728,6 +783,31 @@ async function parsePdfWithOnlyOfficeGeo(bytes) {
         const isBold = /bold|black|heavy|demi/i.test(it.fontName + ' ' + fontName);
         return { str: it.str, x, yTop, w, h: fontSize, fontSize, isBold };
       });
+
+    // OCR Fallback cho PDF Scan (PDFMathTranslate-style)
+    if (rawItems.length < 3 && document.getElementById('chkOcrScannedPdf')?.checked && window.Tesseract) {
+      addLog(`Trang ${p}: Phát hiện ít text vector (${rawItems.length} span), đang chạy Tesseract OCR...`, 'warn');
+      showToast(`Đang OCR trang ${p}/${numPages}...`);
+      const ocrVp = page.getViewport({ scale: 1.8 });
+      const ocrCanvas = document.createElement('canvas');
+      ocrCanvas.width = ocrVp.width;
+      ocrCanvas.height = ocrVp.height;
+      await page.render({ canvasContext: ocrCanvas.getContext('2d'), viewport: ocrVp }).promise;
+      const ocrRes = await Tesseract.recognize(ocrCanvas, 'vie+eng');
+      const ocrLines = (ocrRes.data?.lines || []);
+      rawItems = ocrLines
+        .filter(ln => ln.text && ln.text.trim())
+        .map(ln => ({
+          str: ln.text.trim(),
+          x: (ln.bbox?.x0 || 40) / 1.8,
+          yTop: (ln.bbox?.y0 || 40) / 1.8,
+          w: ((ln.bbox?.x1 || 400) - (ln.bbox?.x0 || 40)) / 1.8,
+          h: Math.max(10, ((ln.bbox?.y1 || 60) - (ln.bbox?.y0 || 40)) / 1.8),
+          fontSize: 11,
+          isBold: false
+        }));
+      ocrCanvas.width = 1; ocrCanvas.height = 1;
+    }
 
     rawItems.sort((a, b) => (Math.abs(a.yTop - b.yTop) < 3.5 ? a.x - b.x : a.yTop - b.yTop));
 
@@ -955,11 +1035,14 @@ function buildDocxFromPdfGeo(insertMode = 'none') {
     segMap.set(key, s);
   }
 
-  const formatText = (orig, seg) => {
-    if (!seg || !seg.trans || insertMode === 'none') return orig;
-    if (insertMode === 'replace') return seg.trans;
-    if (insertMode === 'prepend') return `${seg.trans}\n${orig}`;
-    return `${orig}\n${seg.trans}`;
+  const useBilingualColor = document.getElementById('chkBilingualColor')?.checked;
+  const makeParaRunsXml = (orig, seg, szVal, boldXml) => {
+    const origRun = (t) => `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>${boldXml}<w:sz w:val="${szVal}"/></w:rPr><w:t xml:space="preserve">${escapeXml(t)}</w:t></w:r>`;
+    const transRun = (t) => `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>${useBilingualColor ? '<w:i/><w:color w:val="0369A1"/>' : boldXml}<w:sz w:val="${szVal}"/></w:rPr><w:t xml:space="preserve">${escapeXml(t)}</w:t></w:r>`;
+    if (!seg || !seg.trans || insertMode === 'none') return `<w:p>${origRun(orig)}</w:p>`;
+    if (insertMode === 'replace') return `<w:p>${origRun(seg.trans)}</w:p>`;
+    if (insertMode === 'prepend') return `<w:p>${transRun(seg.trans)}<w:r><w:br/></w:r>${origRun(orig)}</w:p>`;
+    return `<w:p>${origRun(orig)}<w:r><w:br/></w:r>${transRun(seg.trans)}</w:p>`;
   };
 
   let bodyXml = '';
@@ -967,23 +1050,16 @@ function buildDocxFromPdfGeo(insertMode = 'none') {
     page.blocks.forEach((b, bIdx) => {
       if (b.kind === 'paragraph') {
         const seg = segMap.get(`${pIdx}:${bIdx}::`);
-        const txt = formatText(b.text, seg);
         const sz = Math.round((b.fontSize || 11) * 2);
         const boldXml = b.isBold || b.isHeading ? '<w:b/>' : '';
-        const paras = txt.split('\n').map(line =>
-          `<w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>${boldXml}<w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`
-        ).join('');
-        bodyXml += paras;
+        bodyXml += makeParaRunsXml(b.text, seg, sz, boldXml);
       } else if (b.kind === 'table') {
         let rowsXml = '';
         b.rows.forEach((row, rIdx) => {
           let cellsXml = '';
           row.forEach((cell, cIdx) => {
             const seg = segMap.get(`${pIdx}:${bIdx}:${rIdx}:${cIdx}`);
-            const txt = formatText(cell, seg);
-            const paras = txt.split('\n').map(line =>
-              `<w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`
-            ).join('');
+            const paras = makeParaRunsXml(cell, seg, 20, '');
             cellsXml += `<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>${paras || '<w:p/>'}</w:tc>`;
           });
           rowsXml += `<w:tr>${cellsXml}</w:tr>`;
@@ -1216,10 +1292,30 @@ async function runTranslationPipeline() {
   const glossary = document.getElementById('glossaryText').value.trim();
   const concurrency = Math.max(1, Math.min(15, parseInt(document.getElementById('concurrency').value) || 4));
 
-  // Chunk segments into batches of ~12 items or ~2200 chars
+  // Translation Memory Cache lookup
+  const useTm = document.getElementById('chkUseTmCache')?.checked;
+  let tmHits = 0;
+  const toTranslate = [];
+  for (const s of STATE.segments) {
+    if (useTm) {
+      const cached = tmGet(targetLang, s.orig);
+      if (cached) {
+        s.trans = cached;
+        tmHits++;
+        continue;
+      }
+    }
+    toTranslate.push(s);
+  }
+  if (tmHits > 0) {
+    addLog(`Bộ nhớ dịch (TM Cache) khớp tức thì ${tmHits}/${STATE.segments.length} phân đoạn (0 Token).`, 'success');
+    renderSegmentTable();
+  }
+
+  // Chunk remaining segments into batches of ~12 items or ~2200 chars
   const batches = [];
   let curBatch = [], curChars = 0;
-  for (const s of STATE.segments) {
+  for (const s of toTranslate) {
     if (curBatch.length >= 12 || (curChars + s.orig.length > 2200 && curBatch.length > 0)) {
       batches.push(curBatch);
       curBatch = [];
@@ -1230,7 +1326,7 @@ async function runTranslationPipeline() {
   }
   if (curBatch.length) batches.push(curBatch);
 
-  addLog(`Bắt đầu dịch ${STATE.segments.length} phân đoạn (${batches.length} batch, ${concurrency} luồng, model: ${model})...`);
+  addLog(`Bắt đầu dịch ${toTranslate.length} phân đoạn mới (${batches.length} batch, ${concurrency} luồng, model: ${model})...`);
   let doneBatches = 0;
   let nextIdx = 0;
 
@@ -1241,22 +1337,28 @@ async function runTranslationPipeline() {
       const batch = batches[bIdx];
       try {
         await translateBatchWithLlm(batch, { baseUrl, apiKey, model, targetLang, customPrompt, glossary, signal: STATE.abortController.signal });
+        if (useTm) batch.forEach(s => { if (s.trans) tmSet(targetLang, s.orig, s.trans); });
       } catch (err) {
         if (err.name === 'AbortError') return;
         addLog(`Batch #${bIdx + 1} lỗi: ${err.message}`, 'error');
       }
       doneBatches++;
-      const pct = Math.round((doneBatches / batches.length) * 100);
+      const pct = batches.length ? Math.round((doneBatches / batches.length) * 100) : 100;
       document.getElementById('progressBar').style.width = `${pct}%`;
       document.getElementById('progressPct').textContent = `${pct}%`;
-      document.getElementById('progressLabel').textContent = `Đã dịch ${doneBatches}/${batches.length} lô...`;
+      document.getElementById('progressLabel').textContent = `Đã dịch ${doneBatches}/${batches.length} lô (TM: ${tmHits})...`;
       document.getElementById('tokenStats').textContent = `Tokens: ${STATE.tokensIn} in / ${STATE.tokensOut} out`;
       document.getElementById('timeStats').textContent = `${((performance.now() - t0) / 1000).toFixed(1)}s`;
       renderSegmentTable();
     }
   };
 
-  await Promise.all(Array.from({ length: Math.min(concurrency, batches.length) }, worker));
+  if (batches.length > 0) {
+    await Promise.all(Array.from({ length: Math.min(concurrency, batches.length) }, worker));
+  } else {
+    document.getElementById('progressBar').style.width = '100%';
+    document.getElementById('progressPct').textContent = '100%';
+  }
 
   document.getElementById('btnRunTranslate').classList.remove('hidden');
   document.getElementById('btnCancelTranslate').classList.add('hidden');
@@ -1265,22 +1367,25 @@ async function runTranslationPipeline() {
     STATE.translatedReady = true;
     document.getElementById('btnDownloadTranslated').disabled = false;
     document.getElementById('btnDownloadBilingualHtml').disabled = false;
+    document.getElementById('btnPreviewOutputDocx').disabled = !['pdf', 'docx', 'xlsx'].includes(STATE.fileExt);
     document.getElementById('progressLabel').textContent = 'Hoàn tất dịch tài liệu!';
     addLog(`Dịch hoàn tất sau ${((performance.now() - t0) / 1000).toFixed(1)}s!`, 'success');
-    showToast('Dịch tài liệu hoàn tất! Bạn có thể kiểm tra và tải file.');
+    showToast('Dịch tài liệu hoàn tất! Bạn có thể xem trước hoặc tải file.');
   } else {
     document.getElementById('progressLabel').textContent = 'Đã dừng bởi người dùng.';
     addLog('Tiến trình dịch đã bị hủy.', 'warn');
   }
 }
 
-async function translateBatchWithLlm(batch, cfg) {
+async function translateBatchWithLlm(batch, cfg, attempt = 0) {
   const payloadMap = {};
   batch.forEach(s => { payloadMap[String(s.id)] = s.orig; });
+  const preserveCodes = document.getElementById('chkPreserveCodes')?.checked;
 
   const sysPrompt = [
     `You are a professional document translator. Translate all JSON values into ${cfg.targetLang}.`,
     `Return ONLY a valid JSON object with the exact same numeric keys and translated string values. Do not add markdown fences or explanations.`,
+    preserveCodes ? `Preserve LaTeX math ($...$), standards/codes (e.g. TCVN, QCVN, ISO, NĐ), URLs, and numeric values verbatim.` : '',
     cfg.customPrompt ? `Domain instructions: ${cfg.customPrompt}` : '',
     cfg.glossary ? `Mandatory glossary (Source = Target):\n${cfg.glossary}` : ''
   ].filter(Boolean).join('\n');
@@ -1302,6 +1407,11 @@ async function translateBatchWithLlm(batch, cfg) {
     })
   });
 
+  if ((resp.status === 429 || resp.status >= 500) && attempt < 2) {
+    await new Promise(r => setTimeout(r, 1200 * (attempt + 1)));
+    return translateBatchWithLlm(batch, cfg, attempt + 1);
+  }
+
   if (!resp.ok) {
     const errText = await resp.text();
     throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 160)}`);
@@ -1315,12 +1425,104 @@ async function translateBatchWithLlm(batch, cfg) {
 
   let content = data.choices?.[0]?.message?.content || '{}';
   content = content.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-  const parsed = JSON.parse(content);
+  const jsonMatch = content.match(/\{[\s\S]*\}/);
+  const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : content);
   batch.forEach(s => {
     if (parsed[String(s.id)] !== undefined) {
       s.trans = String(parsed[String(s.id)]);
     }
   });
+}
+
+// ============================================================================
+// TRANSLATION MEMORY (TM CACHE), AI GLOSSARY EXTRACTOR & VISUAL PREVIEW
+// ============================================================================
+let TM_CACHE = {};
+try { TM_CACHE = JSON.parse(localStorage.getItem('dt_tm_cache_v1') || '{}'); } catch (e) {}
+function updateTmBadge() {
+  const el = document.getElementById('tmStatsBadge');
+  if (el) el.textContent = `TM Cache: ${Object.keys(TM_CACHE).length} câu`;
+}
+function tmGet(lang, orig) {
+  return TM_CACHE[`${lang}::${orig.trim()}`] || '';
+}
+function tmSet(lang, orig, trans) {
+  const keys = Object.keys(TM_CACHE);
+  if (keys.length > 2500) delete TM_CACHE[keys[0]];
+  TM_CACHE[`${lang}::${orig.trim()}`] = trans;
+  try { localStorage.setItem('dt_tm_cache_v1', JSON.stringify(TM_CACHE)); } catch (e) {}
+  updateTmBadge();
+}
+
+async function extractGlossaryWithAi() {
+  if (!STATE.segments.length) return showToast('Vui lòng nạp tài liệu trước khi trích xuất thuật ngữ!', true);
+  const baseUrl = document.getElementById('baseUrl').value.trim().replace(/\/+$/, '');
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const model = document.getElementById('modelId').value.trim();
+  const targetLang = document.getElementById('targetLang').value;
+  if (!apiKey && document.getElementById('llmPreset').value !== 'ollama') return showToast('Vui lòng nhập API Key AI!', true);
+
+  const sample = STATE.segments.slice(0, 25).map(s => s.orig).join('\n');
+  showToast('AI đang trích xuất bảng thuật ngữ chuyên ngành...');
+  try {
+    const resp = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(apiKey ? { 'Authorization': `Bearer ${apiKey}` } : {}) },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        messages: [
+          { role: 'system', content: `Extract up to 20 key domain-specific technical/legal terms from the text and translate them into ${targetLang}. Output ONLY lines in format: Source Term = Target Term` },
+          { role: 'user', content: sample.slice(0, 4000) }
+        ]
+      })
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    const out = (data.choices?.[0]?.message?.content || '').trim();
+    const area = document.getElementById('glossaryText');
+    area.value = area.value.trim() ? (area.value.trim() + '\n' + out) : out;
+    saveConfig();
+    showToast('Đã trích xuất và nạp Glossary tự động!');
+    addLog('AI đã trích xuất xong bảng thuật ngữ chuyên ngành.', 'success');
+  } catch (err) {
+    showToast(`Lỗi trích xuất Glossary: ${err.message}`, true);
+  }
+}
+
+async function previewOriginalDocument() {
+  const host = document.getElementById('docPreviewHost');
+  if (!STATE.file || !host) return;
+  if (STATE.fileExt === 'docx' && window.docx) {
+    host.innerHTML = '<div class="text-xs text-slate-500 p-4">Đang kết xuất DOCX...</div>';
+    await docx.renderAsync(STATE.fileBytes.slice().buffer, host, null, { inWrapper: true });
+  } else if (STATE.fileExt === 'xlsx' && window.XLSX) {
+    const wb = XLSX.read(STATE.fileBytes, { type: 'array' });
+    host.innerHTML = wb.SheetNames.map(name => `<h3 style="font-weight:700;margin:12px 0 6px;color:#0f172a;">Sheet: ${escapeHtml(name)}</h3>` + XLSX.utils.sheet_to_html(wb.Sheets[name])).join('');
+  } else if (STATE.fileExt === 'pdf') {
+    host.innerHTML = '<div class="text-xs text-slate-600 p-6">Tệp gốc là PDF: xem trực tiếp tại tab <b>Soi Hình Học PDF</b>, hoặc bấm <b>Xem Bản Đã Dịch / DOCX</b> để xem bản Word tái cấu trúc!</div>';
+  }
+}
+
+async function previewOutputDocument() {
+  switchViewTab('docpreview');
+  const host = document.getElementById('docPreviewHost');
+  if (!STATE.file || !host) return;
+  try {
+    if ((STATE.fileExt === 'pdf' || STATE.fileExt === 'docx') && window.docx) {
+      host.innerHTML = '<div class="text-xs text-slate-500 p-4">Đang tạo và kết xuất DOCX kết quả...</div>';
+      const insertMode = STATE.translatedReady ? document.getElementById('insertMode').value : 'none';
+      const blob = STATE.fileExt === 'pdf'
+        ? await buildDocxFromPdfGeo(insertMode)
+        : await buildTranslatedDocxBlob(insertMode);
+      await docx.renderAsync(blob, host, null, { inWrapper: true });
+    } else if (STATE.fileExt === 'xlsx' && window.XLSX) {
+      const wb = XLSX.read(STATE.fileBytes, { type: 'array' });
+      host.innerHTML = wb.SheetNames.map(name => `<h3 style="font-weight:700;margin:12px 0 6px;color:#0f172a;">Sheet: ${escapeHtml(name)}</h3>` + XLSX.utils.sheet_to_html(wb.Sheets[name])).join('');
+    }
+  } catch (e) {
+    host.innerHTML = `<div class="text-xs text-rose-600 p-4">Lỗi xem trước: ${escapeHtml(e.message)}</div>`;
+  }
 }
 
 function cancelTranslation() {
@@ -1376,6 +1578,66 @@ async function runServerTranslation() {
 // ============================================================================
 // EXPORT RECONSTRUCTED / TRANSLATED FILES (PRESERVING LAYOUT)
 // ============================================================================
+async function buildTranslatedDocxBlob(insertMode) {
+  const zip = await JSZip.loadAsync(STATE.fileBytes);
+  const parser = new DOMParser();
+  const serializer = new XMLSerializer();
+  const byPath = groupBy(STATE.segments, 'xmlPath');
+  const wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const useColor = document.getElementById('chkBilingualColor')?.checked;
+
+  for (const [path, segs] of Object.entries(byPath)) {
+    const xmlStr = await zip.file(path).async('string');
+    const doc = parser.parseFromString(xmlStr, 'application/xml');
+    const paras = Array.from(doc.getElementsByTagName('w:p'));
+    segs.forEach(s => {
+      const pEl = paras[s.nodeIndex];
+      if (!pEl || !s.trans || insertMode === 'none') return;
+      const tNodes = Array.from(pEl.getElementsByTagName('w:t'));
+      if (!tNodes.length) return;
+      if (insertMode === 'replace') {
+        tNodes[0].setAttribute('xml:space', 'preserve');
+        tNodes[0].textContent = s.trans;
+        for (let k = 1; k < tNodes.length; k++) tNodes[k].textContent = '';
+      } else {
+        const firstR = tNodes[0].parentNode;
+        const rPrClone = firstR.getElementsByTagName('w:rPr')[0]?.cloneNode(true);
+        const makeTransRun = () => {
+          const r = doc.createElementNS(wNs, 'w:r');
+          const rPr = rPrClone ? rPrClone.cloneNode(true) : doc.createElementNS(wNs, 'w:rPr');
+          if (useColor) {
+            const col = doc.createElementNS(wNs, 'w:color');
+            col.setAttribute('w:val', '0369A1');
+            rPr.appendChild(col);
+            const it = doc.createElementNS(wNs, 'w:i');
+            rPr.appendChild(it);
+          }
+          r.appendChild(rPr);
+          const t = doc.createElementNS(wNs, 'w:t');
+          t.setAttribute('xml:space', 'preserve');
+          t.textContent = s.trans;
+          r.appendChild(t);
+          return r;
+        };
+        const makeBrRun = () => {
+          const r = doc.createElementNS(wNs, 'w:r');
+          r.appendChild(doc.createElementNS(wNs, 'w:br'));
+          return r;
+        };
+        if (insertMode === 'prepend') {
+          pEl.insertBefore(makeBrRun(), firstR);
+          pEl.insertBefore(makeTransRun(), pEl.firstChild === firstR ? firstR : firstR.previousSibling);
+        } else {
+          pEl.appendChild(makeBrRun());
+          pEl.appendChild(makeTransRun());
+        }
+      }
+    });
+    zip.file(path, serializer.serializeToString(doc));
+  }
+  return zip.generateAsync({ type: 'blob' });
+}
+
 async function downloadTranslatedOutput() {
   const insertMode = document.getElementById('insertMode').value;
   const baseName = STATE.file.name.replace(/\.[^.]+$/, '');
@@ -1393,27 +1655,7 @@ async function downloadTranslatedOutput() {
   }
 
   if (STATE.fileExt === 'docx' && STATE.zipObj) {
-    const zip = await JSZip.loadAsync(STATE.fileBytes);
-    const parser = new DOMParser();
-    const serializer = new XMLSerializer();
-    const byPath = groupBy(STATE.segments, 'xmlPath');
-
-    for (const [path, segs] of Object.entries(byPath)) {
-      const xmlStr = await zip.file(path).async('string');
-      const doc = parser.parseFromString(xmlStr, 'application/xml');
-      const paras = Array.from(doc.getElementsByTagName('w:p'));
-      segs.forEach(s => {
-        const pEl = paras[s.nodeIndex];
-        if (!pEl || !s.trans) return;
-        const tNodes = Array.from(pEl.getElementsByTagName('w:t'));
-        if (!tNodes.length) return;
-        tNodes[0].setAttribute('xml:space', 'preserve');
-        tNodes[0].textContent = formatText(s.orig, s.trans);
-        for (let k = 1; k < tNodes.length; k++) tNodes[k].textContent = '';
-      });
-      zip.file(path, serializer.serializeToString(doc));
-    }
-    const blob = await zip.generateAsync({ type: 'blob' });
+    const blob = await buildTranslatedDocxBlob(insertMode);
     triggerBlobDownload(blob, `${baseName}_Translated.docx`);
     return;
   }
@@ -1545,7 +1787,8 @@ function triggerBlobDownload(blob, filename) {
 
 window.addEventListener('DOMContentLoaded', () => {
   loadConfig();
-  addLog('DocuTranslate × ONLYOFFICE Studio sẵn sàng (Chế độ 100% Trình duyệt).', 'success');
+  updateTmBadge();
+  addLog('DocuTranslate × ONLYOFFICE Studio Pro sẵn sàng (CAT TM Cache + OCR + DOCX Preview).', 'success');
 });
 </script>
 </body>
