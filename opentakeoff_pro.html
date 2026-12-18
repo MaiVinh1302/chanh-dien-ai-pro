@@ -409,13 +409,19 @@
         <div id="ai-chat-log" class="space-y-2 text-[11px]"></div>
       </div>
 
-      <!-- Chat Input (Teal glowing border) -->
-      <div class="p-2.5 border-t border-[#1c2731] bg-[#0c1116]">
+      <!-- Chat Input (Teal glowing border + Quick Command Chips) -->
+      <div class="p-2.5 border-t border-[#1c2731] bg-[#0c1116] space-y-1.5">
+        <div class="flex flex-wrap gap-1">
+          <button onclick="quickAiCommand('Hãy vẽ bổ sung các vùng sàn còn lại chưa được đo trên tờ này')" class="px-2 py-0.5 rounded bg-[#131b23] hover:bg-[#1c2935] border border-[#243442] text-[10px] text-[#62d4dc] transition">+ Vẽ sàn còn lại</button>
+          <button onclick="quickAiCommand('Hãy đếm toàn bộ cửa hoặc đèn/thiết bị trên tờ này')" class="px-2 py-0.5 rounded bg-[#131b23] hover:bg-[#1c2935] border border-[#243442] text-[10px] text-amber-300 transition">+ Đếm cửa/đèn</button>
+          <button onclick="quickAiCommand('/duyệt hết')" class="px-2 py-0.5 rounded bg-[#131b23] hover:bg-[#1c2935] border border-[#243442] text-[10px] text-emerald-300 transition">✓ Duyệt hết</button>
+          <button onclick="quickAiCommand('/tóm tắt')" class="px-2 py-0.5 rounded bg-[#131b23] hover:bg-[#1c2935] border border-[#243442] text-[10px] text-slate-300 transition">∑ Tóm tắt BOQ</button>
+        </div>
         <div class="rounded-xl border border-[#62d4dc]/50 bg-[#0b0f13] p-2 focus-within:otp-teal-glow transition">
-          <textarea id="ai-chat-input" rows="2" placeholder="Hỏi AI về bản vẽ, bóc tách hoặc dự toán..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendAiChat();}" class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none resize-none"></textarea>
+          <textarea id="ai-chat-input" rows="2" placeholder="Ra lệnh cho AI vẽ, đếm, tạo hạng mục hoặc hỏi đáp..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendAiChat();}" class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none resize-none"></textarea>
           <div class="flex items-center justify-between pt-1">
-            <span class="text-[10px] text-slate-500">Enter để gửi • 100% Client-Side</span>
-            <button onclick="sendAiChat()" class="px-2.5 py-1 rounded-lg bg-[#62d4dc] hover:bg-[#4ec2cb] text-[#041014] text-[11px] font-extrabold">
+            <span class="text-[10px] text-slate-500">Enter để gửi • Multimodal Agent</span>
+            <button onclick="sendAiChat()" id="btn-ai-send" class="px-2.5 py-1 rounded-lg bg-[#62d4dc] hover:bg-[#4ec2cb] text-[#041014] text-[11px] font-extrabold">
               Gửi
             </button>
           </div>
@@ -549,11 +555,24 @@
       <h3 class="text-sm font-bold text-white flex items-center gap-2">
         <i class="fa-solid fa-key text-amber-400"></i> Google Gemini API Key (Client-Side)
       </h3>
-      <p class="text-xs text-slate-400">Lưu cục bộ trong <code class="text-slate-200">localStorage</code>, gọi trực tiếp Gemini API để quét bản vẽ &amp; tư vấn QS.</p>
-      <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-xs text-white font-mono" />
+      <p class="text-xs text-slate-400">Lưu cục bộ trong <code class="text-slate-200">localStorage</code>, gọi trực tiếp Gemini API để đọc bản vẽ &amp; thực thi lệnh vẽ.</p>
+      <div class="space-y-2 text-xs">
+        <div>
+          <label class="text-slate-400 block mb-1">API Key</label>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white font-mono" />
+        </div>
+        <div>
+          <label class="text-slate-400 block mb-1">Model ưu tiên</label>
+          <select id="gemini-model-select" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh &amp; Chính xác)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (Ổn định)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Phân tích sâu)</option>
+          </select>
+        </div>
+      </div>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modal-apikey')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
-        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Lưu Key</button>
+        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Lưu cấu hình</button>
       </div>
     </div>
   </div>
@@ -1296,70 +1315,176 @@
       XLSX.writeFile(wb, `${state.projectName.replace(/\s+/g, "_")}_BOQ.xlsx`);
     }
 
-    // ==================== GEMINI VISION AI & ASSISTANT ====================
+    // ==================== GEMINI VISION AI & AGENTIC ASSISTANT ====================
     function openApiKeyModal() {
       document.getElementById("gemini-key-input").value = localStorage.getItem("gemini_api_key") || "";
+      document.getElementById("gemini-model-select").value = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
       openModal("modal-apikey");
     }
     function saveApiKey() {
       const k = document.getElementById("gemini-key-input").value.trim();
+      const m = document.getElementById("gemini-model-select").value;
       if (k) localStorage.setItem("gemini_api_key", k); else localStorage.removeItem("gemini_api_key");
+      localStorage.setItem("gemini_model", m);
       closeModal("modal-apikey"); updateApiStatusUI();
     }
     function updateApiStatusUI() {
-      document.getElementById("api-status-text").textContent = localStorage.getItem("gemini_api_key") ? "Gemini: Sẵn sàng" : "Gemini Key";
+      const m = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
+      document.getElementById("api-status-text").textContent = localStorage.getItem("gemini_api_key") ? `Gemini (${m.replace("gemini-","")})` : "Gemini Key";
+    }
+
+    function getSheetBase64ForAI(sheet, img) {
+      const maxDim = 1400;
+      const ratio = Math.min(1, maxDim / Math.max(sheet.width, sheet.height));
+      if (ratio >= 0.99 && img.toDataURL) {
+        return { b64: img.toDataURL("image/jpeg", 0.82).split(",")[1], scaleBack: 1 };
+      }
+      const c = document.createElement("canvas");
+      c.width = Math.round(sheet.width * ratio);
+      c.height = Math.round(sheet.height * ratio);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return { b64: c.toDataURL("image/jpeg", 0.82).split(",")[1], scaleBack: 1 / ratio };
+    }
+
+    async function callGeminiWithFallback(apiKey, parts) {
+      const preferred = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
+      const candidates = [...new Set([preferred, "gemini-2.5-flash", "gemini-2.0-flash"])];
+      let lastErr = "Không kết nối được Gemini API.";
+      for (const model of candidates) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+          })
+        });
+        const data = await res.json();
+        if (data.error) {
+          lastErr = `[${model}] ${data.error.message || JSON.stringify(data.error)}`;
+          continue;
+        }
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        if (!rawText) {
+          lastErr = `[${model}] Phản hồi rỗng (có thể bị chặn bộ lọc an toàn).`;
+          continue;
+        }
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          return { parsed: { reply: rawText, actions: [] }, model };
+        }
+        return { parsed: JSON.parse(jsonMatch[0]), model };
+      }
+      throw new Error(lastErr);
+    }
+
+    function executeAiActions(actions, sheet, scaleBack) {
+      const trace = [];
+      let drawn = 0;
+      (actions || []).forEach((act, idx) => {
+        if (act.action === "create_condition" && act.name) {
+          const type = ["area", "linear", "count"].includes(act.type) ? act.type : "area";
+          const newCond = {
+            id: `cond-ai-${Date.now()}-${idx}`,
+            name: act.name,
+            trade: act.trade || "Hoàn thiện",
+            type,
+            calcMode: act.calcMode || type,
+            height: act.height || 3.0,
+            width: act.width || 0.3,
+            mult: act.mult || 1,
+            rebarKg: act.rebarKg || 0,
+            waste: act.waste ?? 3,
+            color: act.color || "#62d4dc",
+            unitPrice: act.unitPrice || 450000,
+            unit: type === "area" ? "m²" : type === "linear" ? "m" : "cái",
+            visible: true
+          };
+          state.conditions.push(newCond);
+          state.activeConditionId = newCond.id;
+          trace.push(`✓ create_condition (${act.name})`);
+        } else if (["draw_area", "draw_linear", "place_count"].includes(act.action) && Array.isArray(act.points) && act.points.length) {
+          const stype = act.action === "draw_area" ? "area" : act.action === "draw_linear" ? "linear" : "count";
+          const matchedCond = (act.conditionId && state.conditions.find(c => c.id === act.conditionId))
+            || (act.conditionName && state.conditions.find(c => c.name.toLowerCase().includes(act.conditionName.toLowerCase())))
+            || state.conditions.find(c => c.id === state.activeConditionId && c.type === stype)
+            || state.conditions.find(c => c.type === stype)
+            || state.conditions[0];
+          const pts = act.points.map(p => ({
+            x: Math.max(0, Math.min(sheet.width, Math.round(p.x * scaleBack))),
+            y: Math.max(0, Math.min(sheet.height, Math.round(p.y * scaleBack)))
+          }));
+          state.shapes.push({
+            id: `ai-${Date.now()}-${idx}`,
+            sheetId: sheet.id,
+            conditionId: matchedCond.id,
+            type: stype,
+            isPencil: true,
+            confidence: act.confidence || 0.9,
+            label: act.label || matchedCond.name,
+            points: pts,
+            cutouts: []
+          });
+          drawn++;
+          trace.push(`✓ ${act.action} (${act.label || matchedCond.name})`);
+        } else if (act.action === "approve_all") {
+          approveAllPencils();
+          trace.push(`✓ approve_all_pencils`);
+        } else if (act.action === "clear_pencils") {
+          clearAllPencils();
+          trace.push(`✓ clear_pencils`);
+        }
+      });
+      return { trace, drawn };
+    }
+
+    function buildAgentPrompt(userMessage, sheet, imgW, imgH) {
+      const existing = state.shapes.filter(s => s.sheetId === sheet.id).map(s => {
+        const cond = state.conditions.find(c => c.id === s.conditionId);
+        const cx = s.points.length ? Math.round(s.points.reduce((a, b) => a + b.x, 0) / s.points.length) : 0;
+        const cy = s.points.length ? Math.round(s.points.reduce((a, b) => a + b.y, 0) / s.points.length) : 0;
+        return { id: s.id, label: s.label || cond?.name, type: s.type, status: s.isPencil ? "pencil" : "approved", metric: computeShapeMetric(s).toFixed(2), center_px: [cx, cy] };
+      });
+      const conds = state.conditions.map(c => ({ id: c.id, name: c.name, trade: c.trade, type: c.type, unit: c.unit }));
+      return `Bạn là OpenTakeoff AI Assistant (Kỹ sư QS chuyên nghiệp tại Việt Nam).
+Bản vẽ hiện tại: "${sheet.name}", kích thước ảnh gửi kèm: ${imgW}x${imgH} px (tỷ lệ ${sheet.pxPerMeter.toFixed(1)} px/m).
+Danh sách Hạng mục (Conditions): ${JSON.stringify(conds)}
+Các nét ĐÃ VẼ trên tờ này (không vẽ trùng lên vùng đã có): ${JSON.stringify(existing)}
+
+Yêu cầu của người dùng: "${userMessage}"
+
+Hãy trả về JSON hợp lệ theo đúng schema sau (KHÔNG giải thích ngoài JSON):
+{
+  "reply": "Câu trả lời ngắn gọn, thực chiến bằng tiếng Việt nêu rõ đã làm gì và số liệu",
+  "withheld": "Ghi chú ngắn phần nào chưa vẽ hoặc cần kỹ sư xác nhận lại (nếu có, không thì để chuỗi rỗng)",
+  "actions": [
+    {
+      "action": "draw_area" | "draw_linear" | "place_count" | "create_condition" | "approve_all" | "clear_pencils",
+      "conditionId": "id của condition phù hợp nhất trong danh sách",
+      "label": "Tên phòng / cấu kiện (VD: Sàn P.102, Tường trục A, Cửa D1)",
+      "points": [{"x": 100, "y": 100}],
+      "confidence": 0.92
+    }
+  ]
+}
+Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với draw_area cần ít nhất 3 điểm khép kín theo mép phòng trên ảnh; draw_linear cần >=2 điểm; place_count liệt kê các tâm điểm.`;
     }
 
     async function runAiVisionScan() {
-      const apiKey = localStorage.getItem("gemini_api_key");
-      if (!apiKey) { openApiKeyModal(); return; }
-      const sheet = getActiveSheet(), img = sheetImages[sheet.id];
-      if (!img) return;
-      const btn = document.getElementById("btn-ai-scan");
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét...`;
-      document.getElementById("hud-ai-status-text").textContent = `AI Agent đang quét bản vẽ ${sheet.name}...`;
-      document.getElementById("ai-trace-steps").innerHTML = `<div>✓ view_sheet (${sheet.name})</div><div class="text-[#62d4dc] animate-pulse">⟳ vision_detect_shapes...</div>`;
+      const domain = document.getElementById("ai-domain-select")?.value || "arch";
+      const domainTasks = {
+        arch: "Quét toàn bộ các phòng/sàn hoàn thiện và cửa chưa được đo trên bản vẽ này.",
+        infra: "Quét mặt bằng hạ tầng kỹ thuật, san nền, tuyến đường, tuyến cống và hố ga theo QCVN 07:2023/BXD.",
+        pile: "Quét toàn bộ tim cọc, hố đào đất móng và đài móng trên bản vẽ.",
+        struct: "Quét các cột BTCT, tuyến dầm chính/phụ và ô sàn/mái trên bản vẽ.",
+        mep: "Quét thiết bị đèn, đầu phun Sprinkler, miệng gió và tuyến ống/máng cáp MEP."
+      };
+      await executeAgentTurn(domainTasks[domain], true);
+    }
 
-      try {
-        const domain = document.getElementById("ai-domain-select")?.value || "arch";
-        const domainPrompts = {
-          arch: "Tập trung nhận diện các phòng, sàn hoàn thiện, cửa đi, cửa sổ.",
-          infra: "Tập trung nhận diện mặt bằng san nền (ô lưới đào/đắp), tuyến đường giao thông, bó vỉa, tuyến cống thoát nước, hố ga theo QCVN 07:2023/BXD.",
-          pile: "Tập trung nhận diện tim cọc ép/khoan nhồi (count), hố đào đất móng, đài móng, giằng móng.",
-          struct: "Tập trung nhận diện cột BTCT (count), tuyến dầm chính/phụ (linear), ô sàn/mái dốc (area).",
-          mep: "Tập trung nhận diện đèn chiếu sáng, tủ điện, đầu phun Sprinkler PCCC, miệng gió HVAC (count) và tuyến ống/máng cáp (linear)."
-        };
-        const b64 = img.toDataURL("image/jpeg", 0.8).split(",")[1];
-        const prompt = `Bạn là Kỹ sư QS Việt Nam. Chuyên ngành: ${domainPrompts[domain]}. Phân tích bản vẽ ${sheet.width}x${sheet.height}px, trả về JSON thuần: {"suggestions":[{"type":"area"|"linear"|"count","label":"tên cấu kiện","points":[{"x":number,"y":number}]}]} trong tọa độ pixel 0..${sheet.width}, 0..${sheet.height}.`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }] })
-        });
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const m = text.match(/\{[\s\S]*\}/);
-        if (!m) throw new Error("AI không trả về JSON hợp lệ.");
-        const parsed = JSON.parse(m[0]);
-        let added = 0;
-        (parsed.suggestions || []).forEach((item, i) => {
-          if (!item.points?.length) return;
-          const stype = ["area", "linear", "count"].includes(item.type) ? item.type : "area";
-          const cid = state.conditions.find(c => c.type === stype)?.id || state.conditions[0].id;
-          state.shapes.push({ id: `ai-${Date.now()}-${i}`, sheetId: sheet.id, conditionId: cid, type: stype, isPencil: true, confidence: 0.9, label: item.label, points: item.points, cutouts: [] });
-          added++;
-        });
-        document.getElementById("ai-trace-steps").innerHTML = `<div>✓ view_sheet (${sheet.name})</div><div>✓ measure_shapes ×${added} (nét chì)</div>`;
-        document.getElementById("ai-trace-time").textContent = "Vừa xong";
-        saveToStorage(); renderAll();
-        appendChat("Assistant", `Đã đặt ${added} nét chì lên tờ ${sheet.name}. Bấm "Duyệt" trên thanh tiêu đề để chốt khối lượng.`);
-      } catch (err) {
-        appendChat("Lỗi AI", err.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Quét AI`;
-        document.getElementById("hud-ai-status-text").textContent = "Sẵn sàng đo bóc";
-      }
+    function quickAiCommand(cmd) {
+      document.getElementById("ai-chat-input").value = cmd;
+      sendAiChat();
     }
 
     async function sendAiChat() {
@@ -1367,17 +1492,87 @@
       if (!msg) return;
       inp.value = "";
       appendChat("Bạn", msg);
-      const apiKey = localStorage.getItem("gemini_api_key");
-      if (!apiKey) { appendChat("Assistant", "Vui lòng nhập Gemini API Key trước."); return; }
-      try {
+
+      // Local slash commands work even offline without API Key
+      const low = msg.toLowerCase();
+      if (low === "/duyệt hết" || low === "duyệt hết") {
+        approveAllPencils();
+        appendChat("Assistant", "Đã duyệt toàn bộ nét chì trên tờ hiện tại vào BOQ.");
+        return;
+      }
+      if (low === "/xóa nháp" || low === "xóa nháp") {
+        clearAllPencils();
+        appendChat("Assistant", "Đã xóa toàn bộ nét chì nháp trên tờ hiện tại.");
+        return;
+      }
+      if (low === "/tóm tắt" || low.includes("tóm tắt boq")) {
         const sheet = getActiveSheet();
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: `Bạn là Trợ lý QS OpenTakeoff. Tờ hiện tại: ${sheet?.name}, tổng nét đo: ${state.shapes.length}. Trả lời ngắn gọn: ${msg}` }] }] })
-        });
-        const data = await res.json();
-        appendChat("Assistant", data?.candidates?.[0]?.content?.parts?.[0]?.text || "Không có phản hồi.");
-      } catch (err) { appendChat("Lỗi", err.message); }
+        const total = document.getElementById("boq-grandtotal")?.textContent || "0 ₫";
+        const dupes = countPossibleDoubles(sheet.id);
+        appendChat("Assistant", `Tờ **${sheet.name}**: ${state.shapes.filter(s => s.sheetId === sheet.id).length} đối tượng. Tổng dự toán BOQ hiện tại: **${total}**. Cảnh báo đếm trùng: ${dupes}.`);
+        return;
+      }
+
+      await executeAgentTurn(msg, false);
+    }
+
+    async function executeAgentTurn(instruction, isScanButton) {
+      const apiKey = localStorage.getItem("gemini_api_key");
+      if (!apiKey) {
+        appendChat("Assistant", "Bạn chưa cài đặt Google Gemini API Key. Hãy bấm nút **Gemini Key** trên góc phải để kết nối.");
+        openApiKeyModal();
+        return;
+      }
+      const sheet = getActiveSheet(), img = sheetImages[sheet.id];
+      if (!sheet || !img) return;
+
+      const t0 = performance.now();
+      const btnScan = document.getElementById("btn-ai-scan");
+      const btnSend = document.getElementById("btn-ai-send");
+      if (btnScan) btnScan.disabled = true;
+      if (btnSend) btnSend.disabled = true;
+      document.getElementById("hud-ai-status-text").textContent = `AI Assistant đang phân tích ${sheet.name}...`;
+      document.getElementById("ai-trace-steps").innerHTML = `
+        <div>✓ view_sheet (${sheet.name})</div>
+        <div>✓ list_shapes (${state.shapes.filter(s => s.sheetId === sheet.id).length} existing)</div>
+        <div class="text-[#62d4dc] animate-pulse">⟳ thinking &amp; calling tools...</div>
+      `;
+
+      try {
+        const { b64, scaleBack } = getSheetBase64ForAI(sheet, img);
+        const imgW = Math.round(sheet.width / scaleBack);
+        const imgH = Math.round(sheet.height / scaleBack);
+        const prompt = buildAgentPrompt(instruction, sheet, imgW, imgH);
+        const { parsed, model } = await callGeminiWithFallback(apiKey, [
+          { text: prompt },
+          { inline_data: { mime_type: "image/jpeg", data: b64 } }
+        ]);
+
+        const { trace, drawn } = executeAiActions(parsed.actions || [], sheet, scaleBack);
+        const sec = ((performance.now() - t0) / 1000).toFixed(1);
+        document.getElementById("ai-trace-time").textContent = `${sec}s • ${model}`;
+        document.getElementById("ai-trace-steps").innerHTML = [
+          `<div>✓ view_sheet (${sheet.name})</div>`,
+          `<div>✓ list_conditions (${state.conditions.length})</div>`,
+          ...(trace.length ? trace.map(t => `<div class="text-emerald-400">${t}</div>`) : [`<div>✓ analyze_sheet (read-only)</div>`])
+        ].join("");
+
+        saveToStorage();
+        renderAll();
+
+        let msgHtml = parsed.reply || (drawn > 0 ? `Đã vẽ ${drawn} nét chì gợi ý trên tờ ${sheet.name}.` : "Đã hoàn tất kiểm tra bản vẽ.");
+        if (parsed.withheld) {
+          msgHtml += `<div class="mt-1.5 pt-1.5 border-t border-[#243442] text-[10px] text-amber-300"><strong>Lưu ý bỏ sót / cần xác nhận:</strong> ${parsed.withheld}</div>`;
+        }
+        appendChat("Assistant", msgHtml);
+      } catch (err) {
+        document.getElementById("ai-trace-steps").innerHTML += `<div class="text-rose-400">✕ ${err.message}</div>`;
+        appendChat("Lỗi AI", err.message);
+      } finally {
+        if (btnScan) btnScan.disabled = false;
+        if (btnSend) btnSend.disabled = false;
+        document.getElementById("hud-ai-status-text").textContent = "Sẵn sàng đo bóc";
+      }
     }
 
     function appendChat(sender, text) {
