@@ -549,30 +549,52 @@
     </div>
   </div>
 
-  <!-- MODAL: GEMINI API KEY -->
+  <!-- MODAL: UNIVERSAL AI ACCOUNT HUB (ALL PROVIDERS) -->
   <div id="modal-apikey" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-[#0f151b] border border-[#243442] rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
-      <h3 class="text-sm font-bold text-white flex items-center gap-2">
-        <i class="fa-solid fa-key text-amber-400"></i> Google Gemini API Key (Client-Side)
-      </h3>
-      <p class="text-xs text-slate-400">Lưu cục bộ trong <code class="text-slate-200">localStorage</code>, gọi trực tiếp Gemini API để đọc bản vẽ &amp; thực thi lệnh vẽ.</p>
-      <div class="space-y-2 text-xs">
-        <div>
-          <label class="text-slate-400 block mb-1">API Key</label>
-          <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white font-mono" />
-        </div>
-        <div>
-          <label class="text-slate-400 block mb-1">Model ưu tiên <button type="button" onclick="refreshGeminiModels()" class="ml-1 text-[#62d4dc] hover:underline text-[10px]">(Tải danh sách model)</button></label>
-          <select id="gemini-model-select" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
-            <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất)</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-          </select>
-        </div>
+    <div class="bg-[#0f151b] border border-[#243442] rounded-2xl max-w-lg w-full p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-plug-circle-bolt text-[#62d4dc]"></i> Kết Nối Tài Khoản AI Đa Nền Tảng (Client-Side)
+        </h3>
+        <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">Lưu riêng từng hãng</span>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeModal('modal-apikey')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
-        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Lưu cấu hình</button>
+      <p class="text-[11px] text-slate-400">Hỗ trợ mọi tài khoản AI (Gemini, OpenAI/ChatGPT, Claude, OpenRouter, Groq, DeepSeek, Grok, Ollama/Local). Key chỉ lưu cục bộ trong <code class="text-slate-200">localStorage</code>.</p>
+
+      <!-- Provider Pills -->
+      <div class="grid grid-cols-4 gap-1.5 text-[11px]" id="ai-provider-pills"></div>
+
+      <div class="space-y-2.5 text-xs">
+        <div id="ai-baseurl-wrap" class="hidden">
+          <label class="text-slate-400 block mb-1">Endpoint Base URL (chuẩn OpenAI `/v1`)</label>
+          <input type="text" id="ai-baseurl-input" placeholder="http://localhost:11434/v1" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white font-mono" />
+        </div>
+        <div>
+          <label class="text-slate-400 block mb-1" id="ai-key-label">API Key</label>
+          <input type="password" id="gemini-key-input" placeholder="Nhập API Key..." class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white font-mono" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-slate-400">Model AI</label>
+            <button type="button" onclick="refreshProviderModels()" class="text-[#62d4dc] hover:underline text-[10px] font-semibold">
+              <i class="fa-solid fa-rotate mr-0.5"></i> Tải danh sách model
+            </button>
+          </div>
+          <div class="flex gap-1.5">
+            <select id="gemini-model-select" onchange="document.getElementById('ai-custom-model').value=this.value" class="flex-1 bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white text-xs"></select>
+            <input type="text" id="ai-custom-model" placeholder="Hoặc gõ tên model..." class="w-44 bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono text-xs" />
+          </div>
+        </div>
+        <div id="ai-test-result" class="hidden text-[11px] px-3 py-2 rounded-lg border"></div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" onclick="testAiConnection()" id="btn-test-ai" class="px-3 py-1.5 rounded-lg bg-[#15202b] hover:bg-[#1d2c3b] text-[#62d4dc] border border-[#243442] text-xs font-semibold">
+          <i class="fa-solid fa-vial mr-1"></i> Kiểm tra kết nối
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('modal-apikey')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
+          <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Lưu &amp; Kích hoạt</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1315,59 +1337,177 @@
       XLSX.writeFile(wb, `${state.projectName.replace(/\s+/g, "_")}_BOQ.xlsx`);
     }
 
-    // ==================== GEMINI VISION AI & AGENTIC ASSISTANT ====================
-    function openApiKeyModal() {
-      document.getElementById("gemini-key-input").value = localStorage.getItem("gemini_api_key") || "";
-      const sel = document.getElementById("gemini-model-select");
-      const savedM = localStorage.getItem("gemini_model") || "gemini-3.8-flash";
-      if ([...sel.options].some(o => o.value === savedM)) sel.value = savedM;
-      openModal("modal-apikey");
-    }
-    async function saveApiKey() {
-      const k = document.getElementById("gemini-key-input").value.trim();
-      const m = document.getElementById("gemini-model-select").value;
-      if (k) {
-        localStorage.setItem("gemini_api_key", k);
-        await refreshGeminiModels(k);
-      } else {
-        localStorage.removeItem("gemini_api_key");
+    // ==================== UNIVERSAL AI ACCOUNT HUB (ALL PROVIDERS) ====================
+    const AI_PROVIDERS = {
+      gemini: { name: "Gemini", icon: "fa-sparkles", baseUrl: "https://generativelanguage.googleapis.com/v1beta", placeholder: "AIzaSy...", models: ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-pro"], needsUrl: false },
+      openai: { name: "OpenAI", icon: "fa-bolt", baseUrl: "https://api.openai.com/v1", placeholder: "sk-proj-...", models: ["gpt-4o", "gpt-4.1", "gpt-4o-mini", "o3-mini"], needsUrl: false },
+      anthropic: { name: "Claude", icon: "fa-brain", baseUrl: "https://api.anthropic.com/v1", placeholder: "sk-ant-...", models: ["claude-sonnet-4-20250514", "claude-3-7-sonnet-latest", "claude-3-5-haiku-latest"], needsUrl: false },
+      openrouter: { name: "OpenRouter", icon: "fa-route", baseUrl: "https://openrouter.ai/api/v1", placeholder: "sk-or-v1-...", models: ["google/gemini-2.5-flash", "anthropic/claude-sonnet-4", "openai/gpt-4o", "deepseek/deepseek-chat-v3-0324"], needsUrl: false },
+      groq: { name: "Groq", icon: "fa-gauge-high", baseUrl: "https://api.groq.com/openai/v1", placeholder: "gsk_...", models: ["llama-3.2-90b-vision-preview", "llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct"], needsUrl: false },
+      deepseek: { name: "DeepSeek", icon: "fa-water", baseUrl: "https://api.deepseek.com", placeholder: "sk-...", models: ["deepseek-chat", "deepseek-reasoner"], needsUrl: false },
+      xai: { name: "xAI Grok", icon: "fa-x", baseUrl: "https://api.x.ai/v1", placeholder: "xai-...", models: ["grok-2-vision-1212", "grok-3-beta"], needsUrl: false },
+      custom: { name: "Ollama / Local", icon: "fa-server", baseUrl: "http://localhost:11434/v1", placeholder: "(Để trống nếu Local)", models: ["qwen2.5vl:7b", "llama3.2-vision", "deepseek-r1:8b"], needsUrl: true }
+    };
+
+    let editingProvider = "gemini";
+
+    function loadAiProfiles() {
+      let profiles = {};
+      try { profiles = JSON.parse(localStorage.getItem("otp_ai_profiles") || "{}"); } catch {}
+      // Migrate legacy gemini_api_key if present
+      const legKey = localStorage.getItem("gemini_api_key");
+      if (legKey && !profiles.gemini?.apiKey) {
+        profiles.gemini = { apiKey: legKey, model: localStorage.getItem("gemini_model") || "gemini-3.8-flash" };
       }
-      localStorage.setItem("gemini_model", document.getElementById("gemini-model-select").value || m);
-      closeModal("modal-apikey"); updateApiStatusUI();
-    }
-    function updateApiStatusUI() {
-      const m = localStorage.getItem("gemini_model") || "gemini-3.8-flash";
-      document.getElementById("api-status-text").textContent = localStorage.getItem("gemini_api_key") ? `Gemini (${m.replace("gemini-","")})` : "Gemini Key";
+      return profiles;
     }
 
-    async function refreshGeminiModels(explicitKey) {
-      const apiKey = explicitKey || document.getElementById("gemini-key-input")?.value.trim() || localStorage.getItem("gemini_api_key");
-      if (!apiKey) return [];
+    function getActiveProviderId() {
+      return localStorage.getItem("otp_active_provider") || "gemini";
+    }
+
+    function getActiveAiConfig() {
+      const pid = getActiveProviderId();
+      const profiles = loadAiProfiles();
+      const pMeta = AI_PROVIDERS[pid] || AI_PROVIDERS.gemini;
+      const saved = profiles[pid] || {};
+      return {
+        provider: pid,
+        name: pMeta.name,
+        apiKey: saved.apiKey || "",
+        baseUrl: (saved.baseUrl || pMeta.baseUrl).replace(/\/+$/, ""),
+        model: saved.model || pMeta.models[0]
+      };
+    }
+
+    function openApiKeyModal() {
+      editingProvider = getActiveProviderId();
+      renderProviderModal();
+      openModal("modal-apikey");
+    }
+
+    function selectAiProvider(pid) {
+      editingProvider = pid;
+      document.getElementById("ai-test-result").classList.add("hidden");
+      renderProviderModal();
+    }
+
+    function renderProviderModal() {
+      const profiles = loadAiProfiles();
+      const pillsBox = document.getElementById("ai-provider-pills");
+      pillsBox.innerHTML = Object.entries(AI_PROVIDERS).map(([id, meta]) => {
+        const active = id === editingProvider;
+        const hasKey = !!(profiles[id]?.apiKey || (id === "custom" && profiles[id]?.baseUrl));
+        return `
+          <button type="button" onclick="selectAiProvider('${id}')" class="px-2 py-1.5 rounded-lg border text-left flex items-center justify-between transition ${active ? "bg-[#172631] border-[#62d4dc] text-white font-bold" : "bg-[#0b0f13] border-[#243442] text-slate-400 hover:text-white"}">
+            <span class="truncate"><i class="fa-solid ${meta.icon} mr-1 text-[#62d4dc]"></i>${meta.name}</span>
+            ${hasKey ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>` : ""}
+          </button>
+        `;
+      }).join("");
+
+      const meta = AI_PROVIDERS[editingProvider];
+      const saved = profiles[editingProvider] || {};
+      document.getElementById("ai-baseurl-wrap").classList.toggle("hidden", !meta.needsUrl);
+      document.getElementById("ai-baseurl-input").value = saved.baseUrl || meta.baseUrl;
+      document.getElementById("ai-key-label").textContent = editingProvider === "custom" ? "API Key (tùy chọn với Ollama/Local)" : `API Key (${meta.name})`;
+      const keyInp = document.getElementById("gemini-key-input");
+      keyInp.value = saved.apiKey || "";
+      keyInp.placeholder = meta.placeholder;
+
+      const list = saved.cachedModels?.length ? saved.cachedModels : meta.models;
+      const curModel = saved.model || list[0];
+      const sel = document.getElementById("gemini-model-select");
+      sel.innerHTML = list.map(m => `<option value="${m}">${m}</option>`).join("");
+      if ([...sel.options].some(o => o.value === curModel)) sel.value = curModel;
+      document.getElementById("ai-custom-model").value = curModel;
+    }
+
+    async function refreshProviderModels(explicitKey) {
+      const meta = AI_PROVIDERS[editingProvider];
+      const apiKey = explicitKey || document.getElementById("gemini-key-input").value.trim();
+      const baseUrl = (document.getElementById("ai-baseurl-input").value.trim() || meta.baseUrl).replace(/\/+$/, "");
+      let valid = [];
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-        const data = await res.json();
-        if (data.error) return [];
-        const valid = (data.models || [])
-          .filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && m.name.includes("gemini"))
-          .map(m => m.name.replace(/^models\//, ""))
-          .sort((a, b) => {
-            const score = x => (x.includes("flash") ? 10 : 0) + (x.includes("3.8") ? 50 : x.includes("3.") ? 40 : x.includes("2.5") ? 30 : 0) - (x.includes("lite") ? 2 : 0);
-            return score(b) - score(a);
-          });
-        if (valid.length) {
-          localStorage.setItem("gemini_available_models", JSON.stringify(valid));
-          const sel = document.getElementById("gemini-model-select");
-          if (sel) {
-            const prev = localStorage.getItem("gemini_model") || valid[0];
-            sel.innerHTML = valid.slice(0, 12).map(m => `<option value="${m}">${m}</option>`).join("");
-            sel.value = valid.includes(prev) ? prev : valid[0];
+        if (editingProvider === "gemini") {
+          if (!apiKey) return [];
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+          const data = await res.json();
+          if (!data.error) {
+            valid = (data.models || [])
+              .filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && m.name.includes("gemini"))
+              .map(m => m.name.replace(/^models\//, ""))
+              .sort((a, b) => {
+                const sc = x => (x.includes("flash") ? 10 : 0) + (x.includes("3.8") ? 50 : x.includes("3.") ? 40 : x.includes("2.5") ? 30 : 0) - (x.includes("lite") ? 2 : 0);
+                return sc(b) - sc(a);
+              });
           }
-          if (!localStorage.getItem("gemini_model") || !valid.includes(localStorage.getItem("gemini_model"))) {
-            localStorage.setItem("gemini_model", valid[0]);
-          }
+        } else if (editingProvider !== "anthropic") {
+          const headers = apiKey ? { "Authorization": `Bearer ${apiKey}` } : {};
+          const res = await fetch(`${baseUrl}/models`, { headers });
+          const data = await res.json();
+          valid = (data.data || []).map(m => m.id).slice(0, 30);
         }
-        return valid;
-      } catch { return []; }
+      } catch {}
+      if (valid.length) {
+        const profiles = loadAiProfiles();
+        profiles[editingProvider] = { ...(profiles[editingProvider] || {}), cachedModels: valid };
+        localStorage.setItem("otp_ai_profiles", JSON.stringify(profiles));
+        const sel = document.getElementById("gemini-model-select");
+        sel.innerHTML = valid.map(m => `<option value="${m}">${m}</option>`).join("");
+        sel.value = valid[0];
+        document.getElementById("ai-custom-model").value = valid[0];
+      }
+      return valid;
+    }
+
+    async function saveApiKey() {
+      const apiKey = document.getElementById("gemini-key-input").value.trim();
+      const baseUrl = document.getElementById("ai-baseurl-input").value.trim() || AI_PROVIDERS[editingProvider].baseUrl;
+      const model = document.getElementById("ai-custom-model").value.trim() || document.getElementById("gemini-model-select").value;
+      const profiles = loadAiProfiles();
+      profiles[editingProvider] = { ...(profiles[editingProvider] || {}), apiKey, baseUrl, model };
+      localStorage.setItem("otp_ai_profiles", JSON.stringify(profiles));
+      localStorage.setItem("otp_active_provider", editingProvider);
+      if (editingProvider === "gemini") {
+        if (apiKey) localStorage.setItem("gemini_api_key", apiKey);
+        localStorage.setItem("gemini_model", model);
+      }
+      closeModal("modal-apikey");
+      updateApiStatusUI();
+    }
+
+    async function testAiConnection() {
+      const box = document.getElementById("ai-test-result");
+      const btn = document.getElementById("btn-test-ai");
+      btn.disabled = true;
+      box.className = "text-[11px] px-3 py-2 rounded-lg border bg-[#131b23] border-[#243442] text-slate-300";
+      box.textContent = "Đang kiểm tra kết nối...";
+      box.classList.remove("hidden");
+
+      const cfg = {
+        provider: editingProvider,
+        apiKey: document.getElementById("gemini-key-input").value.trim(),
+        baseUrl: (document.getElementById("ai-baseurl-input").value.trim() || AI_PROVIDERS[editingProvider].baseUrl).replace(/\/+$/, ""),
+        model: document.getElementById("ai-custom-model").value.trim() || document.getElementById("gemini-model-select").value
+      };
+      try {
+        const res = await callUnifiedAI(`Trả về JSON: {"reply":"OK"}`, null, cfg);
+        box.className = "text-[11px] px-3 py-2 rounded-lg border bg-emerald-500/10 border-emerald-500/35 text-emerald-300";
+        box.textContent = `✓ Kết nối ${AI_PROVIDERS[editingProvider].name} (${res.model}) thành công!`;
+      } catch (err) {
+        box.className = "text-[11px] px-3 py-2 rounded-lg border bg-rose-500/10 border-rose-500/35 text-rose-300";
+        box.textContent = `✕ Lỗi: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function updateApiStatusUI() {
+      const cfg = getActiveAiConfig();
+      const connected = !!(cfg.apiKey || cfg.provider === "custom");
+      const shortM = (cfg.model || "").split("/").pop().replace("gemini-", "");
+      document.getElementById("api-status-text").textContent = connected ? `${cfg.name}: ${shortM}` : "Kết nối AI";
     }
 
     function getSheetBase64ForAI(sheet, img) {
@@ -1383,50 +1523,82 @@
       return { b64: c.toDataURL("image/jpeg", 0.82).split(",")[1], scaleBack: 1 / ratio };
     }
 
-    async function callGeminiWithFallback(apiKey, parts) {
-      let cached = [];
-      try { cached = JSON.parse(localStorage.getItem("gemini_available_models") || "[]"); } catch {}
-      const preferred = localStorage.getItem("gemini_model") || "gemini-3.8-flash";
-      let candidates = [...new Set([preferred, "gemini-3.8-flash", ...cached, "gemini-2.5-flash"])];
-      const errors = [];
+    function extractJsonReply(rawText) {
+      const m = (rawText || "").match(/\{[\s\S]*\}/);
+      if (!m) return { reply: rawText, actions: [] };
+      try { return JSON.parse(m[0]); } catch { return { reply: rawText, actions: [] }; }
+    }
 
-      const tryModels = async (list) => {
-        for (const model of list) {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
-            })
+    async function callUnifiedAI(prompt, b64Image, overrideCfg) {
+      const cfg = overrideCfg || getActiveAiConfig();
+
+      // 1. GOOGLE GEMINI
+      if (cfg.provider === "gemini") {
+        const parts = b64Image ? [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64Image } }] : [{ text: prompt }];
+        const profiles = loadAiProfiles();
+        const cached = profiles.gemini?.cachedModels || [];
+        const candidates = [...new Set([cfg.model, "gemini-3.8-flash", ...cached, "gemini-2.5-flash"])];
+        const errors = [];
+        for (const model of candidates) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cfg.apiKey}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } })
           });
           const data = await res.json();
-          if (data.error) {
-            errors.push(`[${model}] ${data.error.message || JSON.stringify(data.error)}`);
-            continue;
-          }
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (!rawText) {
-            errors.push(`[${model}] Phản hồi rỗng.`);
-            continue;
-          }
-          localStorage.setItem("gemini_model", model);
-          updateApiStatusUI();
-          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-          if (!jsonMatch) return { parsed: { reply: rawText, actions: [] }, model };
-          return { parsed: JSON.parse(jsonMatch[0]), model };
+          if (data.error) { errors.push(`[${model}] ${data.error.message}`); continue; }
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (!txt) { errors.push(`[${model}] Phản hồi rỗng.`); continue; }
+          return { parsed: extractJsonReply(txt), model };
         }
-        return null;
+        throw new Error(errors.join(" | "));
+      }
+
+      // 2. ANTHROPIC CLAUDE (Direct Browser Access)
+      if (cfg.provider === "anthropic") {
+        const content = b64Image
+          ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64Image } }, { type: "text", text: prompt }]
+          : [{ type: "text", text: prompt }];
+        const res = await fetch(`${cfg.baseUrl}/messages`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": cfg.apiKey,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({ model: cfg.model, max_tokens: 4096, messages: [{ role: "user", content }] })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+        const txt = data?.content?.[0]?.text || "";
+        return { parsed: extractJsonReply(txt), model: cfg.model };
+      }
+
+      // 3. OPENAI-COMPATIBLE (OpenAI, OpenRouter, Groq, DeepSeek, xAI Grok, Ollama/Custom)
+      const headers = { "Content-Type": "application/json" };
+      if (cfg.apiKey) headers["Authorization"] = `Bearer ${cfg.apiKey}`;
+      if (cfg.provider === "openrouter") {
+        headers["HTTP-Referer"] = location.origin;
+        headers["X-Title"] = "OpenTakeoff AI Pro";
+      }
+      const sendOpenAICompat = async (withImage) => {
+        const userContent = (withImage && b64Image)
+          ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64Image}` } }]
+          : prompt;
+        const body = { model: cfg.model, messages: [{ role: "user", content: userContent }], temperature: 0.2 };
+        if (["openai", "openrouter", "deepseek"].includes(cfg.provider)) body.response_format = { type: "json_object" };
+        const res = await fetch(`${cfg.baseUrl}/chat/completions`, { method: "POST", headers, body: JSON.stringify(body) });
+        return await res.json();
       };
 
-      let result = await tryModels(candidates);
-      if (!result) {
-        const liveModels = await refreshGeminiModels(apiKey);
-        const fresh = liveModels.filter(m => !candidates.includes(m));
-        if (fresh.length) result = await tryModels(fresh.slice(0, 4));
+      let data = await sendOpenAICompat(!!b64Image);
+      // Fallback to text-only if the chosen model does not support vision image_url
+      if (data.error && b64Image && /image|vision|multimodal|content/i.test(data.error.message || "")) {
+        data = await sendOpenAICompat(false);
       }
-      if (result) return result;
-      throw new Error(errors.join(" | "));
+      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+      const txt = data?.choices?.[0]?.message?.content || "";
+      return { parsed: extractJsonReply(txt), model: cfg.model };
     }
 
     function executeAiActions(actions, sheet, scaleBack) {
@@ -1568,9 +1740,9 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
     }
 
     async function executeAgentTurn(instruction, isScanButton) {
-      const apiKey = localStorage.getItem("gemini_api_key");
-      if (!apiKey) {
-        appendChat("Assistant", "Bạn chưa cài đặt Google Gemini API Key. Hãy bấm nút **Gemini Key** trên góc phải để kết nối.");
+      const cfg = getActiveAiConfig();
+      if (!cfg.apiKey && cfg.provider !== "custom") {
+        appendChat("Assistant", "Bạn chưa kết nối tài khoản AI. Hãy bấm nút **Kết nối AI** ở góc phải để chọn Gemini, OpenAI, Claude, OpenRouter, Groq, DeepSeek, Grok hoặc Ollama.");
         openApiKeyModal();
         return;
       }
@@ -1582,11 +1754,11 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
       const btnSend = document.getElementById("btn-ai-send");
       if (btnScan) btnScan.disabled = true;
       if (btnSend) btnSend.disabled = true;
-      document.getElementById("hud-ai-status-text").textContent = `AI Assistant đang phân tích ${sheet.name}...`;
+      document.getElementById("hud-ai-status-text").textContent = `${cfg.name} đang phân tích ${sheet.name}...`;
       document.getElementById("ai-trace-steps").innerHTML = `
         <div>✓ view_sheet (${sheet.name})</div>
         <div>✓ list_shapes (${state.shapes.filter(s => s.sheetId === sheet.id).length} existing)</div>
-        <div class="text-[#62d4dc] animate-pulse">⟳ thinking &amp; calling tools...</div>
+        <div class="text-[#62d4dc] animate-pulse">⟳ ${cfg.name} (${cfg.model}) thinking...</div>
       `;
 
       try {
@@ -1594,10 +1766,7 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
         const imgW = Math.round(sheet.width / scaleBack);
         const imgH = Math.round(sheet.height / scaleBack);
         const prompt = buildAgentPrompt(instruction, sheet, imgW, imgH);
-        const { parsed, model } = await callGeminiWithFallback(apiKey, [
-          { text: prompt },
-          { inline_data: { mime_type: "image/jpeg", data: b64 } }
-        ]);
+        const { parsed, model } = await callUnifiedAI(prompt, b64);
 
         const { trace, drawn } = executeAiActions(parsed.actions || [], sheet, scaleBack);
         const sec = ((performance.now() - t0) / 1000).toFixed(1);
