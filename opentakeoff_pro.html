@@ -295,6 +295,12 @@
               <input type="checkbox" id="include-pencil-boq" onchange="renderBOQ()" class="rounded text-[#62d4dc]" />
               <span>Gồm nét chì AI</span>
             </label>
+            <button onclick="exportTakeoffDXF()" class="px-3 py-1.5 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-300 text-xs font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-drafting-compass"></i> Xuất CAD (.dxf)
+            </button>
+            <button onclick="exportMarkedImage()" class="px-3 py-1.5 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 border border-sky-500/40 text-sky-300 text-xs font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-image"></i> Ảnh Bản Vẽ (.png)
+            </button>
             <button onclick="exportBOQExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
               <i class="fa-solid fa-file-excel"></i> Xuất Excel (.xlsx)
             </button>
@@ -439,6 +445,30 @@
             </div>
             <div id="rfi-list" class="space-y-2 text-xs"></div>
           </div>
+        </div>
+
+        <!-- SOẠN THẢO VĂN BẢN CHUẨN NĐ 30/2020 & NĐ 254/2025 -->
+        <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <i class="fa-solid fa-file-word mr-1"></i> Trình Soạn Văn Bản Hành Chính Chuẩn NĐ 30/2020/NĐ-CP &amp; Thanh Quyết Toán 2026
+            </h3>
+            <div class="flex items-center gap-1.5">
+              <select id="nd30-doc-type" class="bg-[#131b23] border border-[#243442] rounded-lg px-2.5 py-1 text-xs text-white">
+                <option value="Công văn đề nghị làm rõ Hồ sơ thiết kế / RFI">Công văn làm rõ bản vẽ / RFI</option>
+                <option value="Tờ trình phê duyệt Dự toán & Khối lượng BOQ">Tờ trình phê duyệt BOQ</option>
+                <option value="Đề nghị thanh toán khối lượng hoàn thành Mẫu 03.a/TT (NĐ 254/2025/NĐ-CP)">Đề nghị thanh toán Mẫu 03.a/TT (NĐ 254/2025)</option>
+                <option value="Biên bản nghiệm thu công việc xây dựng (NĐ 207/2026/NĐ-CP)">Biên bản nghiệm thu (NĐ 207/2026)</option>
+              </select>
+              <button onclick="draftND30Document()" id="btn-nd30-draft" class="px-3 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-xs font-bold">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Soạn Văn Bản
+              </button>
+              <button onclick="copyND30Text()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs">
+                <i class="fa-regular fa-copy"></i> Copy
+              </button>
+            </div>
+          </div>
+          <textarea id="nd30-output" rows="8" placeholder="Nội dung Công văn / Tờ trình / Đề nghị thanh toán chuẩn thể thức Nghị định 30/2020/NĐ-CP (đã khử văn phong AI) sẽ hiển thị tại đây..." class="w-full bg-[#0b0f13] border border-[#243442] rounded-xl p-3 text-xs text-slate-200 font-sans leading-relaxed focus:outline-none focus:border-[#62d4dc]"></textarea>
         </div>
       </section>
 
@@ -2553,8 +2583,86 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
               <div class="font-mono text-[#62d4dc] font-bold truncate">${n} <span class="text-[9px] text-slate-500 uppercase">[${st}]</span></div>
               <div class="text-[10px] text-slate-400 truncate">${d}</div>
             </div>
+            <button onclick="runCatalogMcpTool('${n}')" class="px-2 py-0.5 rounded bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[10px] font-bold shrink-0">Chạy</button>
           </div>
         `).join("");
+    }
+
+    function runCatalogMcpTool(name) {
+      if (name === "export_takeoff") { exportBOQExcel(); return; }
+      if (name === "export_marked_set") { exportMarkedImage(); return; }
+      if (name === "propose_symbol_count" || name === "symbol_sweep") { switchMainTab("canvas"); setTool("sweep"); return; }
+      if (name === "set_scale") { switchMainTab("canvas"); setTool("scale"); return; }
+      if (name === "withdraw_proposal") { clearAllPencils(); alert("Đã thu hồi toàn bộ nét chì đề xuất trên tờ hiện tại."); return; }
+      if (name === "get_annotations") {
+        const s = getActiveSheet();
+        const cnt = state.shapes.filter(x => x.sheetId === s.id).length;
+        alert(`[MCP get_annotations]\nTờ: ${s.name}\nSố đối tượng: ${cnt}\nTổng BOQ: ${document.getElementById("boq-grandtotal").textContent}`);
+        return;
+      }
+      switchMainTab("canvas");
+      quickAiCommand(`Thực thi công cụ MCP "${name}" trên tờ bản vẽ hiện tại và báo cáo kết quả.`);
+    }
+
+    function exportTakeoffDXF() {
+      const sheet = getActiveSheet();
+      const ppm = sheet?.pxPerMeter || 50;
+      const lines = ["0", "SECTION", "2", "ENTITIES"];
+      state.shapes.filter(s => s.sheetId === sheet.id).forEach(sh => {
+        const cond = state.conditions.find(c => c.id === sh.conditionId);
+        const layer = (cond?.name || "TAKEOFF").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 28);
+        if ((sh.type === "area" || sh.type === "linear") && sh.points.length >= 2) {
+          lines.push("0", "LWPOLYLINE", "8", layer, "90", String(sh.points.length), "70", sh.type === "area" ? "1" : "0");
+          sh.points.forEach(p => {
+            lines.push("10", (p.x / ppm).toFixed(3), "20", ((sheet.height - p.y) / ppm).toFixed(3));
+          });
+        } else if (sh.type === "count") {
+          sh.points.forEach(p => {
+            lines.push("0", "CIRCLE", "8", layer, "10", (p.x / ppm).toFixed(3), "20", ((sheet.height - p.y) / ppm).toFixed(3), "40", "0.25");
+          });
+        }
+      });
+      lines.push("0", "ENDSEC", "0", "EOF");
+      const blob = new Blob([lines.join("\n")], { type: "application/dxf" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.projectName.replace(/\s+/g, "_")}_${sheet.id}.dxf`;
+      a.click();
+    }
+
+    function exportMarkedImage() {
+      const sheet = getActiveSheet();
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `${state.projectName.replace(/\s+/g, "_")}_${sheet.id}_Marked.png`;
+      a.click();
+    }
+
+    async function draftND30Document() {
+      const cfg = getActiveAiConfig();
+      if (!cfg.apiKey && cfg.provider !== "custom") { openApiKeyModal(); return; }
+      const docType = document.getElementById("nd30-doc-type").value;
+      const btn = document.getElementById("btn-nd30-draft");
+      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang soạn...`;
+      try {
+        const total = document.getElementById("boq-grandtotal")?.textContent || "0 ₫";
+        const rfis = state.rfis.map(r => `${r.id}: ${r.title}`).join("; ");
+        const prompt = `Bạn là chuyên gia soạn thảo văn bản hành chính xây dựng Việt Nam chuẩn Nghị định 30/2020/NĐ-CP và khử hoàn toàn giọng văn AI (không dùng từ sáo rỗng, đi thẳng vào số liệu).
+Hãy soạn: "${docType}" cho dự án "${state.projectName}".
+Số liệu thực tế từ hệ thống: Tổng giá trị BOQ sau thuế = ${total}; Số hạng mục = ${state.conditions.length}; RFI hiện có: ${rfis || "Không"}.
+Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn chỉnh chuẩn NĐ 30/2020/NĐ-CP"}`;
+        const { parsed } = await callUnifiedAI(prompt, null);
+        document.getElementById("nd30-output").value = parsed.reply || "";
+      } catch (err) {
+        alert("Lỗi soạn văn bản: " + err.message);
+      } finally {
+        btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Soạn Văn Bản`;
+      }
+    }
+
+    function copyND30Text() {
+      const txt = document.getElementById("nd30-output").value;
+      if (txt) { navigator.clipboard?.writeText(txt); alert("Đã sao chép văn bản!"); }
     }
 
     function openCommandPalette() {
