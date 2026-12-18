@@ -139,6 +139,9 @@
         <button onclick="switchMainTab('bid')" id="rail-bid" class="rail-btn w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Hồ sơ Thầu &amp; RFI">
           <i class="fa-solid fa-file-signature text-base"></i>
         </button>
+        <button onclick="switchMainTab('mcp')" id="rail-mcp" class="rail-btn w-full h-10 flex items-center justify-center text-[#62d4dc] hover:text-white transition" title="MCP, Multi-Agent Swarm, Kỹ năng &amp; Thư viện Pháp luật 2026">
+          <i class="fa-solid fa-microchip text-base"></i>
+        </button>
         <div class="w-6 h-px bg-[#1c2731] my-1"></div>
         <button onclick="openConditionModal()" class="w-full h-10 flex items-center justify-center text-slate-400 hover:text-[#62d4dc] transition" title="Thêm Hạng mục (Condition)">
           <i class="fa-solid fa-plus-circle text-base"></i>
@@ -335,6 +338,53 @@
               <button onclick="addRFI()" class="px-2 py-1 rounded bg-[#62d4dc]/15 text-[#62d4dc] border border-[#62d4dc]/30 text-[11px] font-semibold">+ Tạo RFI</button>
             </div>
             <div id="rfi-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: MCP, MULTI-AGENT SWARM, SKILLS & LEGAL LIBRARY -->
+      <section id="view-mcp" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-5 bg-[#0b0f13]">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-microchip text-[#62d4dc]"></i> Trung Tâm MCP, Đa Tác Tử (Agents), Kỹ Năng &amp; Thư Viện 2026
+            </h2>
+            <p class="text-xs text-slate-400">Tích hợp công cụ chuẩn <code class="text-[#62d4dc]">opentakeoff-mcp</code>, 5 AI Agents chuyên ngành, 8 Skills kiểm toán/bóc tách và Thư viện Pháp luật Xây dựng 2026.</p>
+          </div>
+          <button onclick="runAgentSwarm()" id="btn-run-swarm" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#1f7f86] to-indigo-600 hover:from-[#2698a0] hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-users-gear"></i> Chạy Đa Tác Tử (Agent Swarm)
+          </button>
+        </div>
+
+        <!-- 1. MULTI-AGENT SWARM -->
+        <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#62d4dc]">1. Đội Ngũ AI Agents Chuyên Ngành (Bấm để chọn vai trò cho Assistant)</h3>
+            <span class="text-[11px] text-slate-400" id="active-agent-badge">Đang kích hoạt: QS Takeoff Agent</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs" id="agents-grid"></div>
+        </div>
+
+        <!-- 2. EMBEDDED MCP TOOLS (4 STAGES) -->
+        <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Công Cụ MCP (opentakeoff-mcp • 4 Giai đoạn)</h3>
+            <button onclick="copyMcpConfig()" class="px-2.5 py-1 rounded bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-[11px] text-slate-200 font-mono">
+              <i class="fa-regular fa-copy mr-1 text-[#62d4dc]"></i> Copy npx opentakeoff-mcp JSON
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs" id="mcp-tools-grid"></div>
+        </div>
+
+        <!-- 3. SKILLS HUB & 4. LEGAL LIBRARY 2026 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">3. Kỹ Năng Chuyên Ngành (Skills — Bật để tiêm vào AI)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" id="skills-grid"></div>
+          </div>
+          <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">4. Thư Viện Pháp Luật &amp; Quy Chuẩn Xây Dựng 2026</h3>
+            <div class="space-y-2 text-xs max-h-72 overflow-y-auto pr-1" id="legal-library-list"></div>
           </div>
         </div>
       </section>
@@ -1669,7 +1719,14 @@
         return { id: s.id, label: s.label || cond?.name, type: s.type, status: s.isPencil ? "pencil" : "approved", metric: computeShapeMetric(s).toFixed(2), center_px: [cx, cy] };
       });
       const conds = state.conditions.map(c => ({ id: c.id, name: c.name, trade: c.trade, type: c.type, unit: c.unit }));
-      return `Bạn là OpenTakeoff AI Assistant (Kỹ sư QS chuyên nghiệp tại Việt Nam).
+      const agent = AGENTS_REGISTRY.find(a => a.id === activeAgentId) || AGENTS_REGISTRY[0];
+      const activeSkillsText = SKILLS_REGISTRY.filter(sk => activeSkillIds.includes(sk.id)).map(sk => `- [${sk.id}]: ${sk.rule}`).join("\n");
+      const legalText = LEGAL_LIBRARY_2026.map(l => `${l.code}: ${l.summary}`).join(" | ");
+      return `Bạn đang đóng vai: ${agent.name} (${agent.role}).
+Nhiệm vụ chuyên môn: ${agent.systemPrompt}
+${activeSkillsText ? `\nKỹ năng đang kích hoạt:\n${activeSkillsText}` : ""}
+Khung pháp lý & Quy chuẩn áp dụng: ${legalText}
+
 Bản vẽ hiện tại: "${sheet.name}", kích thước ảnh gửi kèm: ${imgW}x${imgH} px (tỷ lệ ${sheet.pxPerMeter.toFixed(1)} px/m).
 Danh sách Hạng mục (Conditions): ${JSON.stringify(conds)}
 Các nét ĐÃ VẼ trên tờ này (không vẽ trùng lên vùng đã có): ${JSON.stringify(existing)}
@@ -1678,7 +1735,7 @@ Yêu cầu của người dùng: "${userMessage}"
 
 Hãy trả về JSON hợp lệ theo đúng schema sau (KHÔNG giải thích ngoài JSON):
 {
-  "reply": "Câu trả lời ngắn gọn, thực chiến bằng tiếng Việt nêu rõ đã làm gì và số liệu",
+  "reply": "Câu trả lời ngắn gọn, thực chiến bằng tiếng Việt nêu rõ đã làm gì, số liệu và căn cứ kỹ thuật/pháp lý",
   "withheld": "Ghi chú ngắn phần nào chưa vẽ hoặc cần kỹ sư xác nhận lại (nếu có, không thì để chuỗi rỗng)",
   "actions": [
     {
@@ -1953,12 +2010,169 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
     }
 
     function switchMainTab(tab) {
-      ["canvas", "view3d", "boq", "bid"].forEach(t => {
+      ["canvas", "view3d", "boq", "bid", "mcp"].forEach(t => {
         document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
         document.getElementById("rail-" + t).classList.toggle("active", t === tab);
       });
       if (tab === "view3d") rebuild3DScene();
       if (tab === "canvas") resizeCanvas();
+      if (tab === "mcp") renderMcpHub();
+    }
+
+    // ==================== MCP, MULTI-AGENT SWARM, SKILLS & LEGAL 2026 ====================
+    const AGENTS_REGISTRY = [
+      { id: "qs", name: "QS Takeoff Agent", role: "Đo bóc Khối lượng 2D/3D", icon: "fa-compass-drafting", systemPrompt: "Chuyên bóc tách khối lượng diện tích, trừ lỗ mở, chiều dài tường/ống và đếm cấu kiện chính xác từ bản vẽ PDF." },
+      { id: "infra", name: "Infra & Geotech Agent", role: "Hạ tầng, San nền, Cọc & Móng", icon: "fa-road", systemPrompt: "Chuyên đọc bản vẽ san nền, đường giao thông, cống thoát nước (QCVN 07:2023/BXD), ép cọc và đào đất hố móng." },
+      { id: "struct", name: "Struct & MEP Agent", role: "Kết cấu Cột/Dầm/Sàn & MEP", icon: "fa-bolt", systemPrompt: "Chuyên bóc tách bê tông cốt thép cột/dầm/sàn/mái và hệ thống MEP Điện, Cấp thoát nước, PCCC (QCVN 06:2022/BXD), HVAC." },
+      { id: "boq", name: "Estimator & BOQ Agent", role: "Dự toán & Định mức TT 09/2024", icon: "fa-calculator", systemPrompt: "Chuyên kiểm tra định mức, hao hụt, đơn giá vật tư/nhân công/máy theo Thông tư 09/2024/TT-BXD và Nghị định 206/2026/NĐ-CP." },
+      { id: "audit", name: "QA/QC & Legal Auditor", role: "Kiểm toán & Pháp lý 2026", icon: "fa-scale-balanced", systemPrompt: "Chuyên rà soát sai sót đếm trùng, kiểm tra điều kiện thanh quyết toán NĐ 254/2025/NĐ-CP (03.a/TT), hợp đồng NĐ 210/2026 và nghiệm thu NĐ 207/2026." }
+    ];
+
+    const MCP_TOOLS_STAGES = [
+      { stage: "setup", color: "text-[#62d4dc]", tools: [
+        { name: "connection_status", desc: "Kiểm tra kết nối & trạng thái dự án", fn: () => `Kết nối Client-Side OK • ${state.sheets.length} tờ bản vẽ, ${state.conditions.length} hạng mục.` },
+        { name: "list_sheets", desc: "Liệt kê các tờ bản vẽ & tỷ lệ", fn: () => state.sheets.map(s => `${s.name} (${s.pxPerMeter.toFixed(1)} px/m)`).join(" | ") },
+        { name: "load_9_trades", desc: "Nạp 9 bộ môn Hạ tầng/Cọc/KC/MEP", fn: () => { loadTradePack("ALL"); return "Đã nạp 9 bộ môn chuẩn VN."; } }
+      ]},
+      { stage: "measure", color: "text-emerald-400", tools: [
+        { name: "run_vision_scan", desc: "AI Vision quét bản vẽ tạo nét chì", fn: () => { switchMainTab("canvas"); runAiVisionScan(); return "Đang chạy AI Vision Scan..."; } },
+        { name: "detect_double_counts", desc: "Quét vị trí đếm trùng trên tờ", fn: () => `Phát hiện ${countPossibleDoubles(state.activeSheetId)} vị trí có khả năng đếm trùng.` }
+      ]},
+      { stage: "revise", color: "text-amber-400", tools: [
+        { name: "approve_all_pencils", desc: "Duyệt toàn bộ nét chì trên tờ", fn: () => { approveAllPencils(); return "Đã duyệt toàn bộ nét chì vào BOQ."; } },
+        { name: "clear_pencils", desc: "Xóa toàn bộ nét chì nháp", fn: () => { clearAllPencils(); return "Đã xóa các nét chì nháp."; } }
+      ]},
+      { stage: "handoff", color: "text-purple-400", tools: [
+        { name: "build_boq_summary", desc: "Tổng hợp giá trị dự toán BOQ", fn: () => { renderBOQ(); return `Tổng dự toán sau thuế: ${document.getElementById("boq-grandtotal").textContent}`; } },
+        { name: "export_boq_xlsx", desc: "Xuất bảng BOQ Excel công thức sống", fn: () => { exportBOQExcel(); return "Đã xuất file Excel BOQ (.xlsx)."; } },
+        { name: "export_project_json", desc: "Sao lưu toàn bộ dự án JSON", fn: () => { exportProjectJSON(); return "Đã tải xuống file sao lưu JSON."; } }
+      ]}
+    ];
+
+    const SKILLS_REGISTRY = [
+      { id: "boc-tach-pdf", name: "Bóc Tách PDF & OCR", rule: "Đọc kỹ ghi chú tỷ lệ, trục định vị và bảng thống kê trên bản vẽ trước khi đo." },
+      { id: "construction-qa-qc-qs-audit", name: "Kiểm Toán QA/QC & QS", rule: "Đối chiếu chéo giữa khối lượng đo bóc trên bản vẽ với bảng BOQ và biên bản nghiệm thu NĐ 207/2026/NĐ-CP." },
+      { id: "boq-cleansing-audit", name: "Làm Sạch & Audit BOQ", rule: "Phát hiện hạng mục trùng lặp, thiếu hao hụt, sai đơn vị tính hoặc đơn giá bất thường." },
+      { id: "contract-risk-audit", name: "Rà Soát Hợp Đồng NĐ 210", rule: "Áp dụng NĐ 210/2026/NĐ-CP: Tạm ứng tối đa 30%, bảo lãnh tạm ứng >1 tỷ, quyết toán 60/120 ngày." },
+      { id: "kiem-soat-thanh-toan-08a", name: "Thanh Toán Mẫu 03.a/TT", rule: "Áp dụng NĐ 254/2025/NĐ-CP: dùng Mẫu 03.a/TT (thay 08a), 03.c/QT và 04.b/TT thu hồi tạm ứng." },
+      { id: "soan-van-ban-nd30", name: "Soạn Văn Bản NĐ 30/2020", rule: "Trả lời hoặc đề xuất công văn/RFI đúng thể thức hành chính Nghị định 30/2020/NĐ-CP." },
+      { id: "qcvn-06-pccc", name: "Quy Chuẩn PCCC QCVN 06", rule: "Kiểm tra khoảng cách đầu phun Sprinkler, lối thoát nạn và bậc chịu lửa theo QCVN 06:2022/BXD (SĐ 1:2023)." },
+      { id: "qcvn-07-hatang", name: "Hạ Tầng Kỹ Thuật QCVN 07", rule: "Kiểm tra cao độ san nền, độ dốc cống thoát nước, hố ga theo QCVN 07:2023/BXD." }
+    ];
+
+    const LEGAL_LIBRARY_2026 = [
+      { code: "Nghị định 210/2026/NĐ-CP", summary: "Hợp đồng xây dựng (hiệu lực 01/07/2026, thay NĐ 37/2015): Tạm ứng <=30%, bảo lãnh >1 tỷ, quyết toán 60/120 ngày." },
+      { code: "Nghị định 207/2026/NĐ-CP", summary: "QLCL & Bảo trì (hiệu lực 01/07/2026, thay NĐ 06/2021): Nhật ký thi công điện tử, BBNTCV, truy xuất vật liệu, dấu hoàn công." },
+      { code: "Nghị định 206/2026/NĐ-CP", summary: "Quản lý chi phí đầu tư XD (hiệu lực 01/07/2026, thay NĐ 10/2021): Tổng mức đầu tư 7 thành phần, định mức nội bộ." },
+      { code: "Nghị định 209/2026/NĐ-CP", summary: "Vật liệu xây dựng (thay NĐ 09/2021): Vật liệu xanh, CO/CQ, thí nghiệm LAS-XD." },
+      { code: "Nghị định 254/2025/NĐ-CP", summary: "Thanh quyết toán (hiệu lực 26/09/2025, thay NĐ 99/2021): Mẫu 03.a/TT, 03.c/QT, 04.b/TT." },
+      { code: "Nghị định 349/2026/NĐ-CP", summary: "Đấu thầu (hiệu lực 09/09/2026): Hạn mức chỉ định thầu 5 tỷ (xây lắp), 3 tỷ (tư vấn), loại báo giá lệch >30%." },
+      { code: "Thông tư 09/2024/TT-BXD", summary: "Sửa đổi bổ sung Định mức dự toán xây dựng công trình (sửa TT 12/2021/TT-BXD)." },
+      { code: "QCVN 06:2022/BXD & QCVN 07:2023/BXD", summary: "Quy chuẩn An toàn cháy (SĐ 1:2023) & Quy chuẩn Công trình Hạ tầng kỹ thuật đô thị." }
+    ];
+
+    let activeAgentId = "qs";
+    let activeSkillIds = ["boc-tach-pdf", "construction-qa-qc-qs-audit"];
+
+    function selectActiveAgent(id) {
+      activeAgentId = id;
+      const ag = AGENTS_REGISTRY.find(a => a.id === id);
+      document.getElementById("active-agent-badge").textContent = `Đang kích hoạt: ${ag?.name || id}`;
+      renderMcpHub();
+      appendChat("Hệ thống", `Đã chuyển vai trò Assistant sang **${ag?.name}** (${ag?.role}).`);
+    }
+
+    function toggleSkill(id) {
+      if (activeSkillIds.includes(id)) activeSkillIds = activeSkillIds.filter(x => x !== id);
+      else activeSkillIds.push(id);
+      renderMcpHub();
+    }
+
+    function invokeMcpTool(stage, toolName) {
+      const grp = MCP_TOOLS_STAGES.find(s => s.stage === stage);
+      const tool = grp?.tools.find(t => t.name === toolName);
+      if (!tool) return;
+      const res = tool.fn();
+      appendChat(`MCP [${toolName}]`, res);
+      alert(`[MCP ${stage}/${toolName}]\n${res}`);
+    }
+
+    function copyMcpConfig() {
+      const cfg = JSON.stringify({ mcpServers: { opentakeoff: { command: "npx", args: ["-y", "opentakeoff-mcp"] } } }, null, 2);
+      navigator.clipboard?.writeText(cfg);
+      alert("Đã sao chép cấu hình opentakeoff-mcp JSON:\n\n" + cfg);
+    }
+
+    async function runAgentSwarm() {
+      const cfg = getActiveAiConfig();
+      if (!cfg.apiKey && cfg.provider !== "custom") { openApiKeyModal(); return; }
+      const btn = document.getElementById("btn-run-swarm");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang chạy Swarm (3 Agents)...`;
+      const swarmOrder = [
+        { id: "qs", task: "Bước 1 (QS Takeoff): Kiểm tra các vùng chưa đo và gợi ý nét chì bổ sung nếu cần." },
+        { id: "boq", task: "Bước 2 (Estimator): Đánh giá định mức hao hụt, đơn giá BOQ hiện tại theo Thông tư 09/2024/TT-BXD." },
+        { id: "audit", task: "Bước 3 (Legal Auditor): Kiểm tra rủi ro hồ sơ theo NĐ 210/2026, NĐ 207/2026 và NĐ 254/2025." }
+      ];
+      for (const step of swarmOrder) {
+        activeAgentId = step.id;
+        await executeAgentTurn(step.task, false);
+      }
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-users-gear"></i> Chạy Đa Tác Tử (Agent Swarm)`;
+    }
+
+    function renderMcpHub() {
+      document.getElementById("agents-grid").innerHTML = AGENTS_REGISTRY.map(a => {
+        const active = a.id === activeAgentId;
+        return `
+          <div onclick="selectActiveAgent('${a.id}')" class="p-3 rounded-xl border cursor-pointer transition ${active ? "bg-[#172631] border-[#62d4dc]" : "bg-[#131b23] border-[#223240] hover:border-[#344b5e]"}">
+            <div class="flex items-center justify-between">
+              <i class="fa-solid ${a.icon} text-[#62d4dc]"></i>
+              ${active ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#62d4dc] text-[#041014] font-bold">ACTIVE</span>` : ""}
+            </div>
+            <div class="font-bold text-white mt-2">${a.name}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${a.role}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("mcp-tools-grid").innerHTML = MCP_TOOLS_STAGES.map(st => `
+        <div class="p-3 rounded-xl bg-[#131b23] border border-[#223240] space-y-2">
+          <div class="font-bold uppercase text-[11px] ${st.color}">Stage: ${st.stage}</div>
+          <div class="space-y-1.5">
+            ${st.tools.map(t => `
+              <div class="p-2 rounded-lg bg-[#0b0f13] border border-[#1f2d39] flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-mono text-[11px] text-white truncate">${t.name}</div>
+                  <div class="text-[10px] text-slate-400 truncate">${t.desc}</div>
+                </div>
+                <button onclick="invokeMcpTool('${st.stage}','${t.name}')" class="px-2 py-1 rounded bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[10px] font-bold shrink-0">Chạy</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("skills-grid").innerHTML = SKILLS_REGISTRY.map(sk => {
+        const on = activeSkillIds.includes(sk.id);
+        return `
+          <div onclick="toggleSkill('${sk.id}')" class="p-2.5 rounded-lg border cursor-pointer transition ${on ? "bg-amber-500/10 border-amber-500/45" : "bg-[#131b23] border-[#223240] opacity-70"}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white">${sk.name}</span>
+              <span class="text-[10px] font-bold ${on ? "text-amber-300" : "text-slate-500"}">${on ? "BẬT" : "TẮT"}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1">${sk.rule}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("legal-library-list").innerHTML = LEGAL_LIBRARY_2026.map(l => `
+        <div class="p-2.5 rounded-lg bg-[#131b23] border border-[#223240]">
+          <div class="font-bold text-sky-300">${l.code}</div>
+          <div class="text-[11px] text-slate-300 mt-0.5">${l.summary}</div>
+        </div>
+      `).join("");
     }
 
     function toggleRightPanel(which) {
