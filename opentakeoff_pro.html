@@ -136,6 +136,9 @@
         <button onclick="switchMainTab('boq')" id="rail-boq" class="rail-btn w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Dự toán &amp; BOQ Excel">
           <i class="fa-solid fa-table-list text-base"></i>
         </button>
+        <button onclick="switchMainTab('rebar')" id="rail-rebar" class="rail-btn w-full h-10 flex items-center justify-center text-orange-400 hover:text-white transition" title="Thống kê Thép &amp; Bê tông QS (TCVN / Kata KCS)">
+          <i class="fa-solid fa-bars-staggered text-base"></i>
+        </button>
         <button onclick="switchMainTab('bid')" id="rail-bid" class="rail-btn w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Hồ sơ Thầu &amp; RFI">
           <i class="fa-solid fa-file-signature text-base"></i>
         </button>
@@ -326,6 +329,82 @@
                   <td id="boq-grandtotal" class="p-3 text-right font-mono text-emerald-400 text-base">0 ₫</td>
                 </tr>
               </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3B: REBAR & CONCRETE QS (TOOL XÂY DỰNG QS INTEGRATION) -->
+      <section id="view-rebar" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-4 bg-[#0b0f13]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-bars-staggered text-orange-400"></i> Thống Kê Thép &amp; Callout Kết Cấu (TCVN / Kata KCS)
+            </h2>
+            <p class="text-xs text-slate-400">Bóc Callout Thép &amp; Bảng Thống Kê Thép từ Vector PDF, Ảnh chụp (<kbd class="px-1 py-0.5 rounded bg-slate-800 text-slate-200">Ctrl+V</kbd>) hoặc AI Vision. Tính chuẩn <code class="text-[#62d4dc]">0.006165 × d²</code>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="scanPdfVectorRebar()" class="px-2.5 py-1.5 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-xs text-cyan-300 font-semibold">
+              <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Quét Vector PDF
+            </button>
+            <button onclick="extractRebarWithAI()" id="btn-rebar-ai" class="px-2.5 py-1.5 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-xs font-bold">
+              <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Bóc Bảng Thép
+            </button>
+            <button onclick="addRebarRow()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+              + Thêm thanh
+            </button>
+            <button onclick="syncRebarToBOQ()" class="px-2.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/35 text-amber-300 text-xs font-semibold">
+              <i class="fa-solid fa-arrows-rotate mr-1"></i> Đẩy vào BOQ
+            </button>
+            <button onclick="exportRebarExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+              <i class="fa-solid fa-file-excel mr-1"></i> Xuất Excel Thép
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI CARDS -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]">
+            <div class="text-slate-400">Tổng trọng lượng thép</div>
+            <div id="rebar-total-kg" class="text-lg font-mono font-extrabold text-[#62d4dc] mt-0.5">0.0 kg</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]">
+            <div class="text-slate-400">Thép nhỏ (≤ Ø10)</div>
+            <div id="rebar-le10-kg" class="text-lg font-mono font-extrabold text-emerald-400 mt-0.5">0.0 kg</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]">
+            <div class="text-slate-400">Thép lớn (&gt; Ø10)</div>
+            <div id="rebar-gt10-kg" class="text-lg font-mono font-extrabold text-orange-400 mt-0.5">0.0 kg</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]">
+            <div class="text-slate-400">Tổng chiều dài / Số hiệu</div>
+            <div id="rebar-total-len" class="text-lg font-mono font-extrabold text-white mt-0.5">0.0 m</div>
+          </div>
+        </div>
+
+        <!-- DIAMETER SUMMARY STRIP -->
+        <div id="rebar-dia-summary" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+
+        <!-- REBAR SCHEDULE TABLE -->
+        <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#131b23] text-slate-300 uppercase text-[10px]">
+                <tr>
+                  <th class="p-2.5">Cấu kiện</th>
+                  <th class="p-2.5">Số hiệu</th>
+                  <th class="p-2.5">Callout / Hình dáng</th>
+                  <th class="p-2.5 text-right">Ø (mm)</th>
+                  <th class="p-2.5 text-right">L 1 thanh (m)</th>
+                  <th class="p-2.5 text-right">SL/CK</th>
+                  <th class="p-2.5 text-right">Số CK</th>
+                  <th class="p-2.5 text-right">Tổng dài (m)</th>
+                  <th class="p-2.5 text-right">kg/m</th>
+                  <th class="p-2.5 text-right">Tổng (kg)</th>
+                  <th class="p-2.5 text-center">Xóa</th>
+                </tr>
+              </thead>
+              <tbody id="rebar-tbody" class="divide-y divide-[#1c2731]"></tbody>
             </table>
           </div>
         </div>
@@ -2034,14 +2113,210 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
     }
 
     function switchMainTab(tab) {
-      ["canvas", "view3d", "boq", "bid", "mcp"].forEach(t => {
+      ["canvas", "view3d", "boq", "rebar", "bid", "mcp"].forEach(t => {
         document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
         document.getElementById("rail-" + t).classList.toggle("active", t === tab);
       });
       if (tab === "view3d") rebuild3DScene();
       if (tab === "canvas") resizeCanvas();
+      if (tab === "rebar") renderRebarTable();
       if (tab === "mcp") renderMcpHub();
     }
+
+    // ==================== REBAR & CONCRETE QS (TOOL XÂY DỰNG QS) ====================
+    function ensureRebarList() {
+      if (!Array.isArray(state.rebars)) {
+        state.rebars = [
+          { id: "rb-1", element: "Dầm D1 (300x600)", mark: "1", shape: "Thép chủ trên 3Ø20", dia: 20, length: 6.4, qty: 3, count: 4 },
+          { id: "rb-2", element: "Dầm D1 (300x600)", mark: "2", shape: "Thép chủ dưới 3Ø20", dia: 20, length: 6.2, qty: 3, count: 4 },
+          { id: "rb-3", element: "Dầm D1 (300x600)", mark: "3", shape: "Đai Ø8a150", dia: 8, length: 1.72, qty: 40, count: 4 },
+          { id: "rb-4", element: "Cột C1 (400x400)", mark: "4", shape: "Thép dọc 8Ø22", dia: 22, length: 3.9, qty: 8, count: 6 },
+          { id: "rb-5", element: "Sàn S1 (d=120)", mark: "5", shape: "Lưới Ø10a150 (2 lớp)", dia: 10, length: 5.2, qty: 35, count: 2 }
+        ];
+      }
+      return state.rebars;
+    }
+
+    function unitWeightKgPerM(dia) {
+      return 0.006165 * dia * dia;
+    }
+
+    function renderRebarTable() {
+      const list = ensureRebarList();
+      const tbody = document.getElementById("rebar-tbody");
+      tbody.innerHTML = "";
+      let totalKg = 0, le10Kg = 0, gt10Kg = 0, totalLen = 0;
+      const byDia = {};
+
+      list.forEach(r => {
+        const uw = unitWeightKgPerM(r.dia);
+        const tLen = (r.length || 0) * (r.qty || 0) * (r.count || 0);
+        const tKg = tLen * uw;
+        totalKg += tKg; totalLen += tLen;
+        if (r.dia <= 10) le10Kg += tKg; else gt10Kg += tKg;
+        byDia[r.dia] = (byDia[r.dia] || 0) + tKg;
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-[#131b23]";
+        tr.innerHTML = `
+          <td class="p-2"><input value="${r.element}" onchange="updRebar('${r.id}','element',this.value,true)" class="w-32 bg-[#0b0f13] border border-[#243442] rounded px-2 py-1 text-white" /></td>
+          <td class="p-2"><input value="${r.mark}" onchange="updRebar('${r.id}','mark',this.value,true)" class="w-12 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-1 text-white font-mono text-center" /></td>
+          <td class="p-2"><input value="${r.shape}" onchange="updRebar('${r.id}','shape',this.value,true)" class="w-40 bg-[#0b0f13] border border-[#243442] rounded px-2 py-1 text-slate-200" /></td>
+          <td class="p-2 text-right"><input type="number" value="${r.dia}" onchange="updRebar('${r.id}','dia',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-1 text-right font-mono text-amber-300" /></td>
+          <td class="p-2 text-right"><input type="number" step="0.01" value="${r.length}" onchange="updRebar('${r.id}','length',this.value)" class="w-16 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-1 text-right font-mono text-white" /></td>
+          <td class="p-2 text-right"><input type="number" value="${r.qty}" onchange="updRebar('${r.id}','qty',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-1 text-right font-mono text-white" /></td>
+          <td class="p-2 text-right"><input type="number" value="${r.count}" onchange="updRebar('${r.id}','count',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-1 text-right font-mono text-white" /></td>
+          <td class="p-2 text-right font-mono text-slate-300">${tLen.toFixed(2)}</td>
+          <td class="p-2 text-right font-mono text-slate-400">${uw.toFixed(3)}</td>
+          <td class="p-2 text-right font-mono font-bold text-[#62d4dc]">${tKg.toFixed(1)}</td>
+          <td class="p-2 text-center"><button onclick="delRebar('${r.id}')" class="text-slate-500 hover:text-rose-400"><i class="fa-solid fa-trash"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("rebar-total-kg").textContent = `${totalKg.toFixed(1)} kg`;
+      document.getElementById("rebar-le10-kg").textContent = `${le10Kg.toFixed(1)} kg`;
+      document.getElementById("rebar-gt10-kg").textContent = `${gt10Kg.toFixed(1)} kg`;
+      document.getElementById("rebar-total-len").textContent = `${totalLen.toFixed(1)} m (${list.length} hiệu)`;
+      document.getElementById("rebar-dia-summary").innerHTML = Object.entries(byDia)
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([d, kg]) => `<span class="px-2.5 py-1 rounded-lg bg-[#131b23] border border-[#243442] font-mono"><strong class="text-amber-300">Ø${d}:</strong> <span class="text-white">${kg.toFixed(1)} kg</span></span>`)
+        .join("");
+    }
+
+    function updRebar(id, field, val, isStr) {
+      const r = ensureRebarList().find(x => x.id === id);
+      if (r) { r[field] = isStr ? val : (parseFloat(val) || 0); saveToStorage(); renderRebarTable(); }
+    }
+    function delRebar(id) {
+      state.rebars = ensureRebarList().filter(x => x.id !== id);
+      saveToStorage(); renderRebarTable();
+    }
+    function addRebarRow() {
+      const list = ensureRebarList();
+      list.push({ id: `rb-${Date.now()}`, element: "Cấu kiện mới", mark: String(list.length + 1), shape: "2Ø16", dia: 16, length: 4.0, qty: 2, count: 1 });
+      saveToStorage(); renderRebarTable();
+    }
+
+    async function scanPdfVectorRebar() {
+      if (!pdfDoc) { alert("Hãy nạp file PDF bản vẽ kết cấu (nút Nạp PDF trên thanh tiêu đề) trước khi quét Vector Text."); return; }
+      let found = 0;
+      const re = /(\d*)\s*[ØΦφ]\s*(\d{1,2})(?:\s*[a@]\s*(\d+))?/g;
+      for (let p = 1; p <= Math.min(pdfDoc.numPages, 5); p++) {
+        const page = await pdfDoc.getPage(p);
+        const tc = await page.getTextContent();
+        const text = tc.items.map(i => i.str).join(" ");
+        let m;
+        while ((m = re.exec(text)) !== null && found < 30) {
+          const qty = parseInt(m[1]) || 1;
+          const dia = parseInt(m[2]);
+          if (dia >= 6 && dia <= 40) {
+            ensureRebarList().push({
+              id: `vec-${Date.now()}-${found}`, element: `Trang ${p} (Vector)`, mark: String(ensureRebarList().length + 1),
+              shape: m[0].trim(), dia, length: 1.0, qty, count: 1
+            });
+            found++;
+          }
+        }
+      }
+      saveToStorage(); renderRebarTable();
+      alert(found > 0 ? `Đã trích xuất ${found} callout thép từ Vector PDF!` : "Không tìm thấy text Vector ký hiệu Ø trong PDF (có thể là PDF scan — hãy dùng nút 'AI Bóc Bảng Thép').");
+    }
+
+    async function extractRebarWithAI() {
+      const cfg = getActiveAiConfig();
+      if (!cfg.apiKey && cfg.provider !== "custom") { openApiKeyModal(); return; }
+      const sheet = getActiveSheet(), img = sheetImages[sheet.id];
+      if (!sheet || !img) return;
+      const btn = document.getElementById("btn-rebar-ai");
+      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang đọc thép...`;
+      try {
+        const { b64 } = getSheetBase64ForAI(sheet, img);
+        const prompt = `Bạn là Kỹ sư QS Kết cấu. Hãy đọc toàn bộ Bảng Thống Kê Thép hoặc Callout Thép trên ảnh bản vẽ này và trả về JSON thuần:
+{"reply":"tóm tắt","rebars":[{"element":"Dầm D1","mark":"1","shape":"2Ø20","dia":20,"length":5.5,"qty":2,"count":1}]}`;
+        const { parsed } = await callUnifiedAI(prompt, b64);
+        const rows = parsed.rebars || [];
+        rows.forEach((r, i) => {
+          ensureRebarList().push({
+            id: `airb-${Date.now()}-${i}`,
+            element: r.element || "AI Extracted", mark: String(r.mark || i + 1),
+            shape: r.shape || `${r.qty || 1}Ø${r.dia || 16}`,
+            dia: Number(r.dia) || 16, length: Number(r.length) || 1.0,
+            qty: Number(r.qty) || 1, count: Number(r.count) || 1
+          });
+        });
+        saveToStorage(); renderRebarTable();
+        appendChat("AI Thép QS", `Đã bóc được ${rows.length} dòng thép từ tờ ${sheet.name}.`);
+      } catch (err) {
+        alert("Lỗi AI Thép: " + err.message);
+      } finally {
+        btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Bóc Bảng Thép`;
+      }
+    }
+
+    function syncRebarToBOQ() {
+      const list = ensureRebarList();
+      let le10 = 0, gt10 = 0;
+      list.forEach(r => {
+        const kg = (r.length || 0) * (r.qty || 0) * (r.count || 0) * unitWeightKgPerM(r.dia);
+        if (r.dia <= 10) le10 += kg; else gt10 += kg;
+      });
+      const upsert = (id, name, kg, price) => {
+        let c = state.conditions.find(x => x.id === id);
+        if (!c) {
+          c = { id, name, trade: "Kết cấu Cột/Dầm/Sàn", type: "count", calcMode: "count", color: "#f97316", height: 1, width: 1, mult: 1, rebarKg: 0, waste: 2, unitPrice: price, unit: "kg", visible: true };
+          state.conditions.push(c);
+        }
+        state.shapes = state.shapes.filter(s => s.conditionId !== id);
+        state.shapes.push({ id: `sh-${id}`, sheetId: state.activeSheetId, conditionId: id, type: "count", isPencil: false, points: Array.from({ length: 1 }, () => ({ x: 50, y: 50 })), cutouts: [] });
+        c.mult = Number(kg.toFixed(1));
+      };
+      upsert("cond-rebar-le10", "Cốt thép ≤ Ø10 (Thống kê PDF)", le10, 21500);
+      upsert("cond-rebar-gt10", "Cốt thép > Ø10 (Thống kê PDF)", gt10, 20800);
+      saveToStorage(); renderAll();
+      alert(`Đã đồng bộ sang BOQ:\n- Thép ≤ Ø10: ${le10.toFixed(1)} kg\n- Thép > Ø10: ${gt10.toFixed(1)} kg`);
+    }
+
+    function exportRebarExcel() {
+      const list = ensureRebarList();
+      const rows = [["Cấu kiện", "Số hiệu", "Callout / Hình dáng", "Ø (mm)", "L 1 thanh (m)", "SL/CK", "Số CK", "Tổng dài (m)", "kg/m", "Tổng (kg)"]];
+      list.forEach((r, i) => {
+        const row = i + 2;
+        rows.push([
+          r.element, r.mark, r.shape, r.dia, r.length, r.qty, r.count,
+          { f: `E${row}*F${row}*G${row}` },
+          { f: `0.006165*D${row}*D${row}` },
+          { f: `H${row}*I${row}` }
+        ]);
+      });
+      const last = rows.length;
+      rows.push(["TỔNG CỘNG", "", "", "", "", "", "", { f: `SUM(H2:H${last})` }, "", { f: `SUM(J2:J${last})` }]);
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "ThongKeThep_TCVN");
+      XLSX.writeFile(wb, `${state.projectName.replace(/\s+/g, "_")}_Thep_TCVN.xlsx`);
+    }
+
+    // Global Ctrl+V Paste Image Support (like tool-xay-dung.vercel.app)
+    window.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items || [];
+      for (const it of items) {
+        if (it.type.startsWith("image/")) {
+          const file = it.getAsFile();
+          const img = new Image();
+          img.onload = () => {
+            const sid = `paste-${Date.now()}`;
+            sheetImages[sid] = img;
+            state.sheets.push({ id: sid, name: `Ảnh dán (${new Date().toLocaleTimeString()})`, width: img.width, height: img.height, pxPerMeter: 50, isSample: false });
+            state.activeSheetId = sid;
+            saveToStorage(); renderAll(); fitCanvas();
+            appendChat("Hệ thống", "Đã nhận ảnh chụp màn hình (Ctrl+V) làm tờ bản vẽ mới!");
+          };
+          img.src = URL.createObjectURL(file);
+          break;
+        }
+      }
+    });
 
     // ==================== MCP, MULTI-AGENT SWARM, SKILLS & LEGAL 2026 ====================
     const AGENTS_REGISTRY = [
