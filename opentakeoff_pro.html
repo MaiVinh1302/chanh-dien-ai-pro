@@ -243,6 +243,9 @@
           <button onclick="setTool('deduct')" id="tool-deduct" class="dock-tool w-9 h-9 rounded-xl text-rose-300 hover:text-rose-200 flex items-center justify-center text-sm transition" title="Trừ lỗ mở / Khoét rỗng (D)">
             <i class="fa-solid fa-scissors"></i>
           </button>
+          <button onclick="setTool('note')" id="tool-note" class="dock-tool w-9 h-9 rounded-xl text-amber-300 hover:text-amber-200 flex items-center justify-center text-sm transition" title="Gắn Ghi chú / Callout lên bản vẽ (T)">
+            <i class="fa-regular fa-comment-dots"></i>
+          </button>
           <div class="w-px h-6 bg-[#253746] mx-0.5"></div>
           <button onclick="setTool('scale')" id="tool-scale" class="dock-tool w-9 h-9 rounded-xl text-amber-300 hover:text-amber-200 flex items-center justify-center text-sm transition" title="Hiệu chuẩn Tỷ lệ 2 điểm (S)">
             <i class="fa-solid fa-ruler-combined"></i>
@@ -445,6 +448,7 @@
             <i class="fa-solid fa-print"></i> In Báo Cáo
           </button>
         </div>
+        <div id="bid-kpi-row" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
             <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Pre-Bid Readiness Checks</h3>
@@ -1227,6 +1231,9 @@
             ctx.textAlign = "center"; ctx.textBaseline = "middle";
             ctx.fillText(String(idx + 1), p.x, p.y);
           });
+        } else if (sh.type === "note" && sh.points.length >= 1) {
+          const p = sh.points[0];
+          drawTag(p.x, p.y, `📌 ${sh.label || "Ghi chú"}`, "#f59e0b");
         }
         ctx.restore();
       });
@@ -1329,8 +1336,21 @@
           else state.shapes.push({ id: "sh-" + Date.now(), sheetId: state.activeSheetId, conditionId: state.activeConditionId, type: "count", isPencil: false, points: [wp] });
           saveToStorage(); renderAll(); return;
         }
+        if (currentTool === "note") {
+          const txt = prompt("Nhập nội dung ghi chú / callout tại vị trí này:");
+          if (txt) {
+            state.shapes.push({ id: "note-" + Date.now(), sheetId: state.activeSheetId, conditionId: state.activeConditionId, type: "note", isPencil: false, label: txt, points: [wp] });
+            saveToStorage(); renderAll();
+          }
+          return;
+        }
         if (["area", "linear", "deduct"].includes(currentTool)) {
-          activePoints.push(wp);
+          let pt = wp;
+          if (e.shiftKey && activePoints.length > 0) {
+            const prev = activePoints[activePoints.length - 1];
+            pt = Math.abs(wp.x - prev.x) > Math.abs(wp.y - prev.y) ? { x: wp.x, y: prev.y } : { x: prev.x, y: wp.y };
+          }
+          activePoints.push(pt);
           document.getElementById("btn-finish-draw").classList.remove("hidden");
           document.getElementById("btn-cancel-draw").classList.remove("hidden");
           drawCanvas();
@@ -1339,7 +1359,12 @@
 
       canvas.addEventListener("mousemove", (e) => {
         const rect = canvas.getBoundingClientRect();
-        mouseWorld = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        let mw = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        if (e.shiftKey && activePoints.length > 0) {
+          const prev = activePoints[activePoints.length - 1];
+          mw = Math.abs(mw.x - prev.x) > Math.abs(mw.y - prev.y) ? { x: mw.x, y: prev.y } : { x: prev.x, y: mw.y };
+        }
+        mouseWorld = mw;
         const ppm = getActiveSheet()?.pxPerMeter || 50;
         document.getElementById("coord-readout").textContent = `X: ${(mouseWorld.x / ppm).toFixed(2)}m  Y: ${(mouseWorld.y / ppm).toFixed(2)}m`;
         if (isPanning) {
@@ -1380,12 +1405,13 @@
       canvas.style.cursor = tool === "pan" ? "grab" : "crosshair";
       const msgs = {
         pan: "Sẵn sàng • Cuộn để Zoom, kéo để di chuyển",
-        area: "Đo Diện tích: Click từng đỉnh • Double-click hoặc Enter để khép kín",
+        area: "Đo Diện tích: Click từng đỉnh (giữ Shift để vuông góc) • Double-click / Enter xong",
         rect: "Đo Hình chữ nhật: Click góc 1 và góc 2 đối diện",
-        linear: "Đo Chiều dài: Click dọc tuyến • Double-click hoặc Enter để xong",
+        linear: "Đo Chiều dài: Click dọc tuyến (giữ Shift để thẳng ngang/dọc) • Enter xong",
         count: "Đếm Cấu kiện: Click trực tiếp lên bản vẽ",
         sweep: "Symbol Sweep: Click 2 góc khoanh vùng 1 ký hiệu mẫu để tự động đếm toàn tờ",
         deduct: "Trừ lỗ mở: Vẽ đa giác nằm bên trong vùng diện tích",
+        note: "Ghi chú Callout: Click lên bản vẽ để gắn ghi chú kỹ thuật / RFI",
         scale: "Hiệu chuẩn tỷ lệ: Click 2 điểm trên đoạn kích thước đã biết"
       };
       document.getElementById("hud-ai-status-text").textContent = msgs[tool] || "";
@@ -2224,6 +2250,16 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
 
     function renderBidChecks() {
       const pencils = state.shapes.filter(s => s.isPencil).length;
+      const grand = document.getElementById("boq-grandtotal")?.textContent || "0 ₫";
+      const kpiBox = document.getElementById("bid-kpi-row");
+      if (kpiBox) {
+        kpiBox.innerHTML = `
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-slate-400">Tổng giá trị Dự thầu</div><div class="text-base font-mono font-extrabold text-emerald-400 mt-0.5">${grand}</div></div>
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-slate-400">Số tờ bản vẽ</div><div class="text-base font-mono font-extrabold text-white mt-0.5">${state.sheets.length} tờ</div></div>
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-slate-400">Hạng mục / Nét đo</div><div class="text-base font-mono font-extrabold text-[#62d4dc] mt-0.5">${state.conditions.length} / ${state.shapes.length}</div></div>
+          <div class="p-3 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-slate-400">Nét chì chờ duyệt</div><div class="text-base font-mono font-extrabold ${pencils ? "text-amber-400" : "text-emerald-400"} mt-0.5">${pencils}</div></div>
+        `;
+      }
       document.getElementById("bid-checks-list").innerHTML = [
         { ok: state.sheets.length > 0, text: `Đã nạp ${state.sheets.length} tờ bản vẽ` },
         { ok: pencils === 0, text: pencils === 0 ? "Toàn bộ nét chì AI đã duyệt sạch" : `Còn ${pencils} nét chì AI chưa duyệt` },
