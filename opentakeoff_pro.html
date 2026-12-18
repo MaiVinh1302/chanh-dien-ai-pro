@@ -562,11 +562,11 @@
           <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white font-mono" />
         </div>
         <div>
-          <label class="text-slate-400 block mb-1">Model ưu tiên</label>
+          <label class="text-slate-400 block mb-1">Model ưu tiên <button type="button" onclick="refreshGeminiModels()" class="ml-1 text-[#62d4dc] hover:underline text-[10px]">(Tải danh sách model)</button></label>
           <select id="gemini-model-select" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh &amp; Chính xác)</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash (Ổn định)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (Phân tích sâu)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
           </select>
         </div>
       </div>
@@ -1318,19 +1318,56 @@
     // ==================== GEMINI VISION AI & AGENTIC ASSISTANT ====================
     function openApiKeyModal() {
       document.getElementById("gemini-key-input").value = localStorage.getItem("gemini_api_key") || "";
-      document.getElementById("gemini-model-select").value = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
+      const sel = document.getElementById("gemini-model-select");
+      const savedM = localStorage.getItem("gemini_model") || "gemini-3.8-flash";
+      if ([...sel.options].some(o => o.value === savedM)) sel.value = savedM;
       openModal("modal-apikey");
     }
-    function saveApiKey() {
+    async function saveApiKey() {
       const k = document.getElementById("gemini-key-input").value.trim();
       const m = document.getElementById("gemini-model-select").value;
-      if (k) localStorage.setItem("gemini_api_key", k); else localStorage.removeItem("gemini_api_key");
-      localStorage.setItem("gemini_model", m);
+      if (k) {
+        localStorage.setItem("gemini_api_key", k);
+        await refreshGeminiModels(k);
+      } else {
+        localStorage.removeItem("gemini_api_key");
+      }
+      localStorage.setItem("gemini_model", document.getElementById("gemini-model-select").value || m);
       closeModal("modal-apikey"); updateApiStatusUI();
     }
     function updateApiStatusUI() {
-      const m = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
+      const m = localStorage.getItem("gemini_model") || "gemini-3.8-flash";
       document.getElementById("api-status-text").textContent = localStorage.getItem("gemini_api_key") ? `Gemini (${m.replace("gemini-","")})` : "Gemini Key";
+    }
+
+    async function refreshGeminiModels(explicitKey) {
+      const apiKey = explicitKey || document.getElementById("gemini-key-input")?.value.trim() || localStorage.getItem("gemini_api_key");
+      if (!apiKey) return [];
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+        const data = await res.json();
+        if (data.error) return [];
+        const valid = (data.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && m.name.includes("gemini"))
+          .map(m => m.name.replace(/^models\//, ""))
+          .sort((a, b) => {
+            const score = x => (x.includes("flash") ? 10 : 0) + (x.includes("3.8") ? 50 : x.includes("3.") ? 40 : x.includes("2.5") ? 30 : 0) - (x.includes("lite") ? 2 : 0);
+            return score(b) - score(a);
+          });
+        if (valid.length) {
+          localStorage.setItem("gemini_available_models", JSON.stringify(valid));
+          const sel = document.getElementById("gemini-model-select");
+          if (sel) {
+            const prev = localStorage.getItem("gemini_model") || valid[0];
+            sel.innerHTML = valid.slice(0, 12).map(m => `<option value="${m}">${m}</option>`).join("");
+            sel.value = valid.includes(prev) ? prev : valid[0];
+          }
+          if (!localStorage.getItem("gemini_model") || !valid.includes(localStorage.getItem("gemini_model"))) {
+            localStorage.setItem("gemini_model", valid[0]);
+          }
+        }
+        return valid;
+      } catch { return []; }
     }
 
     function getSheetBase64ForAI(sheet, img) {
@@ -1347,35 +1384,49 @@
     }
 
     async function callGeminiWithFallback(apiKey, parts) {
-      const preferred = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
-      const candidates = [...new Set([preferred, "gemini-2.5-flash", "gemini-2.0-flash"])];
-      let lastErr = "Không kết nối được Gemini API.";
-      for (const model of candidates) {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
-          })
-        });
-        const data = await res.json();
-        if (data.error) {
-          lastErr = `[${model}] ${data.error.message || JSON.stringify(data.error)}`;
-          continue;
+      let cached = [];
+      try { cached = JSON.parse(localStorage.getItem("gemini_available_models") || "[]"); } catch {}
+      const preferred = localStorage.getItem("gemini_model") || "gemini-3.8-flash";
+      let candidates = [...new Set([preferred, "gemini-3.8-flash", ...cached, "gemini-2.5-flash"])];
+      const errors = [];
+
+      const tryModels = async (list) => {
+        for (const model of list) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+            })
+          });
+          const data = await res.json();
+          if (data.error) {
+            errors.push(`[${model}] ${data.error.message || JSON.stringify(data.error)}`);
+            continue;
+          }
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (!rawText) {
+            errors.push(`[${model}] Phản hồi rỗng.`);
+            continue;
+          }
+          localStorage.setItem("gemini_model", model);
+          updateApiStatusUI();
+          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) return { parsed: { reply: rawText, actions: [] }, model };
+          return { parsed: JSON.parse(jsonMatch[0]), model };
         }
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        if (!rawText) {
-          lastErr = `[${model}] Phản hồi rỗng (có thể bị chặn bộ lọc an toàn).`;
-          continue;
-        }
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) {
-          return { parsed: { reply: rawText, actions: [] }, model };
-        }
-        return { parsed: JSON.parse(jsonMatch[0]), model };
+        return null;
+      };
+
+      let result = await tryModels(candidates);
+      if (!result) {
+        const liveModels = await refreshGeminiModels(apiKey);
+        const fresh = liveModels.filter(m => !candidates.includes(m));
+        if (fresh.length) result = await tryModels(fresh.slice(0, 4));
       }
-      throw new Error(lastErr);
+      if (result) return result;
+      throw new Error(errors.join(" | "));
     }
 
     function executeAiActions(actions, sheet, scaleBack) {
