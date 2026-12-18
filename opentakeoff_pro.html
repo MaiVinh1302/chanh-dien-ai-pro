@@ -143,6 +143,9 @@
         <button onclick="openConditionModal()" class="w-full h-10 flex items-center justify-center text-slate-400 hover:text-[#62d4dc] transition" title="Thêm Hạng mục (Condition)">
           <i class="fa-solid fa-plus-circle text-base"></i>
         </button>
+        <button onclick="openTemplateModal()" class="w-full h-10 flex items-center justify-center text-amber-400 hover:text-amber-300 transition" title="Thư viện 9 Bộ môn (Hạ tầng, Cọc, Móng, Kết cấu, MEP)">
+          <i class="fa-solid fa-books text-base fa-layer-group"></i>
+        </button>
         <button onclick="loadSamplePlan()" class="w-full h-10 flex items-center justify-center text-slate-400 hover:text-[#62d4dc] transition" title="Nạp bộ bản vẽ mẫu (Kiến trúc + Điện)">
           <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
         </button>
@@ -357,17 +360,26 @@
 
     <!-- 4. FAR-RIGHT ASSISTANT DOCK (OpenTakeoff Assistant Style) -->
     <aside id="panel-assistant" class="w-80 border-l border-[#1c2731] otp-panel flex flex-col shrink-0">
-      <div class="p-2.5 border-b border-[#1c2731] flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-sparkles text-[#62d4dc] text-xs"></i>
-          <div>
+      <div class="p-2.5 border-b border-[#1c2731] flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <i class="fa-solid fa-sparkles text-[#62d4dc] text-xs shrink-0"></i>
+          <div class="min-w-0">
             <div class="text-xs font-bold text-white leading-tight">Assistant</div>
-            <div class="text-[10px] text-[#62d4dc] leading-none" id="assistant-sheet-sub">A-101</div>
+            <div class="text-[10px] text-[#62d4dc] leading-none truncate" id="assistant-sheet-sub">A-101</div>
           </div>
         </div>
-        <button onclick="runAiVisionScan()" id="btn-ai-scan" class="px-2.5 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[11px] font-bold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-wand-magic-sparkles"></i> Quét AI
-        </button>
+        <div class="flex items-center gap-1 shrink-0">
+          <select id="ai-domain-select" class="bg-[#131b23] border border-[#243442] rounded-md px-1.5 py-1 text-[10px] text-slate-200 max-w-[108px]" title="Chọn chuyên ngành đọc bản vẽ">
+            <option value="arch">Kiến trúc / Hoàn thiện</option>
+            <option value="infra">Hạ tầng / San nền</option>
+            <option value="pile">Cọc / Đào đất / Móng</option>
+            <option value="struct">Kết cấu Cột/Dầm/Sàn/Mái</option>
+            <option value="mep">MEP Điện/Nước/PCCC</option>
+          </select>
+          <button onclick="runAiVisionScan()" id="btn-ai-scan" class="px-2 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[11px] font-bold flex items-center gap-1 transition">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Quét
+          </button>
+        </div>
       </div>
 
       <!-- AI Trace + Pencil List + Chat History -->
@@ -431,6 +443,27 @@
     </div>
   </div>
 
+  <!-- MODAL: TRADE TEMPLATES (9 BỘ MÔN CHUẨN VN) -->
+  <div id="modal-templates" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#0f151b] border border-[#243442] rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-amber-400"></i> Thư Viện Hạng Mục Theo Bộ Môn Xây Dựng (TT 09/2024/TT-BXD &amp; QCVN 07)
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Nạp nhanh bộ điều kiện đo bóc &amp; công thức quy đổi chuyên ngành vào dự án.</p>
+        </div>
+        <button onclick="loadTradePack('ALL')" class="px-3 py-1.5 rounded-lg bg-[#62d4dc] hover:bg-[#4ec2cb] text-[#041014] text-xs font-extrabold">
+          + Nạp tất cả 9 bộ môn
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 overflow-y-auto pr-1 text-xs" id="trade-packs-grid"></div>
+      <div class="flex justify-end pt-1">
+        <button onclick="closeModal('modal-templates')" class="px-4 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ADD CONDITION -->
   <div id="modal-condition" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-[#0f151b] border border-[#243442] rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
@@ -438,50 +471,68 @@
       <div class="space-y-2.5 text-xs">
         <div>
           <label class="text-slate-400 block mb-1">Tên hạng mục</label>
-          <input type="text" id="cond-name" placeholder="VD: Dây cáp điện CXV 3x2.5mm²" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white" />
+          <input type="text" id="cond-name" placeholder="VD: Bê tông đài móng M300 / Cọc BTCT 300x300" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-slate-400 block mb-1">Bộ môn</label>
             <select id="cond-trade" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
+              <option value="Hạ tầng / San nền">Hạ tầng / San nền</option>
+              <option value="Cọc / Đào đất">Cọc / Đào đất</option>
+              <option value="Kết cấu Móng">Kết cấu Móng</option>
+              <option value="Kết cấu Cột/Dầm/Sàn">Kết cấu Cột/Dầm/Sàn</option>
+              <option value="Tường &amp; Mái">Tường &amp; Mái</option>
+              <option value="Hoàn thiện">Hoàn thiện</option>
               <option value="Điện / MEP">Điện / MEP</option>
-              <option value="Sàn / Hoàn thiện">Sàn / Hoàn thiện</option>
-              <option value="Xây dựng / Tường">Xây dựng / Tường</option>
-              <option value="Cửa đi / Cửa sổ">Cửa đi / Cửa sổ</option>
-              <option value="Kết cấu BTCT">Kết cấu BTCT</option>
+              <option value="Cấp thoát nước &amp; PCCC">Cấp thoát nước &amp; PCCC</option>
+              <option value="HVAC">HVAC</option>
             </select>
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">Loại đo</label>
-            <select id="cond-type" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
-              <option value="area">Diện tích (m²)</option>
-              <option value="linear">Chiều dài (m)</option>
-              <option value="count">Số lượng (cái)</option>
+            <label class="text-slate-400 block mb-1">Công thức quy đổi</label>
+            <select id="cond-calcmode" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
+              <option value="area">Diện tích mặt bằng (m²)</option>
+              <option value="area_slope">Diện tích Mái dốc (A × Hệ số dốc m²)</option>
+              <option value="volume_area">Thể tích từ Diện tích (A × H m³ - San nền/Đào/Sàn)</option>
+              <option value="wall_area">Diện tích Tường/Trát (L × H m²)</option>
+              <option value="volume_linear">Thể tích Tuyến (L × b × H m³ - Dầm/Giằng)</option>
+              <option value="linear_mult">Chiều dài × Hệ số (m - Cống/Dây/Ống)</option>
+              <option value="count_length">Ép cọc (Số cọc × Dài md)</option>
+              <option value="count_vol">Cột BTCT (Số cột × b × b × H m³)</option>
+              <option value="count">Đếm cấu kiện (cái)</option>
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-4 gap-2">
           <div>
-            <label class="text-slate-400 block mb-1">Cao 3D (m)</label>
-            <input type="number" id="cond-height" value="3.0" step="0.1" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
+            <label class="text-slate-400 block mb-1">Cao/Sâu/Dài (m)</label>
+            <input type="number" id="cond-height" value="3.0" step="0.1" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Rộng b (m)</label>
+            <input type="number" id="cond-width" value="0.3" step="0.05" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2 py-2 text-white font-mono" />
           </div>
           <div>
             <label class="text-slate-400 block mb-1">Hệ số/Sợi</label>
-            <input type="number" id="cond-mult" value="1" step="1" min="1" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
+            <input type="number" id="cond-mult" value="1" step="0.05" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2 py-2 text-white font-mono" />
           </div>
           <div>
             <label class="text-slate-400 block mb-1">Màu</label>
             <input type="color" id="cond-color" value="#62d4dc" class="w-full h-9 bg-[#0b0f13] border border-[#243442] rounded-lg p-1 cursor-pointer" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-slate-400 block mb-1">Thép ĐM (kg/m³)</label>
+            <input type="number" id="cond-rebar" value="0" step="5" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2 py-2 text-white font-mono" />
+          </div>
           <div>
             <label class="text-slate-400 block mb-1">Hao hụt (%)</label>
-            <input type="number" id="cond-waste" value="5" step="0.5" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
+            <input type="number" id="cond-waste" value="3" step="0.5" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2 py-2 text-white font-mono" />
           </div>
           <div>
             <label class="text-slate-400 block mb-1">Đơn giá (VNĐ)</label>
-            <input type="number" id="cond-price" value="250000" step="1000" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
+            <input type="number" id="cond-price" value="1450000" step="10000" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2 py-2 text-white font-mono" />
           </div>
         </div>
       </div>
@@ -777,6 +828,21 @@
         if (((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi + 1e-9) + xi)) inside = !inside;
       }
       return inside;
+    }
+
+    function computeEngineeringQty(cond, rawQty) {
+      const m = cond.calcMode || cond.type;
+      const h = cond.height || 1;
+      const w = cond.width || 0.3;
+      const mult = cond.mult || 1;
+      if (m === "volume_area") return rawQty * h * mult; // m² * chiều sâu/dày * hệ số
+      if (m === "area_slope") return rawQty * mult; // m² * hệ số dốc
+      if (m === "wall_area") return rawQty * h * mult; // L * H
+      if (m === "volume_linear") return rawQty * w * h * mult; // L * b * H
+      if (m === "linear_mult") return rawQty * mult; // L * số sợi/tuyến
+      if (m === "count_length") return rawQty * h * mult; // Số cọc * chiều dài cọc
+      if (m === "count_vol") return rawQty * w * w * h * mult; // Số cột * b*b*H
+      return rawQty * mult;
     }
 
     function computeShapeMetric(shape) {
@@ -1136,21 +1202,34 @@
           mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.02; threeGroup.add(mesh);
         } else if (sh.type === "linear" && sh.points.length >= 2) {
           const wh = cond.height || 3.2;
+          const wt = cond.width || 0.22;
           for (let i = 0; i < sh.points.length - 1; i++) {
             const a = to3D(sh.points[i]), b = to3D(sh.points[i + 1]), len = Math.hypot(b.x - a.x, b.z - a.z);
             if (len < 0.05) continue;
-            const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, wh, 0.22), mat);
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, wh, wt), mat);
             mesh.position.set((a.x + b.x) / 2, wh / 2, (a.z + b.z) / 2);
             mesh.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
             threeGroup.add(mesh);
           }
         } else if (sh.type === "count") {
           const h3 = cond.height || 2.2;
+          const w3 = cond.width || 0.4;
+          const mode = cond.calcMode || "count";
           sh.points.forEach(p => {
             const v = to3D(p);
-            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, h3, 12), mat);
-            mesh.position.set(v.x, h3 / 2, v.z);
-            threeGroup.add(mesh);
+            if (mode === "count_vol") {
+              const mesh = new THREE.Mesh(new THREE.BoxGeometry(w3, h3, w3), mat);
+              mesh.position.set(v.x, h3 / 2, v.z);
+              threeGroup.add(mesh);
+            } else if (mode === "count_length") {
+              const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, h3, 12), mat);
+              mesh.position.set(v.x, -h3 / 2, v.z);
+              threeGroup.add(mesh);
+            } else {
+              const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, h3, 12), mat);
+              mesh.position.set(v.x, h3 / 2, v.z);
+              threeGroup.add(mesh);
+            }
           });
         }
       });
@@ -1170,17 +1249,18 @@
       let subtotal = 0;
       state.conditions.forEach(cond => {
         const rawQty = state.shapes.filter(s => s.conditionId === cond.id && (inc || !s.isPencil)).reduce((a, s) => a + computeShapeMetric(s), 0);
-        const mult = cond.mult || 1;
-        const totalQty = rawQty * mult * (1 + (cond.waste || 0) / 100);
+        const engQty = computeEngineeringQty(cond, rawQty);
+        const totalQty = engQty * (1 + (cond.waste || 0) / 100);
         const lineTotal = totalQty * (cond.unitPrice || 0);
+        const rebarNote = cond.rebarKg ? ` • Thép ĐM: ${(totalQty * cond.rebarKg).toFixed(0)} kg` : "";
         subtotal += lineTotal;
         const tr = document.createElement("tr");
         tr.className = "hover:bg-[#131b23]";
         tr.innerHTML = `
-          <td class="p-3"><div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm hatch-swatch" style="background-color:${cond.color}"></span><div><div class="font-semibold text-white">${cond.name}</div><div class="text-[10px] text-slate-400">${cond.trade}</div></div></div></td>
-          <td class="p-3 text-slate-300">${cond.type === "area" ? "Diện tích" : cond.type === "linear" ? "Chiều dài" : "Đếm"}</td>
-          <td class="p-3 text-right font-mono">${rawQty.toFixed(2)}</td>
-          <td class="p-3 text-right"><input type="number" value="${mult}" min="1" onchange="updateCondField('${cond.id}','mult',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-right font-mono text-white" /></td>
+          <td class="p-3"><div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm hatch-swatch" style="background-color:${cond.color}"></span><div><div class="font-semibold text-white">${cond.name}</div><div class="text-[10px] text-slate-400">${cond.trade}${rebarNote}</div></div></div></td>
+          <td class="p-3 text-slate-300 text-[11px]">${cond.calcMode || cond.type}</td>
+          <td class="p-3 text-right font-mono">${engQty.toFixed(2)}</td>
+          <td class="p-3 text-right"><input type="number" value="${cond.mult || 1}" step="0.05" onchange="updateCondField('${cond.id}','mult',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-right font-mono text-white" /></td>
           <td class="p-3 text-right"><input type="number" value="${cond.waste}" min="0" step="0.5" onchange="updateCondField('${cond.id}','waste',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-right font-mono text-white" /></td>
           <td class="p-3 text-right font-mono font-bold text-[#62d4dc]">${totalQty.toFixed(2)}</td>
           <td class="p-3">${cond.unit}</td>
@@ -1242,8 +1322,16 @@
       document.getElementById("ai-trace-steps").innerHTML = `<div>✓ view_sheet (${sheet.name})</div><div class="text-[#62d4dc] animate-pulse">⟳ vision_detect_shapes...</div>`;
 
       try {
+        const domain = document.getElementById("ai-domain-select")?.value || "arch";
+        const domainPrompts = {
+          arch: "Tập trung nhận diện các phòng, sàn hoàn thiện, cửa đi, cửa sổ.",
+          infra: "Tập trung nhận diện mặt bằng san nền (ô lưới đào/đắp), tuyến đường giao thông, bó vỉa, tuyến cống thoát nước, hố ga theo QCVN 07:2023/BXD.",
+          pile: "Tập trung nhận diện tim cọc ép/khoan nhồi (count), hố đào đất móng, đài móng, giằng móng.",
+          struct: "Tập trung nhận diện cột BTCT (count), tuyến dầm chính/phụ (linear), ô sàn/mái dốc (area).",
+          mep: "Tập trung nhận diện đèn chiếu sáng, tủ điện, đầu phun Sprinkler PCCC, miệng gió HVAC (count) và tuyến ống/máng cáp (linear)."
+        };
         const b64 = img.toDataURL("image/jpeg", 0.8).split(",")[1];
-        const prompt = `Phân tích bản vẽ ${sheet.width}x${sheet.height}px, trả về JSON thuần: {"suggestions":[{"type":"area"|"count","label":"tên","points":[{"x":number,"y":number}]}]} trong tọa độ pixel 0..${sheet.width}, 0..${sheet.height}.`;
+        const prompt = `Bạn là Kỹ sư QS Việt Nam. Chuyên ngành: ${domainPrompts[domain]}. Phân tích bản vẽ ${sheet.width}x${sheet.height}px, trả về JSON thuần: {"suggestions":[{"type":"area"|"linear"|"count","label":"tên cấu kiện","points":[{"x":number,"y":number}]}]} trong tọa độ pixel 0..${sheet.width}, 0..${sheet.height}.`;
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }] })
@@ -1256,8 +1344,9 @@
         let added = 0;
         (parsed.suggestions || []).forEach((item, i) => {
           if (!item.points?.length) return;
-          const cid = item.type === "area" ? state.conditions[0].id : (state.conditions.find(c => c.type === "count")?.id || state.conditions[0].id);
-          state.shapes.push({ id: `ai-${Date.now()}-${i}`, sheetId: sheet.id, conditionId: cid, type: item.type === "area" ? "area" : "count", isPencil: true, confidence: 0.9, label: item.label, points: item.points, cutouts: [] });
+          const stype = ["area", "linear", "count"].includes(item.type) ? item.type : "area";
+          const cid = state.conditions.find(c => c.type === stype)?.id || state.conditions[0].id;
+          state.shapes.push({ id: `ai-${Date.now()}-${i}`, sheetId: sheet.id, conditionId: cid, type: stype, isPencil: true, confidence: 0.9, label: item.label, points: item.points, cutouts: [] });
           added++;
         });
         document.getElementById("ai-trace-steps").innerHTML = `<div>✓ view_sheet (${sheet.name})</div><div>✓ measure_shapes ×${added} (nét chì)</div>`;
@@ -1359,7 +1448,8 @@
       cl.innerHTML = "";
       state.conditions.filter(c => state.activeTradeFilter === "Tất cả" || c.trade === state.activeTradeFilter).forEach(c => {
         const active = c.id === state.activeConditionId;
-        const val = state.shapes.filter(s => s.sheetId === state.activeSheetId && s.conditionId === c.id && !s.isPencil).reduce((a, s) => a + computeShapeMetric(s), 0) * (c.mult || 1);
+        const rawVal = state.shapes.filter(s => s.sheetId === state.activeSheetId && s.conditionId === c.id && !s.isPencil).reduce((a, s) => a + computeShapeMetric(s), 0);
+        const val = computeEngineeringQty(c, rawVal);
         const div = document.createElement("div");
         div.onclick = () => { state.activeConditionId = c.id; setTool(c.type); renderAll(); };
         div.className = `px-2 py-1.5 rounded-lg cursor-pointer flex items-center justify-between border transition ${active ? "bg-[#17242f] border-[#62d4dc]/60" : "bg-[#121920] border-transparent hover:border-[#243442]"}`;
@@ -1461,21 +1551,98 @@
       resizeCanvas();
     }
 
+    const TRADE_PACKS = {
+      "Hạ tầng & San nền": [
+        { id: "p-san", name: "San nền đào/đắp đất (K=0.95)", trade: "Hạ tầng / San nền", type: "area", calcMode: "volume_area", color: "#a16207", height: 0.8, width: 1, mult: 1.1, rebarKg: 0, waste: 0, unitPrice: 95000, unit: "m³", visible: true },
+        { id: "p-duong", name: "Mặt đường BTNN / BTXM M300", trade: "Hạ tầng / San nền", type: "area", calcMode: "area", color: "#64748b", height: 0.22, width: 1, mult: 1, rebarKg: 0, waste: 2, unitPrice: 680000, unit: "m²", visible: true },
+        { id: "p-cong", name: "Cống thoát nước BTCT D600", trade: "Hạ tầng / San nền", type: "linear", calcMode: "linear_mult", color: "#0ea5e9", height: 1.2, width: 0.6, mult: 1, rebarKg: 0, waste: 2, unitPrice: 1650000, unit: "m", visible: true },
+        { id: "p-hoga", name: "Hố ga thu nước mưa", trade: "Hạ tầng / San nền", type: "count", calcMode: "count", color: "#0284c7", height: 1.5, width: 1, mult: 1, rebarKg: 0, waste: 0, unitPrice: 6500000, unit: "cái", visible: true }
+      ],
+      "Cọc & Đào đất": [
+        { id: "p-coc", name: "Ép cọc BTCT 300x300 (L=18m)", trade: "Cọc / Đào đất", type: "count", calcMode: "count_length", color: "#ef4444", height: 18, width: 0.3, mult: 1, rebarKg: 0, waste: 2, unitPrice: 385000, unit: "md", visible: true },
+        { id: "p-dao", name: "Đào đất hố móng (hệ số taluy 1.15)", trade: "Cọc / Đào đất", type: "area", calcMode: "volume_area", color: "#b45309", height: 2.2, width: 1, mult: 1.15, rebarKg: 0, waste: 0, unitPrice: 125000, unit: "m³", visible: true }
+      ],
+      "Kết cấu Móng": [
+        { id: "p-lot", name: "Bê tông lót móng M100 (d=100)", trade: "Kết cấu Móng", type: "area", calcMode: "volume_area", color: "#94a3b8", height: 0.1, width: 1, mult: 1, rebarKg: 0, waste: 2, unitPrice: 1180000, unit: "m³", visible: true },
+        { id: "p-dai", name: "Bê tông đài móng M300", trade: "Kết cấu Móng", type: "area", calcMode: "volume_area", color: "#f97316", height: 0.9, width: 1, mult: 1, rebarKg: 115, waste: 2, unitPrice: 1580000, unit: "m³", visible: true },
+        { id: "p-giang", name: "Giằng móng BTCT 300x500", trade: "Kết cấu Móng", type: "linear", calcMode: "volume_linear", color: "#ea580c", height: 0.5, width: 0.3, mult: 1, rebarKg: 125, waste: 2, unitPrice: 1580000, unit: "m³", visible: true }
+      ],
+      "Kết cấu Cột/Dầm/Sàn": [
+        { id: "p-cot", name: "Bê tông cột BTCT 400x400", trade: "Kết cấu Cột/Dầm/Sàn", type: "count", calcMode: "count_vol", color: "#dc2626", height: 3.6, width: 0.4, mult: 1, rebarKg: 165, waste: 2, unitPrice: 1680000, unit: "m³", visible: true },
+        { id: "p-dam", name: "Bê tông dầm BTCT 300x600", trade: "Kết cấu Cột/Dầm/Sàn", type: "linear", calcMode: "volume_linear", color: "#e11d48", height: 0.6, width: 0.3, mult: 1, rebarKg: 145, waste: 2, unitPrice: 1650000, unit: "m³", visible: true },
+        { id: "p-sanbt", name: "Bê tông sàn BTCT dày 120mm", trade: "Kết cấu Cột/Dầm/Sàn", type: "area", calcMode: "volume_area", color: "#ec4899", height: 0.12, width: 1, mult: 1, rebarKg: 105, waste: 2, unitPrice: 1550000, unit: "m³", visible: true }
+      ],
+      "Tường & Mái": [
+        { id: "p-tuong2", name: "Xây tường gạch 200mm (L×H)", trade: "Tường & Mái", type: "linear", calcMode: "wall_area", color: "#38bdf8", height: 3.3, width: 0.2, mult: 1, rebarKg: 0, waste: 3, unitPrice: 480000, unit: "m²", visible: true },
+        { id: "p-mai", name: "Lợp mái tôn/ngói (dốc 1.155)", trade: "Tường & Mái", type: "area", calcMode: "area_slope", color: "#14b8a6", height: 0.2, width: 1, mult: 1.155, rebarKg: 0, waste: 5, unitPrice: 360000, unit: "m²", visible: true }
+      ],
+      "Hoàn thiện": [
+        { id: "p-lat", name: "Lát nền gạch Granite 600x600", trade: "Hoàn thiện", type: "area", calcMode: "area", color: "#2dd4bf", height: 0.05, width: 1, mult: 1, rebarKg: 0, waste: 5, unitPrice: 520000, unit: "m²", visible: true },
+        { id: "p-tran", name: "Trần thạch cao khung chìm", trade: "Hoàn thiện", type: "area", calcMode: "area", color: "#a855f7", height: 0.1, width: 1, mult: 1, rebarKg: 0, waste: 4, unitPrice: 245000, unit: "m²", visible: true }
+      ],
+      "MEP Điện": [
+        { id: "p-day", name: "Ống D25 + 3 dây CXV 2.5mm²", trade: "Điện / MEP", type: "linear", calcMode: "linear_mult", color: "#84cc16", height: 2.8, width: 0.1, mult: 3, rebarKg: 0, waste: 10, unitPrice: 65000, unit: "m", visible: true },
+        { id: "p-den", name: "Đèn LED Panel 600x600", trade: "Điện / MEP", type: "count", calcMode: "count", color: "#facc15", height: 2.8, width: 0.6, mult: 1, rebarKg: 0, waste: 2, unitPrice: 420000, unit: "cái", visible: true }
+      ],
+      "Cấp thoát nước & PCCC": [
+        { id: "p-nuoc", name: "Ống cấp nước PPR D32", trade: "Cấp thoát nước & PCCC", type: "linear", calcMode: "linear_mult", color: "#06b6d4", height: 2.7, width: 0.1, mult: 1, rebarKg: 0, waste: 5, unitPrice: 145000, unit: "m", visible: true },
+        { id: "p-pccc", name: "Đầu phun Sprinkler PCCC", trade: "Cấp thoát nước & PCCC", type: "count", calcMode: "count", color: "#f43f5e", height: 2.8, width: 0.2, mult: 1, rebarKg: 0, waste: 2, unitPrice: 280000, unit: "cái", visible: true }
+      ],
+      "HVAC": [
+        { id: "p-gio", name: "Ống gió tôn mạ kẽm 500x300", trade: "HVAC", type: "linear", calcMode: "linear_mult", color: "#8b5cf6", height: 2.9, width: 0.5, mult: 1, rebarKg: 0, waste: 5, unitPrice: 540000, unit: "m", visible: true }
+      ]
+    };
+
+    function openTemplateModal() {
+      const grid = document.getElementById("trade-packs-grid");
+      grid.innerHTML = Object.entries(TRADE_PACKS).map(([k, items]) => `
+        <div class="p-3 rounded-xl bg-[#131b23] border border-[#243442] flex flex-col justify-between gap-2">
+          <div>
+            <div class="font-bold text-white">${k}</div>
+            <div class="text-[10px] text-slate-400 mt-1">${items.map(i => i.name).join(" • ")}</div>
+          </div>
+          <button onclick="loadTradePack('${k}')" class="w-full py-1.5 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[11px] font-bold">+ Nạp bộ môn</button>
+        </div>
+      `).join("");
+      openModal("modal-templates");
+    }
+
+    function loadTradePack(key) {
+      const packs = key === "ALL" ? Object.values(TRADE_PACKS).flat() : (TRADE_PACKS[key] || []);
+      let added = 0;
+      packs.forEach(item => {
+        if (!state.conditions.some(c => c.id === item.id)) {
+          state.conditions.push({ ...item });
+          added++;
+        }
+      });
+      closeModal("modal-templates");
+      saveToStorage(); renderAll();
+      appendChat("Hệ thống", `Đã nạp ${added} hạng mục chuẩn vào bảng Conditions.`);
+    }
+
     function openConditionModal() { openModal("modal-condition"); }
     function saveNewCondition() {
       const name = document.getElementById("cond-name").value.trim();
       if (!name) return;
-      const type = document.getElementById("cond-type").value;
+      const cm = document.getElementById("cond-calcmode").value;
+      const typeMap = {
+        area: ["area", "m²"], area_slope: ["area", "m²"], volume_area: ["area", "m³"],
+        wall_area: ["linear", "m²"], volume_linear: ["linear", "m³"], linear_mult: ["linear", "m"],
+        count_length: ["count", "md"], count_vol: ["count", "m³"], count: ["count", "cái"]
+      };
+      const [type, unit] = typeMap[cm] || ["area", "m²"];
       state.conditions.push({
         id: "cond-" + Date.now(), name,
-        trade: document.getElementById("cond-trade").value, type,
+        trade: document.getElementById("cond-trade").value, type, calcMode: cm,
         height: parseFloat(document.getElementById("cond-height").value) || 3.0,
-        mult: parseInt(document.getElementById("cond-mult").value) || 1,
+        width: parseFloat(document.getElementById("cond-width").value) || 0.3,
+        mult: parseFloat(document.getElementById("cond-mult").value) || 1,
+        rebarKg: parseFloat(document.getElementById("cond-rebar").value) || 0,
         waste: parseFloat(document.getElementById("cond-waste").value) || 0,
         color: document.getElementById("cond-color").value,
         unitPrice: parseFloat(document.getElementById("cond-price").value) || 0,
-        unit: type === "area" ? "m²" : type === "linear" ? "m" : "cái",
-        visible: true
+        unit, visible: true
       });
       closeModal("modal-condition"); saveToStorage(); renderAll();
     }
