@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenTakeoff AI Pro — Bóc Tách Khối Lượng, Dự Toán & 3D BIM | TT GROUP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- SheetJS for Excel Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Three.js + OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .canvas-bg {
+      background-color: #0b1120;
+      background-image:
+        linear-gradient(rgba(51, 65, 85, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(51, 65, 85, 0.22) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .tool-btn.active {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: rgba(129, 140, 248, 0.8);
+      color: #c7d2fe;
+      box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.35);
+    }
+    .tab-btn.active {
+      background: #1e293b;
+      color: #f8fafc;
+      border-bottom: 2px solid #6366f1;
+    }
+    @media print {
+      body { overflow: visible !important; background: #fff !important; color: #000 !important; }
+      header, aside, #toolbar-2d, #no-print { display: none !important; }
+      #print-area { display: block !important; }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col bg-slate-950 text-slate-100 select-none">
+
+  <!-- TOP HEADER -->
+  <header class="h-13 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-4 py-2 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center space-x-3">
+      <a href="index.html" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5" title="Về Trang chủ TT GROUP">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span class="hidden sm:inline">Trang chủ</span>
+      </a>
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-cyan-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+          <i class="fa-solid fa-compass-drafting text-sm"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-white tracking-tight">OpenTakeoff AI Pro</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">CLIENT-SIDE 2D/3D</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-none" id="project-subtitle">Dự án mẫu: Tầng 1 Văn Phòng &amp; MEP • TT GROUP</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER WORKSPACE TABS -->
+    <div class="flex items-center bg-slate-950/70 rounded-lg p-0.5 border border-slate-800">
+      <button onclick="switchMainTab('canvas')" id="tab-canvas" class="tab-btn active px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-pen-ruler text-indigo-400"></i> <span>2D Bản vẽ</span>
+      </button>
+      <button onclick="switchMainTab('view3d')" id="tab-view3d" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-cubes text-cyan-400"></i> <span>3D BIM</span>
+      </button>
+      <button onclick="switchMainTab('boq')" id="tab-boq" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-table-list text-emerald-400"></i> <span>Dự toán BOQ</span>
+      </button>
+      <button onclick="switchMainTab('bid')" id="tab-bid" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-file-signature text-amber-400"></i> <span>Thầu &amp; RFI</span>
+      </button>
+    </div>
+
+    <!-- RIGHT ACTIONS -->
+    <div class="flex items-center space-x-2">
+      <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+        <i class="fa-solid fa-file-pdf"></i>
+        <span class="hidden md:inline">Nạp PDF</span>
+        <input type="file" id="pdf-upload" accept="application/pdf" class="hidden" />
+      </label>
+      <button onclick="exportProjectJSON()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5" title="Lưu dự án (.json)">
+        <i class="fa-solid fa-download"></i>
+        <span class="hidden lg:inline">Lưu JSON</span>
+      </button>
+      <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5" title="Mở dự án (.json)">
+        <i class="fa-solid fa-folder-open"></i>
+        <input type="file" id="json-upload" accept="application/json" class="hidden" />
+      </label>
+      <button onclick="openApiKeyModal()" id="btn-api-status" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-amber-500/30 transition flex items-center gap-1.5">
+        <i class="fa-solid fa-key"></i>
+        <span class="hidden sm:inline" id="api-status-text">Gemini AI</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR: SHEETS & CONDITIONS -->
+    <aside class="w-72 border-r border-slate-800 bg-slate-900/70 flex flex-col shrink-0">
+      <!-- SHEETS SECTION -->
+      <div class="p-3 border-b border-slate-800 flex flex-col max-h-[34%]">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bản vẽ (Sheets)</span>
+          <button onclick="loadSamplePlan()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium" title="Nạp bản vẽ mẫu">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Mẫu
+          </button>
+        </div>
+        <div id="sheet-list" class="space-y-1 overflow-y-auto pr-1 text-xs"></div>
+      </div>
+
+      <!-- CONDITIONS (HẠNG MỤC ĐO BÓC) SECTION -->
+      <div class="p-3 flex-1 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hạng mục (Conditions)</span>
+          <button onclick="openConditionModal()" class="px-2 py-0.5 rounded bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold transition">
+            + Thêm
+          </button>
+        </div>
+        <div id="condition-list" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
+
+        <!-- SUMMARY FOOTER IN SIDEBAR -->
+        <div class="mt-3 pt-3 border-t border-slate-800 space-y-1.5 text-xs">
+          <div class="flex justify-between text-slate-400">
+            <span>Tỷ lệ tờ hiện tại:</span>
+            <span id="sidebar-scale-label" class="font-mono font-bold text-emerald-400">100 px = 1.00 m</span>
+          </div>
+          <div class="flex justify-between text-slate-400">
+            <span>Tổng giá trị BOQ:</span>
+            <span id="sidebar-total-cost" class="font-mono font-bold text-white">0 ₫</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE -->
+    <main class="flex-1 flex flex-col overflow-hidden relative bg-slate-950">
+
+      <!-- VIEW 1: 2D TAKEOFF CANVAS -->
+      <section id="view-canvas" class="flex-1 flex flex-col overflow-hidden">
+        <!-- 2D TOOLBAR -->
+        <div id="toolbar-2d" class="h-11 border-b border-slate-800 bg-slate-900/90 px-3 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+          <div class="flex items-center space-x-1">
+            <button onclick="setTool('pan')" id="tool-pan" class="tool-btn active px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Di chuyển / Chọn (V)">
+              <i class="fa-solid fa-hand"></i> <span class="hidden xl:inline">Chọn/Kéo</span>
+            </button>
+            <button onclick="setTool('scale')" id="tool-scale" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5 text-amber-300" title="Hiệu chuẩn tỷ lệ 2 điểm (S)">
+              <i class="fa-solid fa-ruler-combined"></i> <span class="hidden xl:inline">Tỷ lệ</span>
+            </button>
+            <div class="h-5 w-px bg-slate-700 mx-1"></div>
+            <button onclick="setTool('area')" id="tool-area" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Đo diện tích đa giác (A)">
+              <i class="fa-solid fa-draw-polygon text-emerald-400"></i> <span>Diện tích</span>
+            </button>
+            <button onclick="setTool('deduct')" id="tool-deduct" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Trừ lỗ mở / Khoét rỗng (D)">
+              <i class="fa-solid fa-scissors text-rose-400"></i> <span>Trừ lỗ mở</span>
+            </button>
+            <button onclick="setTool('linear')" id="tool-linear" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Đo chiều dài / Tường / Ống (L)">
+              <i class="fa-solid fa-timeline text-sky-400"></i> <span>Chiều dài</span>
+            </button>
+            <button onclick="setTool('count')" id="tool-count" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Đếm cấu kiện (C)">
+              <i class="fa-solid fa-location-dot text-purple-400"></i> <span>Đếm</span>
+            </button>
+          </div>
+
+          <div class="flex items-center space-x-1.5">
+            <button onclick="finishActiveDrawing()" id="btn-finish-draw" class="hidden px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+              <i class="fa-solid fa-check"></i> Hoàn tất (Enter)
+            </button>
+            <button onclick="cancelActiveDrawing()" id="btn-cancel-draw" class="hidden px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">
+              Hủy (Esc)
+            </button>
+            <button onclick="undoLastShape()" class="px-2 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700" title="Hoàn tác nét cuối (Ctrl+Z)">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+            <div class="flex items-center bg-slate-800 rounded-md border border-slate-700 px-1.5 py-0.5 text-xs">
+              <button onclick="zoomCanvas(0.85)" class="px-1.5 py-0.5 hover:text-white text-slate-400"><i class="fa-solid fa-minus"></i></button>
+              <span id="zoom-label" class="px-2 font-mono text-[11px] text-slate-200">100%</span>
+              <button onclick="zoomCanvas(1.18)" class="px-1.5 py-0.5 hover:text-white text-slate-400"><i class="fa-solid fa-plus"></i></button>
+              <button onclick="fitCanvas()" class="px-1.5 py-0.5 hover:text-white text-indigo-400 border-l border-slate-700 ml-1" title="Vừa màn hình">
+                <i class="fa-solid fa-expand"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CANVAS CONTAINER -->
+        <div id="canvas-container" class="flex-1 relative overflow-hidden canvas-bg cursor-grab">
+          <canvas id="takeoff-canvas" class="block w-full h-full"></canvas>
+          <!-- FLOATING STATUS BAR -->
+          <div class="absolute bottom-3 left-3 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-1.5 text-[11px] text-slate-300 flex items-center gap-3 pointer-events-none shadow-lg">
+            <span id="coord-readout" class="font-mono text-slate-400">X: 0.00m, Y: 0.00m</span>
+            <span class="text-slate-600">|</span>
+            <span id="active-tool-hint">Cuộn chuột để Zoom • Kéo để di chuyển • Chọn công cụ để đo bóc</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: 3D BIM TAKEOFF -->
+      <section id="view-view3d" class="hidden flex-1 flex flex-col overflow-hidden relative">
+        <div class="h-11 border-b border-slate-800 bg-slate-900/90 px-4 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-3 text-xs">
+            <span class="font-bold text-cyan-400"><i class="fa-solid fa-cubes"></i> Mô hình 3D Khối lượng trên Mặt bằng</span>
+            <span class="text-slate-400 hidden sm:inline">Kéo chuột trái để xoay • Cuộn để zoom • Chuột phải để dịch</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="rebuild3DScene()" class="px-2.5 py-1 rounded bg-cyan-600/20 hover:bg-cyan-600/35 text-cyan-300 border border-cyan-500/30 text-xs font-semibold">
+              <i class="fa-solid fa-arrows-rotate"></i> Cập nhật 3D
+            </button>
+          </div>
+        </div>
+        <div id="three-container" class="flex-1 relative bg-slate-950"></div>
+      </section>
+
+      <!-- VIEW 3: BOQ & ESTIMATING -->
+      <section id="view-boq" class="hidden flex-1 flex flex-col overflow-hidden p-4 overflow-y-auto space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bảng Khối Lượng &amp; Dự Toán (BOQ)</h2>
+            <p class="text-xs text-slate-400">Liên kết trực tiếp từ các nét đo đã duyệt trên bản vẽ 2D. Hỗ trợ sửa đơn giá, hao hụt &amp; xuất Excel có công thức.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg cursor-pointer">
+              <input type="checkbox" id="include-pencil-boq" onchange="renderBOQ()" class="rounded text-indigo-500" />
+              <span>Gồm cả nét chì AI</span>
+            </label>
+            <button onclick="exportBOQExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
+              <i class="fa-solid fa-file-excel"></i> Xuất Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-800/80 text-slate-300 uppercase text-[11px]">
+                <tr>
+                  <th class="p-3">Hạng mục / Bộ môn</th>
+                  <th class="p-3">Loại đo</th>
+                  <th class="p-3 text-right">KL Đo</th>
+                  <th class="p-3 text-right">Hao hụt (%)</th>
+                  <th class="p-3 text-right">KL Tổng</th>
+                  <th class="p-3">ĐVT</th>
+                  <th class="p-3 text-right">Đơn giá (VNĐ)</th>
+                  <th class="p-3 text-right">Thành tiền (VNĐ)</th>
+                </tr>
+              </thead>
+              <tbody id="boq-tbody" class="divide-y divide-slate-800/80"></tbody>
+              <tfoot class="bg-slate-900 font-bold text-slate-200 border-t border-slate-700">
+                <tr>
+                  <td colspan="7" class="p-3 text-right">Cộng chi phí trực tiếp:</td>
+                  <td id="boq-subtotal" class="p-3 text-right font-mono text-white">0 ₫</td>
+                </tr>
+                <tr>
+                  <td colspan="7" class="p-3 text-right text-slate-400">
+                    Thuế VAT &amp; Dự phòng (%):
+                    <input type="number" id="boq-vat" value="10" min="0" max="50" onchange="renderBOQ()" class="w-16 ml-2 bg-slate-800 border border-slate-700 rounded px-2 py-0.5 text-right text-white font-mono" />
+                  </td>
+                  <td id="boq-vat-amount" class="p-3 text-right font-mono text-amber-400">0 ₫</td>
+                </tr>
+                <tr class="bg-indigo-950/40 text-sm">
+                  <td colspan="7" class="p-3 text-right text-indigo-300">TỔNG GIÁ TRỊ DỰ TOÁN (SAU THUẾ):</td>
+                  <td id="boq-grandtotal" class="p-3 text-right font-mono text-emerald-400 text-base">0 ₫</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: BID BOARD & RFI -->
+      <section id="view-bid" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Hồ Sơ Đấu Thầu, Kiểm Soát &amp; RFI</h2>
+            <p class="text-xs text-slate-400">Checklist kiểm tra trước khi nộp thầu và nhật ký làm rõ bản vẽ (RFI) theo quy chuẩn OpenTakeoff.</p>
+          </div>
+          <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1.5">
+            <i class="fa-solid fa-print"></i> In Báo Cáo Thầu
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+            <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+              <i class="fa-solid fa-list-check"></i> Kiểm tra trước khi phát hành hồ sơ (Pre-Bid Checks)
+            </h3>
+            <div id="bid-checks-list" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-sky-400 flex items-center gap-2">
+                <i class="fa-solid fa-circle-question"></i> Nhật ký RFI / Làm rõ bản vẽ
+              </h3>
+              <button onclick="addRFI()" class="px-2 py-1 rounded bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 text-[11px] font-semibold">
+                + Tạo RFI
+              </button>
+            </div>
+            <div id="rfi-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- RIGHT DOCK: AI ASSISTANT & PENCIL REVIEW -->
+    <aside class="w-80 border-l border-slate-800 bg-slate-900/70 flex flex-col shrink-0">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-robot text-indigo-400"></i>
+          <span class="text-xs font-bold text-white">Trợ Lý AI &amp; Duyệt Nét Chì</span>
+        </div>
+        <span id="pencil-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">0 chờ duyệt</span>
+      </div>
+
+      <!-- AI AUTO-SCAN BUTTONS -->
+      <div class="p-3 border-b border-slate-800 space-y-2 bg-slate-900/50">
+        <button onclick="runAiVisionScan()" id="btn-ai-scan" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-bold shadow flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>AI Quét Bản Vẽ (Tạo nét chì)</span>
+        </button>
+        <div class="flex gap-1.5">
+          <button onclick="approveAllPencils()" class="flex-1 py-1.5 px-2 rounded bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
+            <i class="fa-solid fa-check-double"></i> Duyệt hết
+          </button>
+          <button onclick="clearAllPencils()" class="flex-1 py-1.5 px-2 rounded bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/30 text-[11px] font-semibold">
+            <i class="fa-solid fa-trash"></i> Xóa nháp
+          </button>
+        </div>
+      </div>
+
+      <!-- SHAPES / PENCIL LIST ON CURRENT SHEET -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-2" id="shape-list"></div>
+
+      <!-- AI CHAT BOX -->
+      <div class="border-t border-slate-800 p-3 bg-slate-950/60 space-y-2">
+        <div id="ai-chat-log" class="max-h-36 overflow-y-auto space-y-1.5 text-[11px] text-slate-300">
+          <div class="bg-slate-800/70 rounded-lg p-2 border border-slate-700/60">
+            <strong class="text-indigo-400">AI QS:</strong> Sẵn sàng hỗ trợ bóc tách, kiểm tra tỷ lệ hoặc phân tích bản vẽ bằng Gemini Vision.
+          </div>
+        </div>
+        <div class="flex gap-1.5">
+          <input type="text" id="ai-chat-input" placeholder="Hỏi AI về bản vẽ hoặc BOQ..." onkeydown="if(event.key==='Enter') sendAiChat()" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+          <button onclick="sendAiChat()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- MODAL: SCALE CALIBRATION -->
+  <div id="modal-scale" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-white flex items-center gap-2">
+        <i class="fa-solid fa-ruler-combined text-amber-400"></i> Hiệu chuẩn tỷ lệ bản vẽ
+      </h3>
+      <p class="text-xs text-slate-400">Khoảng cách vừa đo trên màn hình là <strong id="scale-px-dist" class="text-white font-mono">0</strong> px. Nhập kích thước thực tế ngoài công trường:</p>
+      <div class="flex items-center gap-2">
+        <input type="number" id="scale-real-meters" value="5.0" step="0.01" min="0.01" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono" />
+        <span class="text-xs font-bold text-slate-300">mét (m)</span>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-scale')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Hủy</button>
+        <button onclick="applyScaleCalibration()" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Áp dụng tỷ lệ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CONDITION -->
+  <div id="modal-condition" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="text-base font-bold text-white">Thêm Hạng Mục Đo Bóc (Condition)</h3>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="text-slate-400 block mb-1">Tên hạng mục</label>
+          <input type="text" id="cond-name" placeholder="VD: Tường xây gạch 200mm" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-slate-400 block mb-1">Bộ môn</label>
+            <select id="cond-trade" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+              <option value="Xây dựng / Tường">Xây dựng / Tường</option>
+              <option value="Sàn / Hoàn thiện">Sàn / Hoàn thiện</option>
+              <option value="Cửa đi / Cửa sổ">Cửa đi / Cửa sổ</option>
+              <option value="Điện / MEP">Điện / MEP</option>
+              <option value="Kết cấu BTCT">Kết cấu BTCT</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Loại đo</label>
+            <select id="cond-type" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+              <option value="area">Diện tích (m²)</option>
+              <option value="linear">Chiều dài (m)</option>
+              <option value="count">Số lượng (cái)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-slate-400 block mb-1">Chiều cao 3D (m)</label>
+            <input type="number" id="cond-height" value="3.2" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Hao hụt (%)</label>
+            <input type="number" id="cond-waste" value="5" step="0.5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Màu hiển thị</label>
+            <input type="color" id="cond-color" value="#38bdf8" class="w-full h-9 bg-slate-950 border border-slate-700 rounded-lg p-1 cursor-pointer" />
+          </div>
+        </div>
+        <div>
+          <label class="text-slate-400 block mb-1">Đơn giá dự toán (VNĐ / ĐVT)</label>
+          <input type="number" id="cond-price" value="450000" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-condition')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
+        <button onclick="saveNewCondition()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Lưu hạng mục</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GEMINI API KEY -->
+  <div id="modal-apikey" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="text-base font-bold text-white flex items-center gap-2">
+        <i class="fa-solid fa-key text-amber-400"></i> Kết nối Google Gemini API (Client-Side)
+      </h3>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        API Key được lưu cục bộ trong trình duyệt (<code class="text-slate-300">localStorage</code>) và gọi trực tiếp tới Google Gemini API, không qua máy chủ trung gian.
+      </p>
+      <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-apikey')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
+        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Lưu Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    // ==================== STATE ====================
+    const STORAGE_KEY = "opentakeoff_ai_pro_state_v1";
+    let state = {
+      projectName: "Tầng 1 Văn Phòng & MEP",
+      activeSheetId: "sheet-1",
+      activeConditionId: "cond-floor",
+      sheets: [],
+      conditions: [
+        { id: "cond-floor", name: "Sàn gạch Granite 600x600", trade: "Sàn / Hoàn thiện", type: "area", color: "#10b981", height: 0.15, waste: 5, unitPrice: 520000, unit: "m²" },
+        { id: "cond-wall", name: "Tường xây gạch 200mm", trade: "Xây dựng / Tường", type: "linear", color: "#38bdf8", height: 3.3, waste: 3, unitPrice: 480000, unit: "m" },
+        { id: "cond-door", name: "Cửa đi gỗ công nghiệp D1", trade: "Cửa đi / Cửa sổ", type: "count", color: "#f59e0b", height: 2.2, waste: 0, unitPrice: 4200000, unit: "cái" },
+        { id: "cond-light", name: "Đèn LED Panel 600x600", trade: "Điện / MEP", type: "count", color: "#c084fc", height: 2.8, waste: 2, unitPrice: 380000, unit: "cái" }
+      ],
+      shapes: [],
+      rfis: [
+        { id: "RFI-01", title: "Làm rõ cao độ trần thạch cao khu vực Hành lang trục B-C", status: "Đang chờ TVTK", date: "2026-12-18" }
+      ]
+    };
+
+    let pdfDoc = null;
+    const sheetImages = {}; // sheetId -> HTMLImageElement / Canvas
+    let currentTool = "pan";
+    let view = { x: 40, y: 30, scale: 0.75 };
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let activePoints = [];
+    let scalePoints = [];
+    let mouseWorld = { x: 0, y: 0 };
+    let pendingScalePx = 0;
+
+    // Three.js refs
+    let threeScene, threeCamera, threeRenderer, threeControls, threeGroup;
+
+    const canvas = document.getElementById("takeoff-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // ==================== INIT & SAMPLE PLAN ====================
+    function init() {
+      loadFromStorage();
+      if (!state.sheets.length) {
+        loadSamplePlan(true);
+      } else {
+        // Rehydrate sample sheet if needed
+        state.sheets.forEach(s => {
+          if (s.isSample && !sheetImages[s.id]) {
+            sheetImages[s.id] = createSamplePlanCanvas();
+          }
+        });
+        renderAll();
+      }
+      updateApiStatusUI();
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+      setupCanvasEvents();
+      setupFileUploads();
+    }
+
+    function createSamplePlanCanvas() {
+      const c = document.createElement("canvas");
+      c.width = 1400;
+      c.height = 950;
+      const g = c.getContext("2d");
+      // Blueprint paper background
+      g.fillStyle = "#f8fafc";
+      g.fillRect(0, 0, c.width, c.height);
+
+      // Border & Title block
+      g.strokeStyle = "#1e293b";
+      g.lineWidth = 3;
+      g.strokeRect(30, 30, 1340, 890);
+      g.lineWidth = 1.5;
+      g.strokeRect(1040, 790, 330, 130);
+      g.fillStyle = "#0f172a";
+      g.font = "bold 18px sans-serif";
+      g.fillText("MẶT BẰNG KIẾN TRÚC TẦNG 1", 1060, 825);
+      g.font = "13px monospace";
+      g.fillStyle = "#475569";
+      g.fillText("KÝ HIỆU: A-101  |  TỶ LỆ: 1:100", 1060, 855);
+      g.fillText("CHỦ ĐẦU TƯ: TT GROUP", 1060, 880);
+      g.fillText("50 px = 1.00 m (1000 mm)", 1060, 905);
+
+      // Grid Axes (A, B, C, 1, 2, 3)
+      g.strokeStyle = "#cbd5e1";
+      g.setLineDash([8, 6]);
+      g.lineWidth = 1;
+      const xs = [160, 560, 960, 1240];
+      const ys = [140, 440, 740];
+      xs.forEach((x, i) => {
+        g.beginPath(); g.moveTo(x, 80); g.lineTo(x, 790); g.stroke();
+        g.beginPath(); g.arc(x, 65, 14, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = "#334155"; g.font = "bold 13px sans-serif";
+        g.fillText(String(i + 1), x - 4, 70);
+      });
+      ys.forEach((y, i) => {
+        g.beginPath(); g.moveTo(100, y); g.lineTo(1300, y); g.stroke();
+        g.beginPath(); g.arc(85, y, 14, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = "#334155"; g.font = "bold 13px sans-serif";
+        g.fillText(["A", "B", "C"][i], 80, y + 5);
+      });
+      g.setLineDash([]);
+
+      // Structural Walls
+      g.strokeStyle = "#0f172a";
+      g.lineWidth = 10;
+      g.strokeRect(160, 140, 1080, 600);
+      g.lineWidth = 7;
+      g.beginPath();
+      g.moveTo(560, 140); g.lineTo(560, 740);
+      g.moveTo(960, 140); g.lineTo(960, 440);
+      g.moveTo(160, 440); g.lineTo(1240, 440);
+      g.stroke();
+
+      // Dimension line for calibration (160 -> 560 = 400px = 8.00m)
+      g.strokeStyle = "#ef4444";
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(160, 110); g.lineTo(560, 110); g.stroke();
+      g.fillStyle = "#ef4444"; g.font = "bold 13px monospace";
+      g.fillText("8000 mm (8.00 m)", 305, 103);
+
+      // Room Labels
+      g.fillStyle = "#1e293b"; g.font = "bold 16px sans-serif";
+      g.fillText("P.101 - SẢNH CHÍNH", 270, 290);
+      g.fillText("P.102 - PHÒNG HỌP", 680, 290);
+      g.fillText("P.103 - KỸ THUẬT MEP", 1020, 290);
+      g.fillText("P.104 - KHU LÀM VIỆC", 270, 590);
+      g.fillText("P.105 - HÀNH LANG & KHO", 800, 590);
+
+      // Door swings
+      g.strokeStyle = "#0284c7";
+      g.lineWidth = 2;
+      [[560, 260], [560, 560], [960, 260], [740, 440]].forEach(([dx, dy]) => {
+        g.beginPath(); g.arc(dx, dy, 35, 0, Math.PI / 2); g.stroke();
+        g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx + 35, dy); g.stroke();
+      });
+      return c;
+    }
+
+    function loadSamplePlan(silent = false) {
+      const sampleId = "sheet-1";
+      sheetImages[sampleId] = createSamplePlanCanvas();
+      state.sheets = [{ id: sampleId, name: "A-101 Mặt bằng Tầng 1 (Mẫu)", width: 1400, height: 950, pxPerMeter: 50, isSample: true }];
+      state.activeSheetId = sampleId;
+      // Pre-populate 2 sample shapes if empty
+      if (!state.shapes.length) {
+        state.shapes = [
+          {
+            id: "sh-1", sheetId: sampleId, conditionId: "cond-floor", type: "area", isPencil: false,
+            points: [{ x: 165, y: 145 }, { x: 555, y: 145 }, { x: 555, y: 435 }, { x: 165, y: 435 }],
+            cutouts: []
+          },
+          {
+            id: "sh-2", sheetId: sampleId, conditionId: "cond-wall", type: "linear", isPencil: true, confidence: 0.94,
+            points: [{ x: 160, y: 140 }, { x: 1240, y: 140 }, { x: 1240, y: 740 }, { x: 160, y: 740 }, { x: 160, y: 140 }]
+          },
+          {
+            id: "sh-3", sheetId: sampleId, conditionId: "cond-door", type: "count", isPencil: true, confidence: 0.91,
+            points: [{ x: 560, y: 260 }, { x: 560, y: 560 }, { x: 960, y: 260 }, { x: 740, y: 440 }]
+          }
+        ];
+      }
+      saveToStorage();
+      renderAll();
+      fitCanvas();
+      if (!silent) appendChat("AI QS", "Đã nạp bản vẽ mẫu A-101 (tỷ lệ 50 px = 1.00 m) kèm 2 nét chì AI chờ bạn duyệt.");
+    }
+
+    // ==================== PDF & FILE UPLOADS ====================
+    function setupFileUploads() {
+      document.getElementById("pdf-upload").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const buf = await file.arrayBuffer();
+        pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        state.projectName = file.name.replace(/\.pdf$/i, "");
+        state.sheets = [];
+        state.shapes = [];
+        const maxPages = Math.min(pdfDoc.numPages, 15);
+        for (let i = 1; i <= maxPages; i++) {
+          const page = await pdfDoc.getPage(i);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const c = document.createElement("canvas");
+          c.width = viewport.width;
+          c.height = viewport.height;
+          await page.render({ canvasContext: c.getContext("2d"), viewport }).promise;
+          const sid = `pdf-${i}`;
+          sheetImages[sid] = c;
+          state.sheets.push({
+            id: sid,
+            name: `Trang ${i} - ${file.name}`,
+            width: viewport.width,
+            height: viewport.height,
+            pxPerMeter: 50,
+            isSample: false
+          });
+        }
+        state.activeSheetId = state.sheets[0].id;
+        saveToStorage();
+        renderAll();
+        fitCanvas();
+        appendChat("Hệ thống", `Đã nạp ${maxPages} trang từ PDF "${file.name}". Hãy dùng công cụ "Tỷ lệ" để hiệu chuẩn kích thước thực tế!`);
+      });
+
+      document.getElementById("json-upload").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const loaded = JSON.parse(await file.text());
+          state = loaded;
+          state.sheets.forEach(s => {
+            if (s.isSample && !sheetImages[s.id]) sheetImages[s.id] = createSamplePlanCanvas();
+          });
+          saveToStorage();
+          renderAll();
+          fitCanvas();
+          appendChat("Hệ thống", "Đã khôi phục dự án từ file JSON.");
+        } catch (err) {
+          alert("File JSON không hợp lệ: " + err.message);
+        }
+      });
+    }
+
+    function exportProjectJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.projectName.replace(/\s+/g, "_")}_OpenTakeoff.json`;
+      a.click();
+    }
+
+    // ==================== GEOMETRY & METRICS ====================
+    function getActiveSheet() {
+      return state.sheets.find(s => s.id === state.activeSheetId) || state.sheets[0];
+    }
+
+    function polygonAreaPx(pts) {
+      if (!pts || pts.length < 3) return 0;
+      let area = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const j = (i + 1) % pts.length;
+        area += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+      }
+      return Math.abs(area / 2);
+    }
+
+    function polylineLengthPx(pts) {
+      if (!pts || pts.length < 2) return 0;
+      let len = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        len += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      }
+      return len;
+    }
+
+    function pointInPolygon(pt, vs) {
+      let inside = false;
+      for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+        const xi = vs[i].x, yi = vs[i].y;
+        const xj = vs[j].x, yj = vs[j].y;
+        const intersect = ((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi + 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function computeShapeMetric(shape) {
+      const sheet = state.sheets.find(s => s.id === shape.sheetId) || getActiveSheet();
+      const ppm = (sheet && sheet.pxPerMeter) ? sheet.pxPerMeter : 50;
+      if (shape.type === "area") {
+        let areaPx = polygonAreaPx(shape.points);
+        if (shape.cutouts && shape.cutouts.length) {
+          shape.cutouts.forEach(c => { areaPx -= polygonAreaPx(c); });
+        }
+        return Math.max(0, areaPx / (ppm * ppm));
+      }
+      if (shape.type === "linear") {
+        return polylineLengthPx(shape.points) / ppm;
+      }
+      if (shape.type === "count") {
+        return shape.points ? shape.points.length : 0;
+      }
+      return 0;
+    }
+
+    // ==================== CANVAS RENDERING & EVENTS ====================
+    function resizeCanvas() {
+      const rect = document.getElementById("canvas-container").getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      drawCanvas();
+    }
+
+    function fitCanvas() {
+      const sheet = getActiveSheet();
+      if (!sheet) return;
+      const cw = canvas.width || 900;
+      const ch = canvas.height || 600;
+      const s = Math.min((cw - 60) / sheet.width, (ch - 60) / sheet.height, 1.5);
+      view.scale = Math.max(0.15, s);
+      view.x = (cw - sheet.width * view.scale) / 2;
+      view.y = (ch - sheet.height * view.scale) / 2;
+      updateZoomLabel();
+      drawCanvas();
+    }
+
+    function zoomCanvas(factor) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const newScale = Math.min(8, Math.max(0.1, view.scale * factor));
+      view.x = cx - (cx - view.x) * (newScale / view.scale);
+      view.y = cy - (cy - view.y) * (newScale / view.scale);
+      view.scale = newScale;
+      updateZoomLabel();
+      drawCanvas();
+    }
+
+    function updateZoomLabel() {
+      document.getElementById("zoom-label").textContent = Math.round(view.scale * 100) + "%";
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - view.x) / view.scale,
+        y: (sy - view.y) / view.scale
+      };
+    }
+
+    function drawCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const sheet = getActiveSheet();
+      if (!sheet) return;
+
+      ctx.save();
+      ctx.translate(view.x, view.y);
+      ctx.scale(view.scale, view.scale);
+
+      // Draw sheet image
+      const img = sheetImages[sheet.id];
+      if (img) {
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = 24 / view.scale;
+        ctx.drawImage(img, 0, 0, sheet.width, sheet.height);
+        ctx.shadowBlur = 0;
+      }
+
+      // Draw existing shapes on this sheet
+      const sheetShapes = state.shapes.filter(sh => sh.sheetId === sheet.id);
+      sheetShapes.forEach(sh => {
+        const cond = state.conditions.find(c => c.id === sh.conditionId) || { color: "#38bdf8", name: "Khác" };
+        const color = cond.color;
+        ctx.save();
+        if (sh.isPencil) ctx.setLineDash([8 / view.scale, 6 / view.scale]);
+
+        if (sh.type === "area" && sh.points.length >= 3) {
+          ctx.beginPath();
+          sh.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.closePath();
+          if (sh.cutouts) {
+            sh.cutouts.forEach(hole => {
+              if (hole.length >= 3) {
+                // Reverse winding or evenodd
+                hole.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                ctx.closePath();
+              }
+            });
+          }
+          ctx.fillStyle = hexToRgba(color, sh.isPencil ? 0.16 : 0.28);
+          ctx.fill("evenodd");
+          ctx.strokeStyle = color;
+          ctx.lineWidth = (sh.isPencil ? 2 : 2.5) / view.scale;
+          ctx.stroke();
+
+          // Label centroid
+          const cx = sh.points.reduce((a, b) => a + b.x, 0) / sh.points.length;
+          const cy = sh.points.reduce((a, b) => a + b.y, 0) / sh.points.length;
+          drawTag(cx, cy, `${computeShapeMetric(sh).toFixed(2)} m²${sh.isPencil ? " (Chì)" : ""}`, color);
+        } else if (sh.type === "linear" && sh.points.length >= 2) {
+          ctx.beginPath();
+          sh.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 4 / view.scale;
+          ctx.stroke();
+          const mid = sh.points[Math.floor(sh.points.length / 2)];
+          drawTag(mid.x, mid.y - 12 / view.scale, `${computeShapeMetric(sh).toFixed(2)} m${sh.isPencil ? " (Chì)" : ""}`, color);
+        } else if (sh.type === "count") {
+          sh.points.forEach((p, idx) => {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 10 / view.scale, 0, Math.PI * 2);
+            ctx.fillStyle = sh.isPencil ? hexToRgba(color, 0.35) : color;
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2 / view.scale;
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `bold ${Math.max(10, 11 / view.scale)}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(idx + 1), p.x, p.y);
+          });
+        }
+        ctx.restore();
+      });
+
+      // Draw active in-progress points
+      if (activePoints.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = currentTool === "deduct" ? "#f43f5e" : "#22d3ee";
+        ctx.lineWidth = 2.5 / view.scale;
+        ctx.beginPath();
+        activePoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.lineTo(mouseWorld.x, mouseWorld.y);
+        ctx.stroke();
+        activePoints.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4 / view.scale, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // Draw active scale calibration line
+      if (scalePoints.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 3 / view.scale;
+        ctx.setLineDash([6 / view.scale, 4 / view.scale]);
+        ctx.beginPath();
+        ctx.moveTo(scalePoints[0].x, scalePoints[0].y);
+        const endPt = scalePoints[1] || mouseWorld;
+        ctx.lineTo(endPt.x, endPt.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawTag(x, y, text, color) {
+      ctx.save();
+      const fontSize = 12 / view.scale;
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      const w = ctx.measureText(text).width + 12 / view.scale;
+      const h = 20 / view.scale;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5 / view.scale;
+      ctx.fillRect(x - w / 2, y - h / 2, w, h);
+      ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function setupCanvasEvents() {
+      canvas.addEventListener("mousedown", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const wp = screenToWorld(sx, sy);
+
+        if (e.button === 1 || currentTool === "pan") {
+          isPanning = true;
+          panStart = { x: e.clientX - view.x, y: e.clientY - view.y };
+          canvas.style.cursor = "grabbing";
+          return;
+        }
+
+        if (currentTool === "scale") {
+          scalePoints.push(wp);
+          if (scalePoints.length === 2) {
+            pendingScalePx = Math.hypot(scalePoints[1].x - scalePoints[0].x, scalePoints[1].y - scalePoints[0].y);
+            document.getElementById("scale-px-dist").textContent = pendingScalePx.toFixed(1);
+            openModal("modal-scale");
+          }
+          drawCanvas();
+          return;
+        }
+
+        if (currentTool === "count") {
+          const cond = state.conditions.find(c => c.id === state.activeConditionId);
+          if (!cond) return;
+          // Append to existing count shape for same condition on this sheet or create new
+          let existing = state.shapes.find(s => s.sheetId === state.activeSheetId && s.conditionId === cond.id && s.type === "count" && !s.isPencil);
+          if (existing) {
+            existing.points.push(wp);
+          } else {
+            state.shapes.push({ id: "sh-" + Date.now(), sheetId: state.activeSheetId, conditionId: cond.id, type: "count", isPencil: false, points: [wp] });
+          }
+          saveToStorage();
+          renderAll();
+          return;
+        }
+
+        if (currentTool === "area" || currentTool === "linear" || currentTool === "deduct") {
+          activePoints.push(wp);
+          document.getElementById("btn-finish-draw").classList.remove("hidden");
+          document.getElementById("btn-cancel-draw").classList.remove("hidden");
+          drawCanvas();
+        }
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        mouseWorld = screenToWorld(sx, sy);
+
+        const sheet = getActiveSheet();
+        const ppm = sheet ? sheet.pxPerMeter : 50;
+        document.getElementById("coord-readout").textContent = `X: ${(mouseWorld.x / ppm).toFixed(2)}m, Y: ${(mouseWorld.y / ppm).toFixed(2)}m`;
+
+        if (isPanning) {
+          view.x = e.clientX - panStart.x;
+          view.y = e.clientY - panStart.y;
+          drawCanvas();
+          return;
+        }
+        if (activePoints.length > 0 || scalePoints.length === 1) {
+          drawCanvas();
+        }
+      });
+
+      window.addEventListener("mouseup", () => {
+        isPanning = false;
+        canvas.style.cursor = currentTool === "pan" ? "grab" : "crosshair";
+      });
+
+      canvas.addEventListener("dblclick", () => {
+        if (activePoints.length >= 2) finishActiveDrawing();
+      });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const newScale = Math.min(8, Math.max(0.1, view.scale * factor));
+        view.x = sx - (sx - view.x) * (newScale / view.scale);
+        view.y = sy - (sy - view.y) * (newScale / view.scale);
+        view.scale = newScale;
+        updateZoomLabel();
+        drawCanvas();
+      }, { passive: false });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        if (e.key === "Enter" && activePoints.length >= 2) finishActiveDrawing();
+        if (e.key === "Escape") cancelActiveDrawing();
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") undoLastShape();
+      });
+    }
+
+    function setTool(tool) {
+      currentTool = tool;
+      cancelActiveDrawing();
+      document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
+      const btn = document.getElementById("tool-" + tool);
+      if (btn) btn.classList.add("active");
+      canvas.style.cursor = tool === "pan" ? "grab" : "crosshair";
+
+      const hints = {
+        pan: "Cuộn chuột để Zoom • Kéo để di chuyển bản vẽ",
+        scale: "Click 2 điểm trên đoạn kích thước đã biết để hiệu chuẩn tỷ lệ",
+        area: "Click từng đỉnh đa giác diện tích • Double-click hoặc Enter để khép kín",
+        deduct: "Click vẽ đa giác lỗ mở nằm bên trong vùng diện tích để trừ khối lượng",
+        linear: "Click các điểm dọc theo tường/ống • Double-click hoặc Enter để hoàn tất",
+        count: "Click trực tiếp lên bản vẽ để đếm cấu kiện"
+      };
+      document.getElementById("active-tool-hint").textContent = hints[tool] || "";
+    }
+
+    function finishActiveDrawing() {
+      if (currentTool === "deduct") {
+        if (activePoints.length < 3) return cancelActiveDrawing();
+        const centroid = {
+          x: activePoints.reduce((a, b) => a + b.x, 0) / activePoints.length,
+          y: activePoints.reduce((a, b) => a + b.y, 0) / activePoints.length
+        };
+        const parent = state.shapes.find(s => s.sheetId === state.activeSheetId && s.type === "area" && pointInPolygon(centroid, s.points));
+        if (parent) {
+          parent.cutouts = parent.cutouts || [];
+          parent.cutouts.push([...activePoints]);
+          appendChat("Hệ thống", "Đã trừ diện tích lỗ mở vào vùng đo cha.");
+        } else {
+          alert("Vùng trừ lỗ mở phải nằm bên trong một đa giác Diện tích có sẵn!");
+        }
+        cancelActiveDrawing();
+        saveToStorage();
+        renderAll();
+        return;
+      }
+
+      const minPts = currentTool === "area" ? 3 : 2;
+      if (activePoints.length < minPts) return cancelActiveDrawing();
+      state.shapes.push({
+        id: "sh-" + Date.now(),
+        sheetId: state.activeSheetId,
+        conditionId: state.activeConditionId,
+        type: currentTool,
+        isPencil: false,
+        points: [...activePoints],
+        cutouts: []
+      });
+      cancelActiveDrawing();
+      saveToStorage();
+      renderAll();
+    }
+
+    function cancelActiveDrawing() {
+      activePoints = [];
+      scalePoints = [];
+      document.getElementById("btn-finish-draw").classList.add("hidden");
+      document.getElementById("btn-cancel-draw").classList.add("hidden");
+      drawCanvas();
+    }
+
+    function undoLastShape() {
+      const idx = [...state.shapes].reverse().findIndex(s => s.sheetId === state.activeSheetId);
+      if (idx >= 0) {
+        state.shapes.splice(state.shapes.length - 1 - idx, 1);
+        saveToStorage();
+        renderAll();
+      }
+    }
+
+    function applyScaleCalibration() {
+      const realM = parseFloat(document.getElementById("scale-real-meters").value);
+      if (!realM || realM <= 0 || pendingScalePx <= 0) return;
+      const sheet = getActiveSheet();
+      sheet.pxPerMeter = pendingScalePx / realM;
+      scalePoints = [];
+      closeModal("modal-scale");
+      setTool("pan");
+      saveToStorage();
+      renderAll();
+      appendChat("Hệ thống", `Đã hiệu chuẩn tỷ lệ tờ "${sheet.name}": ${sheet.pxPerMeter.toFixed(1)} px = 1.00 m.`);
+    }
+
+    // ==================== 3D BIM VIEW (THREE.JS) ====================
+    function rebuild3DScene() {
+      const container = document.getElementById("three-container");
+      if (!container) return;
+      container.innerHTML = "";
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 550;
+
+      threeScene = new THREE.Scene();
+      threeScene.background = new THREE.Color(0x0b1120);
+
+      threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 2000);
+      threeCamera.position.set(18, 22, 26);
+
+      threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+      threeRenderer.setSize(w, h);
+      container.appendChild(threeRenderer.domElement);
+
+      threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+      threeControls.enableDamping = true;
+
+      threeScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.7);
+      dirLight.position.set(20, 40, 20);
+      threeScene.add(dirLight);
+
+      const sheet = getActiveSheet();
+      if (!sheet) return;
+      const ppm = sheet.pxPerMeter || 50;
+      const planW = sheet.width / ppm;
+      const planH = sheet.height / ppm;
+
+      // Ground plane with PDF/Plan texture
+      const img = sheetImages[sheet.id];
+      if (img) {
+        const tex = new THREE.CanvasTexture(img);
+        const planeGeo = new THREE.PlaneGeometry(planW, planH);
+        const planeMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+        const plane = new THREE.Mesh(planeGeo, planeMat);
+        plane.rotation.x = -Math.PI / 2;
+        threeScene.add(plane);
+      }
+
+      threeGroup = new THREE.Group();
+      const to3D = (pt) => ({ x: pt.x / ppm - planW / 2, z: pt.y / ppm - planH / 2 });
+
+      state.shapes.filter(s => s.sheetId === sheet.id).forEach(sh => {
+        const cond = state.conditions.find(c => c.id === sh.conditionId) || { color: "#38bdf8", height: 3.0 };
+        const mat = new THREE.MeshLambertMaterial({
+          color: cond.color,
+          transparent: true,
+          opacity: sh.isPencil ? 0.45 : 0.85
+        });
+
+        if (sh.type === "area" && sh.points.length >= 3) {
+          const shape2d = new THREE.Shape();
+          sh.points.forEach((p, i) => {
+            const v = to3D(p);
+            if (i === 0) shape2d.moveTo(v.x, -v.z);
+            else shape2d.lineTo(v.x, -v.z);
+          });
+          const extrude = new THREE.ExtrudeGeometry(shape2d, { depth: cond.height || 0.2, bevelEnabled: false });
+          const mesh = new THREE.Mesh(extrude, mat);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.y = 0.02;
+          threeGroup.add(mesh);
+        } else if (sh.type === "linear" && sh.points.length >= 2) {
+          const wallH = cond.height || 3.2;
+          const wallT = 0.22;
+          for (let i = 0; i < sh.points.length - 1; i++) {
+            const a = to3D(sh.points[i]);
+            const b = to3D(sh.points[i + 1]);
+            const len = Math.hypot(b.x - a.x, b.z - a.z);
+            if (len < 0.05) continue;
+            const geo = new THREE.BoxGeometry(len, wallH, wallT);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set((a.x + b.x) / 2, wallH / 2, (a.z + b.z) / 2);
+            mesh.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+            threeGroup.add(mesh);
+          }
+        } else if (sh.type === "count") {
+          const h3 = cond.height || 2.2;
+          sh.points.forEach(p => {
+            const v = to3D(p);
+            const geo = new THREE.CylinderGeometry(0.25, 0.25, h3, 12);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(v.x, h3 / 2, v.z);
+            threeGroup.add(mesh);
+          });
+        }
+      });
+
+      threeScene.add(threeGroup);
+
+      function animate() {
+        if (document.getElementById("view-view3d").classList.contains("hidden")) return;
+        requestAnimationFrame(animate);
+        threeControls.update();
+        threeRenderer.render(threeScene, threeCamera);
+      }
+      animate();
+    }
+
+    // ==================== BOQ & EXCEL EXPORT ====================
+    function renderBOQ() {
+      const includePencil = document.getElementById("include-pencil-boq")?.checked;
+      const tbody = document.getElementById("boq-tbody");
+      tbody.innerHTML = "";
+      let subtotal = 0;
+
+      state.conditions.forEach(cond => {
+        const shapes = state.shapes.filter(s => s.conditionId === cond.id && (includePencil || !s.isPencil));
+        const rawQty = shapes.reduce((sum, s) => sum + computeShapeMetric(s), 0);
+        const totalQty = rawQty * (1 + (cond.waste || 0) / 100);
+        const lineTotal = totalQty * (cond.unitPrice || 0);
+        subtotal += lineTotal;
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/40";
+        tr.innerHTML = `
+          <td class="p-3">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm shrink-0" style="background:${cond.color}"></span>
+              <div>
+                <div class="font-semibold text-white">${cond.name}</div>
+                <div class="text-[11px] text-slate-400">${cond.trade}</div>
+              </div>
+            </div>
+          </td>
+          <td class="p-3 text-slate-300">${cond.type === "area" ? "Diện tích" : cond.type === "linear" ? "Chiều dài" : "Đếm"}</td>
+          <td class="p-3 text-right font-mono text-slate-200">${rawQty.toFixed(2)}</td>
+          <td class="p-3 text-right">
+            <input type="number" value="${cond.waste}" min="0" step="0.5" onchange="updateCondField('${cond.id}','waste',this.value)" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-white" />
+          </td>
+          <td class="p-3 text-right font-mono font-bold text-cyan-300">${totalQty.toFixed(2)}</td>
+          <td class="p-3 text-slate-300">${cond.unit}</td>
+          <td class="p-3 text-right">
+            <input type="number" value="${cond.unitPrice}" step="1000" onchange="updateCondField('${cond.id}','unitPrice',this.value)" class="w-28 bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-right font-mono text-white" />
+          </td>
+          <td class="p-3 text-right font-mono font-bold text-emerald-400">${formatVND(lineTotal)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const vatPct = parseFloat(document.getElementById("boq-vat")?.value || 10);
+      const vatAmt = subtotal * (vatPct / 100);
+      const grand = subtotal + vatAmt;
+
+      document.getElementById("boq-subtotal").textContent = formatVND(subtotal);
+      document.getElementById("boq-vat-amount").textContent = formatVND(vatAmt);
+      document.getElementById("boq-grandtotal").textContent = formatVND(grand);
+      document.getElementById("sidebar-total-cost").textContent = formatVND(grand);
+    }
+
+    function updateCondField(id, field, val) {
+      const c = state.conditions.find(x => x.id === id);
+      if (c) {
+        c[field] = parseFloat(val) || 0;
+        saveToStorage();
+        renderBOQ();
+      }
+    }
+
+    function exportBOQExcel() {
+      const includePencil = document.getElementById("include-pencil-boq")?.checked;
+      const rows = [["STT", "Hạng mục công việc", "Bộ môn", "Khối lượng đo", "Hao hụt (%)", "Khối lượng tổng", "ĐVT", "Đơn giá (VNĐ)", "Thành tiền (VNĐ)"]];
+      state.conditions.forEach((cond, idx) => {
+        const shapes = state.shapes.filter(s => s.conditionId === cond.id && (includePencil || !s.isPencil));
+        const rawQty = shapes.reduce((sum, s) => sum + computeShapeMetric(s), 0);
+        const r = idx + 2;
+        rows.push([
+          idx + 1,
+          cond.name,
+          cond.trade,
+          Number(rawQty.toFixed(2)),
+          cond.waste || 0,
+          { f: `D${r}*(1+E${r}/100)` },
+          cond.unit,
+          cond.unitPrice || 0,
+          { f: `F${r}*H${r}` }
+        ]);
+      });
+      const lastRow = rows.length;
+      rows.push(["", "TỔNG CỘNG TRƯỚC THUẾ", "", "", "", "", "", "", { f: `SUM(I2:I${lastRow})` }]);
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws["!cols"] = [{ wch: 5 }, { wch: 30 }, { wch: 20 }, { wch: 15 }, { wch: 12 }, { wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 20 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "BOQ_DuToan");
+      XLSX.writeFile(wb, `${state.projectName.replace(/\s+/g, "_")}_BOQ.xlsx`);
+    }
+
+    // ==================== AI VISION & CHAT (GEMINI CLIENT-SIDE) ====================
+    function openApiKeyModal() {
+      document.getElementById("gemini-key-input").value = localStorage.getItem("gemini_api_key") || "";
+      openModal("modal-apikey");
+    }
+
+    function saveApiKey() {
+      const k = document.getElementById("gemini-key-input").value.trim();
+      if (k) localStorage.setItem("gemini_api_key", k);
+      else localStorage.removeItem("gemini_api_key");
+      closeModal("modal-apikey");
+      updateApiStatusUI();
+    }
+
+    function updateApiStatusUI() {
+      const has = !!localStorage.getItem("gemini_api_key");
+      document.getElementById("api-status-text").textContent = has ? "Gemini: Đã kết nối" : "Cài Gemini Key";
+    }
+
+    async function runAiVisionScan() {
+      const apiKey = localStorage.getItem("gemini_api_key");
+      if (!apiKey) {
+        openApiKeyModal();
+        return;
+      }
+      const sheet = getActiveSheet();
+      const img = sheetImages[sheet.id];
+      if (!img) return;
+
+      const btn = document.getElementById("btn-ai-scan");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang phân tích bản vẽ...`;
+
+      try {
+        const b64 = img.toDataURL("image/jpeg", 0.8).split(",")[1];
+        const prompt = `Bạn là kỹ sư QS. Hãy phân tích ảnh bản vẽ kích thước ${sheet.width}x${sheet.height}px này và trả về JSON thuần (không markdown) gồm mảng "suggestions": [{"type":"area"|"count","label":"tên phòng hoặc cửa","points":[{"x":number,"y":number}]}] trong hệ tọa độ pixel 0..${sheet.width}, 0..${sheet.height} cho tối đa 4 phòng (area) và 4 cửa/thiết bị (count).`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }]
+          })
+        });
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error("AI không trả về JSON hợp lệ.");
+        const parsed = JSON.parse(jsonMatch[0]);
+        let added = 0;
+        (parsed.suggestions || []).forEach((item, i) => {
+          if (!item.points || !item.points.length) return;
+          const condId = item.type === "area" ? state.conditions[0].id : (state.conditions.find(c => c.type === "count")?.id || state.conditions[0].id);
+          state.shapes.push({
+            id: `ai-${Date.now()}-${i}`,
+            sheetId: sheet.id,
+            conditionId: condId,
+            type: item.type === "area" ? "area" : "count",
+            isPencil: true,
+            confidence: 0.88,
+            label: item.label,
+            points: item.points,
+            cutouts: []
+          });
+          added++;
+        });
+        saveToStorage();
+        renderAll();
+        appendChat("Gemini Vision", `Đã tạo ${added} nét chì gợi ý trên tờ "${sheet.name}". Vui lòng kiểm tra và bấm Duyệt.`);
+      } catch (err) {
+        appendChat("Lỗi AI", err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <span>AI Quét Bản Vẽ (Tạo nét chì)</span>`;
+      }
+    }
+
+    async function sendAiChat() {
+      const inp = document.getElementById("ai-chat-input");
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = "";
+      appendChat("Bạn", msg);
+
+      const apiKey = localStorage.getItem("gemini_api_key");
+      if (!apiKey) {
+        appendChat("AI QS", "Chưa có Gemini API Key. Hãy bấm nút 'Gemini AI' trên thanh tiêu đề để kết nối.");
+        return;
+      }
+      try {
+        const sheet = getActiveSheet();
+        const context = `Dự án: ${state.projectName}. Tờ hiện tại: ${sheet?.name} (${sheet?.pxPerMeter?.toFixed(1)} px/m). Số nét đo: ${state.shapes.length}.`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Bạn là Kỹ sư QS Việt Nam. Bối cảnh: ${context}. Trả lời ngắn gọn, thực chiến câu hỏi: ${msg}` }] }] })
+        });
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Không có phản hồi.";
+        appendChat("AI QS", reply);
+      } catch (err) {
+        appendChat("Lỗi", err.message);
+      }
+    }
+
+    function appendChat(sender, text) {
+      const box = document.getElementById("ai-chat-log");
+      const div = document.createElement("div");
+      div.className = "bg-slate-800/70 rounded-lg p-2 border border-slate-700/60";
+      div.innerHTML = `<strong class="text-indigo-400">${sender}:</strong> ${text}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ==================== PENCIL APPROVAL & UI RENDERING ====================
+    function approveShape(id) {
+      const s = state.shapes.find(x => x.id === id);
+      if (s) { s.isPencil = false; saveToStorage(); renderAll(); }
+    }
+
+    function deleteShape(id) {
+      state.shapes = state.shapes.filter(x => x.id !== id);
+      saveToStorage();
+      renderAll();
+    }
+
+    function approveAllPencils() {
+      state.shapes.forEach(s => { if (s.sheetId === state.activeSheetId) s.isPencil = false; });
+      saveToStorage();
+      renderAll();
+    }
+
+    function clearAllPencils() {
+      state.shapes = state.shapes.filter(s => !(s.sheetId === state.activeSheetId && s.isPencil));
+      saveToStorage();
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById("project-subtitle").textContent = `Dự án: ${state.projectName} • TT GROUP`;
+      const sheet = getActiveSheet();
+      document.getElementById("sidebar-scale-label").textContent = sheet ? `${sheet.pxPerMeter.toFixed(1)} px = 1.00 m` : "Chưa có";
+
+      // Render Sheets
+      const sl = document.getElementById("sheet-list");
+      sl.innerHTML = "";
+      state.sheets.forEach(s => {
+        const active = s.id === state.activeSheetId;
+        const div = document.createElement("div");
+        div.className = `px-2.5 py-2 rounded-lg cursor-pointer flex items-center justify-between transition ${active ? "bg-indigo-600/25 border border-indigo-500/40 text-white" : "hover:bg-slate-800/70 text-slate-300"}`;
+        div.onclick = () => { state.activeSheetId = s.id; renderAll(); fitCanvas(); };
+        div.innerHTML = `<span class="truncate font-medium"><i class="fa-regular fa-file-lines mr-1.5 text-indigo-400"></i>${s.name}</span>`;
+        sl.appendChild(div);
+      });
+
+      // Render Conditions
+      const cl = document.getElementById("condition-list");
+      cl.innerHTML = "";
+      state.conditions.forEach(c => {
+        const active = c.id === state.activeConditionId;
+        const total = state.shapes.filter(s => s.conditionId === c.id && !s.isPencil).reduce((a, s) => a + computeShapeMetric(s), 0);
+        const div = document.createElement("div");
+        div.className = `p-2 rounded-lg cursor-pointer border transition ${active ? "bg-slate-800 border-indigo-500/60" : "bg-slate-900/50 border-slate-800 hover:border-slate-700"}`;
+        div.onclick = () => {
+          state.activeConditionId = c.id;
+          setTool(c.type);
+          renderAll();
+        };
+        div.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 truncate">
+              <span class="w-3 h-3 rounded-sm shrink-0" style="background:${c.color}"></span>
+              <span class="text-xs font-semibold text-white truncate">${c.name}</span>
+            </div>
+            <span class="text-[11px] font-mono font-bold text-cyan-300 ml-1">${total.toFixed(1)} ${c.unit}</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-0.5 flex justify-between">
+            <span>${c.trade}</span>
+            <span>${formatVND(c.unitPrice)}/${c.unit}</span>
+          </div>
+        `;
+        cl.appendChild(div);
+      });
+
+      // Render Right Dock Shapes
+      const shBox = document.getElementById("shape-list");
+      shBox.innerHTML = "";
+      const currentShapes = state.shapes.filter(s => s.sheetId === state.activeSheetId);
+      const pencils = currentShapes.filter(s => s.isPencil).length;
+      document.getElementById("pencil-count-badge").textContent = `${pencils} chờ duyệt`;
+
+      if (!currentShapes.length) {
+        shBox.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">Chưa có nét đo nào trên tờ này.</div>`;
+      } else {
+        currentShapes.forEach(sh => {
+          const cond = state.conditions.find(c => c.id === sh.conditionId) || { name: "Khác", color: "#38bdf8", unit: "" };
+          const val = computeShapeMetric(sh);
+          const card = document.createElement("div");
+          card.className = `p-2.5 rounded-lg border text-xs ${sh.isPencil ? "bg-amber-500/10 border-amber-500/35" : "bg-slate-800/50 border-slate-700/70"}`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-white truncate">${sh.label || cond.name}</span>
+              <span class="font-mono font-bold text-cyan-300">${val.toFixed(2)} ${cond.unit}</span>
+            </div>
+            <div class="flex items-center justify-between mt-1.5">
+              <span class="text-[10px] ${sh.isPencil ? "text-amber-300 font-semibold" : "text-emerald-400"}">
+                ${sh.isPencil ? `Nét chì AI (${Math.round((sh.confidence || 0.9) * 100)}%)` : "Đã duyệt"}
+              </span>
+              <div class="flex gap-1.5">
+                ${sh.isPencil ? `<button onclick="approveShape('${sh.id}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">Duyệt</button>` : ""}
+                <button onclick="deleteShape('${sh.id}')" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-rose-600 text-slate-200 text-[10px]">Xóa</button>
+              </div>
+            </div>
+          `;
+          shBox.appendChild(card);
+        });
+      }
+
+      renderBOQ();
+      renderBidChecks();
+      drawCanvas();
+    }
+
+    function renderBidChecks() {
+      const box = document.getElementById("bid-checks-list");
+      const pencils = state.shapes.filter(s => s.isPencil).length;
+      const checks = [
+        { ok: state.sheets.length > 0, text: `Đã nạp ${state.sheets.length} tờ bản vẽ PDF/Mẫu` },
+        { ok: pencils === 0, text: pencils === 0 ? "Toàn bộ nét chì AI đã được duyệt sạch" : `Còn ${pencils} nét chì AI chưa duyệt` },
+        { ok: state.shapes.length > 0, text: `Đã thực hiện ${state.shapes.length} phép đo khối lượng` }
+      ];
+      box.innerHTML = checks.map(c => `
+        <div class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/60 border border-slate-800">
+          <i class="fa-solid ${c.ok ? "fa-circle-check text-emerald-400" : "fa-triangle-exclamation text-amber-400"}"></i>
+          <span class="${c.ok ? "text-slate-200" : "text-amber-300"}">${c.text}</span>
+        </div>
+      `).join("");
+
+      const rfiBox = document.getElementById("rfi-list");
+      rfiBox.innerHTML = state.rfis.map(r => `
+        <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-white">${r.id}: ${r.title}</div>
+            <div class="text-[11px] text-slate-400">${r.date} • ${r.status}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addRFI() {
+      const title = prompt("Nhập nội dung cần làm rõ bản vẽ (RFI):");
+      if (!title) return;
+      state.rfis.push({
+        id: `RFI-0${state.rfis.length + 1}`,
+        title,
+        status: "Mới tạo",
+        date: new Date().toISOString().slice(0, 10)
+      });
+      saveToStorage();
+      renderBidChecks();
+    }
+
+    // ==================== MODALS & TABS ====================
+    function switchMainTab(tab) {
+      ["canvas", "view3d", "boq", "bid"].forEach(t => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+      });
+      if (tab === "view3d") rebuild3DScene();
+      if (tab === "canvas") resizeCanvas();
+    }
+
+    function openConditionModal() { openModal("modal-condition"); }
+    function saveNewCondition() {
+      const name = document.getElementById("cond-name").value.trim();
+      if (!name) return;
+      const type = document.getElementById("cond-type").value;
+      const unit = type === "area" ? "m²" : type === "linear" ? "m" : "cái";
+      const cond = {
+        id: "cond-" + Date.now(),
+        name,
+        trade: document.getElementById("cond-trade").value,
+        type,
+        height: parseFloat(document.getElementById("cond-height").value) || 3.0,
+        waste: parseFloat(document.getElementById("cond-waste").value) || 0,
+        color: document.getElementById("cond-color").value,
+        unitPrice: parseFloat(document.getElementById("cond-price").value) || 0,
+        unit
+      };
+      state.conditions.push(cond);
+      state.activeConditionId = cond.id;
+      closeModal("modal-condition");
+      saveToStorage();
+      renderAll();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function saveToStorage() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = JSON.parse(raw);
+      } catch {}
+    }
+
+    function formatVND(n) {
+      return Math.round(n || 0).toLocaleString("vi-VN") + " ₫";
+    }
+
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16) || 56;
+      const g = parseInt(hex.slice(3, 5), 16) || 189;
+      const b = parseInt(hex.slice(5, 7), 16) || 248;
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
