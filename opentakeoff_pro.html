@@ -108,10 +108,10 @@
 
     <!-- Right: Upload PDF, Export & Gemini Key -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2698a0] text-white text-xs font-semibold flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-file-pdf"></i>
-        <span class="hidden md:inline">Nạp PDF</span>
-        <input type="file" id="pdf-upload" accept="application/pdf" class="hidden" />
+      <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2698a0] text-white text-xs font-semibold flex items-center gap-1.5 transition" title="Chọn 1 hoặc nhiều file PDF / Ảnh bản vẽ">
+        <i class="fa-solid fa-file-circle-plus"></i>
+        <span class="hidden md:inline">Nạp nhiều File</span>
+        <input type="file" id="pdf-upload" accept="application/pdf,image/*" multiple class="hidden" />
       </label>
       <button onclick="exportProjectJSON()" class="px-2 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-slate-300 text-xs" title="Lưu dự án JSON">
         <i class="fa-solid fa-download"></i>
@@ -372,10 +372,13 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button onclick="scanPdfVectorRebar()" class="px-2.5 py-1.5 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-xs text-cyan-300 font-semibold">
-              <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Quét Vector PDF
+              <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Quét Vector Tất Cả PDF
             </button>
             <button onclick="extractRebarWithAI()" id="btn-rebar-ai" class="px-2.5 py-1.5 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-xs font-bold">
-              <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Bóc Bảng Thép
+              <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Bóc Tờ Này
+            </button>
+            <button onclick="extractRebarAllSheetsWithAI()" id="btn-rebar-ai-all" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+              <i class="fa-solid fa-layer-group mr-1"></i> AI Bóc Tất Cả Tờ
             </button>
             <button onclick="addRebarRow()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
               + Thêm thanh
@@ -582,8 +585,11 @@
             <option value="struct">Kết cấu Cột/Dầm/Sàn/Mái</option>
             <option value="mep">MEP Điện/Nước/PCCC</option>
           </select>
-          <button onclick="runAiVisionScan()" id="btn-ai-scan" class="px-2 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[11px] font-bold flex items-center gap-1 transition">
+          <button onclick="runAiVisionScan()" id="btn-ai-scan" class="px-2 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[11px] font-bold flex items-center gap-1 transition" title="Quét AI tờ đang mở">
             <i class="fa-solid fa-wand-magic-sparkles"></i> Quét
+          </button>
+          <button onclick="runBatchAiScanAllSheets()" id="btn-ai-batch" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1 transition" title="Quét AI hàng loạt toàn bộ các tờ đã nạp">
+            <i class="fa-solid fa-layer-group"></i> Tất cả
           </button>
         </div>
       </div>
@@ -845,7 +851,9 @@
     };
 
     let pdfDoc = null;
+    const loadedPdfDocs = []; // [{ name, doc }]
     const sheetImages = {};
+    let stopBatchFlag = false;
     let currentTool = "pan";
     let view = { x: 40, y: 30, scale: 0.72 };
     let isPanning = false;
@@ -978,30 +986,82 @@
       if (!silent) appendChat("Assistant", "Đã nạp bộ bản vẽ mẫu A-101 & E-101 kèm các nét chì AI.");
     }
 
-    function setupFileUploads() {
-      document.getElementById("pdf-upload").addEventListener("change", async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const buf = await file.arrayBuffer();
-        pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
-        state.projectName = file.name.replace(/\.pdf$/i, "");
+    async function handleMultiFileUpload(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      // Clear sample sheets only if user hasn't drawn custom non-sample shapes
+      const onlySampleSheets = state.sheets.length > 0 && state.sheets.every(s => s.isSample);
+      if (onlySampleSheets) {
         state.sheets = [];
         state.shapes = [];
-        const maxPages = Math.min(pdfDoc.numPages, 15);
-        for (let i = 1; i <= maxPages; i++) {
-          const page = await pdfDoc.getPage(i);
-          const vp = page.getViewport({ scale: 2.0 });
-          const c = document.createElement("canvas");
-          c.width = vp.width; c.height = vp.height;
-          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-          const sid = `pdf-${i}`;
-          sheetImages[sid] = c;
-          state.sheets.push({ id: sid, name: `Tờ ${i} (${file.name})`, width: vp.width, height: vp.height, pxPerMeter: 50, isSample: false });
+      }
+
+      let addedSheets = 0;
+      const hud = document.getElementById("hud-ai-status-text");
+      for (let fIdx = 0; fIdx < files.length; fIdx++) {
+        const file = files[fIdx];
+        if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+          hud.textContent = `Đang nạp PDF (${fIdx + 1}/${files.length}): ${file.name}...`;
+          const buf = await file.arrayBuffer();
+          const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+          pdfDoc = doc;
+          loadedPdfDocs.push({ name: file.name, doc });
+          const maxPages = Math.min(doc.numPages, 30);
+          for (let i = 1; i <= maxPages; i++) {
+            hud.textContent = `Đang render ${file.name} (${i}/${maxPages})...`;
+            const page = await doc.getPage(i);
+            const vp = page.getViewport({ scale: 2.0 });
+            const c = document.createElement("canvas");
+            c.width = vp.width; c.height = vp.height;
+            await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+            const sid = `pdf-${Date.now()}-${fIdx}-${i}`;
+            sheetImages[sid] = c;
+            state.sheets.push({ id: sid, name: `${file.name} #${i}`, width: vp.width, height: vp.height, pxPerMeter: 50, isSample: false });
+            addedSheets++;
+          }
+        } else if (file.type.startsWith("image/")) {
+          hud.textContent = `Đang nạp ảnh (${fIdx + 1}/${files.length}): ${file.name}...`;
+          await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              const sid = `img-${Date.now()}-${fIdx}`;
+              sheetImages[sid] = img;
+              state.sheets.push({ id: sid, name: file.name, width: img.width, height: img.height, pxPerMeter: 50, isSample: false });
+              addedSheets++;
+              resolve();
+            };
+            img.onerror = resolve;
+            img.src = URL.createObjectURL(file);
+          });
         }
-        state.activeSheetId = state.sheets[0].id;
+      }
+
+      if (addedSheets > 0) {
+        state.activeSheetId = state.sheets[state.sheets.length - addedSheets].id;
+        if (files.length === 1) state.projectName = files[0].name.replace(/\.(pdf|png|jpg|jpeg|webp)$/i, "");
         saveToStorage();
         renderAll();
         fitCanvas();
+        appendChat("Hệ thống", `Đã nạp **${files.length} file** (${addedSheets} tờ bản vẽ mới). Bạn có thể bấm **Tất cả** để AI quét hàng loạt toàn bộ các tờ!`);
+      }
+      hud.textContent = "Sẵn sàng đo bóc";
+    }
+
+    function setupFileUploads() {
+      const inp = document.getElementById("pdf-upload");
+      inp.addEventListener("change", async (e) => {
+        await handleMultiFileUpload(e.target.files);
+        e.target.value = "";
+      });
+
+      // Drag & Drop multi-file upload onto 2D Canvas
+      const dropZone = document.getElementById("view-canvas");
+      dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("ring-2", "ring-[#62d4dc]"); });
+      dropZone.addEventListener("dragleave", () => { dropZone.classList.remove("ring-2", "ring-[#62d4dc]"); });
+      dropZone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("ring-2", "ring-[#62d4dc]");
+        if (e.dataTransfer?.files?.length) await handleMultiFileUpload(e.dataTransfer.files);
       });
 
       document.getElementById("json-upload").addEventListener("change", async (e) => {
@@ -2010,6 +2070,48 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
       await executeAgentTurn(domainTasks[domain], true);
     }
 
+    async function runBatchAiScanAllSheets() {
+      const cfg = getActiveAiConfig();
+      if (!cfg.apiKey && cfg.provider !== "custom") { openApiKeyModal(); return; }
+      const btn = document.getElementById("btn-ai-batch");
+      if (btn.dataset.running === "1") {
+        stopBatchFlag = true;
+        btn.innerHTML = `<i class="fa-solid fa-stop"></i> Đang dừng...`;
+        return;
+      }
+      stopBatchFlag = false;
+      btn.dataset.running = "1";
+      btn.className = "px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center gap-1 transition";
+      const total = state.sheets.length;
+      const domain = document.getElementById("ai-domain-select")?.value || "arch";
+      const prevSheetId = state.activeSheetId;
+
+      for (let i = 0; i < total; i++) {
+        if (stopBatchFlag) break;
+        const sh = state.sheets[i];
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Dừng (${i + 1}/${total})`;
+        state.activeSheetId = sh.id;
+        renderAll();
+        await executeAgentTurn(`Quét hàng loạt (${i + 1}/${total}) chuyên ngành "${domain}" trên tờ "${sh.name}".`, true);
+      }
+
+      btn.dataset.running = "0";
+      btn.className = "px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1 transition";
+      btn.innerHTML = `<i class="fa-solid fa-layer-group"></i> Tất cả`;
+      if (state.sheets.some(s => s.id === prevSheetId)) state.activeSheetId = prevSheetId;
+      renderAll();
+      appendChat("Assistant", stopBatchFlag ? "Đã dừng quét hàng loạt theo yêu cầu." : `Đã hoàn tất quét AI hàng loạt **${total}/${total} tờ bản vẽ**!`);
+    }
+
+    function deleteSheet(id, e) {
+      if (e) e.stopPropagation();
+      if (state.sheets.length <= 1) { alert("Cần giữ lại ít nhất 1 tờ bản vẽ."); return; }
+      state.sheets = state.sheets.filter(s => s.id !== id);
+      state.shapes = state.shapes.filter(sh => sh.sheetId !== id);
+      if (state.activeSheetId === id) state.activeSheetId = state.sheets[0].id;
+      saveToStorage(); renderAll(); fitCanvas();
+    }
+
     function quickAiCommand(cmd) {
       document.getElementById("ai-chat-input").value = cmd;
       sendAiChat();
@@ -2145,8 +2247,8 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
         const active = s.id === state.activeSheetId;
         const tab = document.createElement("button");
         tab.onclick = () => selectSheet(s.id);
-        tab.className = `px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1.5 shrink-0 transition ${active ? "bg-[#192530] text-white border border-[#2b3f50]" : "text-slate-400 hover:text-slate-200"}`;
-        tab.innerHTML = `<span>${s.name}</span>${pCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-[#62d4dc]/20 text-[#62d4dc] text-[10px] font-bold">${pCount}</span>` : ""}`;
+        tab.className = `px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1.5 shrink-0 transition group ${active ? "bg-[#192530] text-white border border-[#2b3f50]" : "text-slate-400 hover:text-slate-200"}`;
+        tab.innerHTML = `<span>${s.name}</span>${pCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-[#62d4dc]/20 text-[#62d4dc] text-[10px] font-bold">${pCount}</span>` : ""}<span onclick="deleteSheet('${s.id}', event)" class="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 ml-0.5" title="Xóa tờ này">×</span>`;
         tabsBar.appendChild(tab);
       });
 
@@ -2363,47 +2465,50 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
     }
 
     async function scanPdfVectorRebar() {
-      if (!pdfDoc) { alert("Hãy nạp file PDF bản vẽ kết cấu (nút Nạp PDF trên thanh tiêu đề) trước khi quét Vector Text."); return; }
+      const docs = loadedPdfDocs.length ? loadedPdfDocs : (pdfDoc ? [{ name: "PDF", doc: pdfDoc }] : []);
+      if (!docs.length) { alert("Hãy nạp 1 hoặc nhiều file PDF bản vẽ kết cấu (nút Nạp nhiều File) trước khi quét Vector Text."); return; }
       let found = 0;
       const re = /(\d*)\s*[ØΦφ]\s*(\d{1,2})(?:\s*[a@]\s*(\d+))?/g;
-      for (let p = 1; p <= Math.min(pdfDoc.numPages, 5); p++) {
-        const page = await pdfDoc.getPage(p);
-        const tc = await page.getTextContent();
-        const text = tc.items.map(i => i.str).join(" ");
-        let m;
-        while ((m = re.exec(text)) !== null && found < 30) {
-          const qty = parseInt(m[1]) || 1;
-          const dia = parseInt(m[2]);
-          if (dia >= 6 && dia <= 40) {
-            ensureRebarList().push({
-              id: `vec-${Date.now()}-${found}`, element: `Trang ${p} (Vector)`, mark: String(ensureRebarList().length + 1),
-              shape: m[0].trim(), dia, length: 1.0, qty, count: 1
-            });
-            found++;
+      for (const item of docs) {
+        for (let p = 1; p <= item.doc.numPages; p++) {
+          const page = await item.doc.getPage(p);
+          const tc = await page.getTextContent();
+          const text = tc.items.map(i => i.str).join(" ");
+          let m;
+          while ((m = re.exec(text)) !== null && found < 200) {
+            const qty = parseInt(m[1]) || 1;
+            const dia = parseInt(m[2]);
+            if (dia >= 6 && dia <= 40) {
+              ensureRebarList().push({
+                id: `vec-${Date.now()}-${found}`, element: `${item.name} #${p}`, mark: String(ensureRebarList().length + 1),
+                shape: m[0].trim(), dia, length: 1.0, qty, count: 1
+              });
+              found++;
+            }
           }
         }
       }
       saveToStorage(); renderRebarTable();
-      alert(found > 0 ? `Đã trích xuất ${found} callout thép từ Vector PDF!` : "Không tìm thấy text Vector ký hiệu Ø trong PDF (có thể là PDF scan — hãy dùng nút 'AI Bóc Bảng Thép').");
+      alert(found > 0 ? `Đã trích xuất ${found} callout thép từ ${docs.length} file PDF!` : "Không tìm thấy text Vector ký hiệu Ø trong các PDF (có thể là PDF scan — hãy dùng nút 'AI Bóc Tất Cả Tờ').");
     }
 
-    async function extractRebarWithAI() {
+    async function extractRebarWithAI(targetSheet) {
       const cfg = getActiveAiConfig();
-      if (!cfg.apiKey && cfg.provider !== "custom") { openApiKeyModal(); return; }
-      const sheet = getActiveSheet(), img = sheetImages[sheet.id];
-      if (!sheet || !img) return;
+      if (!cfg.apiKey && cfg.provider !== "custom") { openApiKeyModal(); return 0; }
+      const sheet = targetSheet || getActiveSheet(), img = sheetImages[sheet.id];
+      if (!sheet || !img) return 0;
       const btn = document.getElementById("btn-rebar-ai");
-      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang đọc thép...`;
+      if (!targetSheet && btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang đọc thép...`; }
       try {
         const { b64 } = getSheetBase64ForAI(sheet, img);
-        const prompt = `Bạn là Kỹ sư QS Kết cấu. Hãy đọc toàn bộ Bảng Thống Kê Thép hoặc Callout Thép trên ảnh bản vẽ này và trả về JSON thuần:
+        const prompt = `Bạn là Kỹ sư QS Kết cấu. Hãy đọc toàn bộ Bảng Thống Kê Thép hoặc Callout Thép trên ảnh "${sheet.name}" này và trả về JSON thuần:
 {"reply":"tóm tắt","rebars":[{"element":"Dầm D1","mark":"1","shape":"2Ø20","dia":20,"length":5.5,"qty":2,"count":1}]}`;
         const { parsed } = await callUnifiedAI(prompt, b64);
         const rows = parsed.rebars || [];
         rows.forEach((r, i) => {
           ensureRebarList().push({
             id: `airb-${Date.now()}-${i}`,
-            element: r.element || "AI Extracted", mark: String(r.mark || i + 1),
+            element: `${sheet.name}: ${r.element || "AI"}`, mark: String(r.mark || i + 1),
             shape: r.shape || `${r.qty || 1}Ø${r.dia || 16}`,
             dia: Number(r.dia) || 16, length: Number(r.length) || 1.0,
             qty: Number(r.qty) || 1, count: Number(r.count) || 1
@@ -2411,11 +2516,28 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
         });
         saveToStorage(); renderRebarTable();
         appendChat("AI Thép QS", `Đã bóc được ${rows.length} dòng thép từ tờ ${sheet.name}.`);
+        return rows.length;
       } catch (err) {
-        alert("Lỗi AI Thép: " + err.message);
+        if (!targetSheet) alert("Lỗi AI Thép: " + err.message);
+        return 0;
       } finally {
-        btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Bóc Bảng Thép`;
+        if (!targetSheet && btn) { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Bóc Tờ Này`; }
       }
+    }
+
+    async function extractRebarAllSheetsWithAI() {
+      const cfg = getActiveAiConfig();
+      if (!cfg.apiKey && cfg.provider !== "custom") { openApiKeyModal(); return; }
+      const btn = document.getElementById("btn-rebar-ai-all");
+      btn.disabled = true;
+      let totalRows = 0;
+      for (let i = 0; i < state.sheets.length; i++) {
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Tờ ${i + 1}/${state.sheets.length}`;
+        totalRows += await extractRebarWithAI(state.sheets[i]);
+      }
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-layer-group mr-1"></i> AI Bóc Tất Cả Tờ`;
+      alert(`Đã hoàn tất bóc thép AI trên ${state.sheets.length} tờ bản vẽ: thu được ${totalRows} dòng thép!`);
     }
 
     function syncRebarToBOQ() {
