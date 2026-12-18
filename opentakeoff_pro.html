@@ -179,6 +179,18 @@
           <span id="hud-ai-status-text">Sẵn sàng đo bóc • Cuộn để Zoom, kéo để di chuyển</span>
         </div>
 
+        <!-- FLOATING TOP-RIGHT REFERENCE BUTTON & MINI-VIEWER (like electrical-hero.gif) -->
+        <button onclick="toggleReferenceSheet()" class="floating-hud absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0f171f]/90 hover:bg-[#192633] border border-[#243442] text-xs font-semibold text-slate-200 flex items-center gap-1.5 shadow-lg z-10">
+          <i class="fa-regular fa-window-restore text-[#62d4dc]"></i> Reference
+        </button>
+        <div id="ref-sheet-box" class="hidden floating-hud absolute top-12 right-3 w-72 bg-[#0f151b]/95 border border-[#62d4dc]/40 rounded-xl shadow-2xl overflow-hidden z-20">
+          <div class="px-2.5 py-1.5 bg-[#131b23] border-b border-[#1c2731] flex items-center justify-between gap-2">
+            <select id="ref-sheet-select" onchange="renderReferenceSheet()" class="bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-[11px] text-white flex-1 truncate"></select>
+            <button onclick="toggleReferenceSheet()" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <canvas id="ref-sheet-canvas" width="288" height="190" class="w-full h-48 bg-[#050709] block"></canvas>
+        </div>
+
         <!-- FLOATING LEFT VERTICAL ZOOM & CAD RAIL -->
         <div class="floating-hud absolute left-3 top-1/2 -translate-y-1/2 flex flex-col bg-[#0f171f]/90 backdrop-blur border border-[#223240] rounded-xl p-1 gap-1 shadow-xl z-10">
           <button onclick="zoomCanvas(1.18)" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-slate-300 hover:text-white flex items-center justify-center text-xs" title="Phóng to (+)">
@@ -215,6 +227,9 @@
           </button>
           <button onclick="setTool('count')" id="tool-count" class="dock-tool w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Đếm Cấu kiện (C)">
             <i class="fa-solid fa-location-crosshairs"></i>
+          </button>
+          <button onclick="setTool('sweep')" id="tool-sweep" class="dock-tool w-9 h-9 rounded-xl text-[#62d4dc] hover:text-white flex items-center justify-center text-sm transition" title="Quét Ký Hiệu Mẫu (Symbol Sweep - propose_symbol_count)">
+            <i class="fa-solid fa-crosshairs"></i>
           </button>
           <button onclick="setTool('deduct')" id="tool-deduct" class="dock-tool w-9 h-9 rounded-xl text-rose-300 hover:text-rose-200 flex items-center justify-center text-sm transition" title="Trừ lỗ mở / Khoét rỗng (D)">
             <i class="fa-solid fa-scissors"></i>
@@ -1141,9 +1156,17 @@
           }
           drawCanvas(); return;
         }
-        if (currentTool === "rect") {
+        if (currentTool === "rect" || currentTool === "sweep") {
           if (!rectStart) { rectStart = wp; }
           else {
+            if (currentTool === "sweep") {
+              const x0 = Math.min(rectStart.x, wp.x), y0 = Math.min(rectStart.y, wp.y);
+              const w = Math.abs(wp.x - rectStart.x), h = Math.abs(wp.y - rectStart.y);
+              rectStart = null;
+              if (w >= 8 && h >= 8) runSymbolSweep(x0, y0, w, h);
+              drawCanvas();
+              return;
+            }
             const pts = [rectStart, { x: wp.x, y: rectStart.y }, wp, { x: rectStart.x, y: wp.y }];
             state.shapes.push({ id: "sh-" + Date.now(), sheetId: state.activeSheetId, conditionId: state.activeConditionId, type: "area", isPencil: false, points: pts, cutouts: [] });
             rectStart = null;
@@ -1212,6 +1235,7 @@
         rect: "Đo Hình chữ nhật: Click góc 1 và góc 2 đối diện",
         linear: "Đo Chiều dài: Click dọc tuyến • Double-click hoặc Enter để xong",
         count: "Đếm Cấu kiện: Click trực tiếp lên bản vẽ",
+        sweep: "Symbol Sweep: Click 2 góc khoanh vùng 1 ký hiệu mẫu để tự động đếm toàn tờ",
         deduct: "Trừ lỗ mở: Vẽ đa giác nằm bên trong vùng diện tích",
         scale: "Hiệu chuẩn tỷ lệ: Click 2 điểm trên đoạn kích thước đã biết"
       };
@@ -2036,6 +2060,7 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
       ]},
       { stage: "measure", color: "text-emerald-400", tools: [
         { name: "run_vision_scan", desc: "AI Vision quét bản vẽ tạo nét chì", fn: () => { switchMainTab("canvas"); runAiVisionScan(); return "Đang chạy AI Vision Scan..."; } },
+        { name: "propose_symbol_count", desc: "Bật công cụ Symbol Sweep đếm ký hiệu mẫu", fn: () => { switchMainTab("canvas"); setTool("sweep"); return "Đã bật công cụ Symbol Sweep: hãy khoanh 1 ký hiệu mẫu trên bản vẽ."; } },
         { name: "detect_double_counts", desc: "Quét vị trí đếm trùng trên tờ", fn: () => `Phát hiện ${countPossibleDoubles(state.activeSheetId)} vị trí có khả năng đếm trùng.` }
       ]},
       { stage: "revise", color: "text-amber-400", tools: [
@@ -2221,6 +2246,89 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
         { id: "p-gio", name: "Ống gió tôn mạ kẽm 500x300", trade: "HVAC", type: "linear", calcMode: "linear_mult", color: "#8b5cf6", height: 2.9, width: 0.5, mult: 1, rebarKg: 0, waste: 5, unitPrice: 540000, unit: "m", visible: true }
       ]
     };
+
+    function toggleReferenceSheet() {
+      const box = document.getElementById("ref-sheet-box");
+      box.classList.toggle("hidden");
+      if (!box.classList.contains("hidden")) {
+        const sel = document.getElementById("ref-sheet-select");
+        sel.innerHTML = state.sheets.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+        const alt = state.sheets.find(s => s.id !== state.activeSheetId) || state.sheets[0];
+        if (alt) sel.value = alt.id;
+        renderReferenceSheet();
+      }
+    }
+
+    function renderReferenceSheet() {
+      const sid = document.getElementById("ref-sheet-select").value;
+      const img = sheetImages[sid];
+      const c = document.getElementById("ref-sheet-canvas");
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      if (img) {
+        g.save();
+        if (state.cadInvert) g.filter = "invert(1) hue-rotate(180deg) contrast(1.15)";
+        g.drawImage(img, 0, 0, c.width, c.height);
+        g.restore();
+      }
+    }
+
+    function runSymbolSweep(x0, y0, w, h) {
+      const sheet = getActiveSheet(), img = sheetImages[sheet.id];
+      if (!img) return;
+      const c = document.createElement("canvas");
+      c.width = sheet.width; c.height = sheet.height;
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0, sheet.width, sheet.height);
+      const data = g.getImageData(0, 0, sheet.width, sheet.height).data;
+
+      const sx = Math.max(0, Math.floor(x0)), sy = Math.max(0, Math.floor(y0));
+      const sw = Math.min(80, Math.max(10, Math.floor(w))), sh = Math.min(80, Math.max(10, Math.floor(h)));
+      const step = Math.max(2, Math.floor(Math.min(sw, sh) / 8));
+      const tpl = [];
+      let tplSum = 0;
+      for (let dy = 0; dy < sh; dy += step) {
+        for (let dx = 0; dx < sw; dx += step) {
+          const idx = ((sy + dy) * sheet.width + (sx + dx)) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          tpl.push({ dx, dy, lum });
+          tplSum += lum;
+        }
+      }
+      const matches = [];
+      const stride = Math.max(4, Math.floor(step * 1.5));
+      for (let y = 0; y <= sheet.height - sh; y += stride) {
+        for (let x = 0; x <= sheet.width - sw; x += stride) {
+          let sad = 0;
+          for (let k = 0; k < tpl.length; k++) {
+            const idx = ((y + tpl[k].dy) * sheet.width + (x + tpl[k].dx)) * 4;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            sad += Math.abs(lum - tpl[k].lum);
+          }
+          const avgDiff = sad / tpl.length;
+          if (avgDiff < 14) {
+            const cx = x + sw / 2, cy = y + sh / 2;
+            if (!matches.some(m => Math.hypot(m.x - cx, m.y - cy) < Math.max(sw, sh) * 0.7)) {
+              matches.push({ x: cx, y: cy });
+              if (matches.length >= 50) break;
+            }
+          }
+        }
+        if (matches.length >= 50) break;
+      }
+
+      const cond = state.conditions.find(c => c.id === state.activeConditionId && c.type === "count")
+        || state.conditions.find(c => c.type === "count")
+        || state.conditions[0];
+      state.shapes.push({
+        id: `sweep-${Date.now()}`, sheetId: sheet.id, conditionId: cond.id,
+        type: "count", isPencil: true, confidence: 0.9,
+        label: `Symbol Sweep (${cond.name})`, points: matches, cutouts: []
+      });
+      setTool("pan");
+      saveToStorage(); renderAll();
+      appendChat("MCP [propose_symbol_count]", `Đã quét mẫu và phát hiện **${matches.length}** vị trí khớp trên tờ ${sheet.name} (tối đa 50 điểm bảo vệ).`);
+    }
 
     function openTemplateModal() {
       const grid = document.getElementById("trade-packs-grid");
