@@ -1,240 +1,269 @@
 <!DOCTYPE html>
-<html lang="vi" class="h-full bg-slate-950 text-slate-100">
+<html lang="vi" class="h-full bg-[#0b0f13] text-slate-100">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenTakeoff AI Pro — Bóc Tách Khối Lượng, Dự Toán & 3D BIM | TT GROUP</title>
+  <title>OpenTakeoff AI Pro — Bóc Tách Khối Lượng, Dự Toán &amp; 3D BIM | TT GROUP</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <!-- PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- SheetJS for Excel Export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <!-- Three.js + OrbitControls -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
-    .canvas-bg {
-      background-color: #0b1120;
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0b0f13;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0d1318; }
+    ::-webkit-scrollbar-thumb { background: #263542; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #384e61; }
+
+    .otp-panel { background: #0f151b; border-color: #1c2731; }
+    .otp-surface { background: #131b23; border-color: #1f2d39; }
+    .otp-teal-glow { box-shadow: 0 0 0 1px rgba(98, 212, 220, 0.45), 0 0 18px rgba(98, 212, 220, 0.12); }
+
+    .canvas-dark-grid {
+      background-color: #050709;
       background-image:
-        linear-gradient(rgba(51, 65, 85, 0.22) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(51, 65, 85, 0.22) 1px, transparent 1px);
+        radial-gradient(rgba(98, 212, 220, 0.08) 1px, transparent 1px);
       background-size: 24px 24px;
     }
-    .tool-btn.active {
-      background: rgba(99, 102, 241, 0.25);
-      border-color: rgba(129, 140, 248, 0.8);
-      color: #c7d2fe;
-      box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.35);
+
+    .rail-btn.active {
+      background: rgba(98, 212, 220, 0.14);
+      color: #62d4dc;
+      border-left: 2px solid #62d4dc;
     }
-    .tab-btn.active {
-      background: #1e293b;
-      color: #f8fafc;
-      border-bottom: 2px solid #6366f1;
+
+    .dock-tool.active {
+      background: rgba(98, 212, 220, 0.2);
+      color: #62d4dc;
+      box-shadow: inset 0 0 0 1px rgba(98, 212, 220, 0.55);
     }
+
+    .hatch-swatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0.22) 2px,
+        transparent 2px,
+        transparent 5px
+      );
+    }
+
     @media print {
       body { overflow: visible !important; background: #fff !important; color: #000 !important; }
-      header, aside, #toolbar-2d, #no-print { display: none !important; }
-      #print-area { display: block !important; }
+      header, nav, aside, .floating-hud { display: none !important; }
     }
   </style>
 </head>
-<body class="h-screen flex flex-col bg-slate-950 text-slate-100 select-none">
+<body class="h-screen flex flex-col text-slate-100 select-none">
 
-  <!-- TOP HEADER -->
-  <header class="h-13 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-4 py-2 flex items-center justify-between shrink-0 z-30">
-    <div class="flex items-center space-x-3">
-      <a href="index.html" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5" title="Về Trang chủ TT GROUP">
-        <i class="fa-solid fa-arrow-left"></i>
-        <span class="hidden sm:inline">Trang chủ</span>
+  <!-- TOP HEADER BAR (OpenTakeoff Style) -->
+  <header class="h-12 border-b border-[#1c2731] bg-[#0d1318] px-3 flex items-center justify-between shrink-0 z-30 gap-2">
+    <!-- Left: Brand & Project -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="index.html" class="w-8 h-8 rounded-lg bg-[#15202b] hover:bg-[#1d2b38] border border-[#243442] flex items-center justify-center text-[#62d4dc] transition shrink-0" title="Về Trang chủ TT GROUP">
+        <i class="fa-solid fa-layer-group text-sm"></i>
       </a>
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-cyan-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
-          <i class="fa-solid fa-compass-drafting text-sm"></i>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-white truncate" id="project-title-top">Tầng 1 Văn Phòng &amp; Điện MEP</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#62d4dc]/10 text-[#62d4dc] border border-[#62d4dc]/25 font-semibold shrink-0">TT GROUP</span>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-sm text-white tracking-tight">OpenTakeoff AI Pro</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">CLIENT-SIDE 2D/3D</span>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-none" id="project-subtitle">Dự án mẫu: Tầng 1 Văn Phòng &amp; MEP • TT GROUP</p>
-        </div>
+        <div class="text-[10px] text-slate-400 leading-none truncate" id="project-subtitle-top">0 nét chưa duyệt • 100% Client-Side</div>
       </div>
     </div>
 
-    <!-- CENTER WORKSPACE TABS -->
-    <div class="flex items-center bg-slate-950/70 rounded-lg p-0.5 border border-slate-800">
-      <button onclick="switchMainTab('canvas')" id="tab-canvas" class="tab-btn active px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-pen-ruler text-indigo-400"></i> <span>2D Bản vẽ</span>
+    <!-- Center: Sheet Picker, Scale Pill & Keep Suggestions Pill -->
+    <div class="flex items-center gap-2 overflow-x-auto">
+      <select id="top-sheet-select" onchange="selectSheet(this.value)" class="bg-[#131b23] border border-[#243442] rounded-lg px-2.5 py-1 text-xs text-slate-200 font-medium focus:outline-none focus:border-[#62d4dc] max-w-[200px]"></select>
+
+      <button onclick="setTool('scale')" class="px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1a2530] border border-[#243442] text-xs text-slate-200 font-mono flex items-center gap-1.5 shrink-0" title="Hiệu chuẩn tỷ lệ 2 điểm">
+        <i class="fa-solid fa-ruler-horizontal text-[#62d4dc]"></i>
+        <span id="top-scale-label">50 px = 1.00 m</span>
       </button>
-      <button onclick="switchMainTab('view3d')" id="tab-view3d" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-cubes text-cyan-400"></i> <span>3D BIM</span>
-      </button>
-      <button onclick="switchMainTab('boq')" id="tab-boq" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-table-list text-emerald-400"></i> <span>Dự toán BOQ</span>
-      </button>
-      <button onclick="switchMainTab('bid')" id="tab-bid" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-file-signature text-amber-400"></i> <span>Thầu &amp; RFI</span>
-      </button>
+
+      <!-- Signature Teal Keep-Suggestions Split Button -->
+      <div class="flex items-center rounded-lg overflow-hidden border border-[#2dd4bf]/50 shrink-0 shadow-sm">
+        <button onclick="approveAllPencils()" class="px-3 py-1 bg-[#38bdf8] hover:bg-[#2dd4bf] text-[#041014] text-xs font-extrabold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-check"></i>
+          <span id="top-keep-btn">Duyệt 0</span>
+        </button>
+        <button onclick="clearAllPencils()" class="px-2.5 py-1 bg-[#13222b] hover:bg-[#1b313e] text-[#62d4dc] text-xs font-semibold border-l border-[#2dd4bf]/30 transition" title="Xóa toàn bộ nét chì gợi ý trên tờ này">
+          <span id="top-sugg-count">0 đề xuất</span>
+        </button>
+      </div>
     </div>
 
-    <!-- RIGHT ACTIONS -->
-    <div class="flex items-center space-x-2">
-      <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+    <!-- Right: Upload PDF, Export & Gemini Key -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2698a0] text-white text-xs font-semibold flex items-center gap-1.5 transition">
         <i class="fa-solid fa-file-pdf"></i>
         <span class="hidden md:inline">Nạp PDF</span>
         <input type="file" id="pdf-upload" accept="application/pdf" class="hidden" />
       </label>
-      <button onclick="exportProjectJSON()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5" title="Lưu dự án (.json)">
+      <button onclick="exportProjectJSON()" class="px-2 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-slate-300 text-xs" title="Lưu dự án JSON">
         <i class="fa-solid fa-download"></i>
-        <span class="hidden lg:inline">Lưu JSON</span>
       </button>
-      <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5" title="Mở dự án (.json)">
+      <label class="cursor-pointer px-2 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-slate-300 text-xs" title="Mở dự án JSON">
         <i class="fa-solid fa-folder-open"></i>
         <input type="file" id="json-upload" accept="application/json" class="hidden" />
       </label>
-      <button onclick="openApiKeyModal()" id="btn-api-status" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-amber-500/30 transition flex items-center gap-1.5">
+      <button onclick="openApiKeyModal()" class="px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-amber-500/35 text-amber-300 text-xs font-semibold flex items-center gap-1.5">
         <i class="fa-solid fa-key"></i>
-        <span class="hidden sm:inline" id="api-status-text">Gemini AI</span>
+        <span class="hidden lg:inline" id="api-status-text">Gemini Key</span>
       </button>
     </div>
   </header>
 
-  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <!-- MAIN BODY -->
   <div class="flex-1 flex overflow-hidden">
 
-    <!-- LEFT SIDEBAR: SHEETS & CONDITIONS -->
-    <aside class="w-72 border-r border-slate-800 bg-slate-900/70 flex flex-col shrink-0">
-      <!-- SHEETS SECTION -->
-      <div class="p-3 border-b border-slate-800 flex flex-col max-h-[34%]">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bản vẽ (Sheets)</span>
-          <button onclick="loadSamplePlan()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium" title="Nạp bản vẽ mẫu">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Mẫu
-          </button>
-        </div>
-        <div id="sheet-list" class="space-y-1 overflow-y-auto pr-1 text-xs"></div>
+    <!-- 1. FAR-LEFT ICON NAVIGATION RAIL -->
+    <nav class="w-12 border-r border-[#1c2731] bg-[#0d1318] flex flex-col items-center py-2 justify-between shrink-0 z-20">
+      <div class="flex flex-col items-center gap-1.5 w-full">
+        <button onclick="switchMainTab('canvas')" id="rail-canvas" class="rail-btn active w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Bóc tách 2D (Canvas)">
+          <i class="fa-solid fa-compass-drafting text-base"></i>
+        </button>
+        <button onclick="switchMainTab('view3d')" id="rail-view3d" class="rail-btn w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Mô hình 3D BIM">
+          <i class="fa-solid fa-cubes text-base"></i>
+        </button>
+        <button onclick="switchMainTab('boq')" id="rail-boq" class="rail-btn w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Dự toán &amp; BOQ Excel">
+          <i class="fa-solid fa-table-list text-base"></i>
+        </button>
+        <button onclick="switchMainTab('bid')" id="rail-bid" class="rail-btn w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Hồ sơ Thầu &amp; RFI">
+          <i class="fa-solid fa-file-signature text-base"></i>
+        </button>
+        <div class="w-6 h-px bg-[#1c2731] my-1"></div>
+        <button onclick="openConditionModal()" class="w-full h-10 flex items-center justify-center text-slate-400 hover:text-[#62d4dc] transition" title="Thêm Hạng mục (Condition)">
+          <i class="fa-solid fa-plus-circle text-base"></i>
+        </button>
+        <button onclick="loadSamplePlan()" class="w-full h-10 flex items-center justify-center text-slate-400 hover:text-[#62d4dc] transition" title="Nạp bộ bản vẽ mẫu (Kiến trúc + Điện)">
+          <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+        </button>
       </div>
-
-      <!-- CONDITIONS (HẠNG MỤC ĐO BÓC) SECTION -->
-      <div class="p-3 flex-1 flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hạng mục (Conditions)</span>
-          <button onclick="openConditionModal()" class="px-2 py-0.5 rounded bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold transition">
-            + Thêm
-          </button>
-        </div>
-        <div id="condition-list" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
-
-        <!-- SUMMARY FOOTER IN SIDEBAR -->
-        <div class="mt-3 pt-3 border-t border-slate-800 space-y-1.5 text-xs">
-          <div class="flex justify-between text-slate-400">
-            <span>Tỷ lệ tờ hiện tại:</span>
-            <span id="sidebar-scale-label" class="font-mono font-bold text-emerald-400">100 px = 1.00 m</span>
-          </div>
-          <div class="flex justify-between text-slate-400">
-            <span>Tổng giá trị BOQ:</span>
-            <span id="sidebar-total-cost" class="font-mono font-bold text-white">0 ₫</span>
-          </div>
-        </div>
+      <div class="flex flex-col items-center gap-2">
+        <button onclick="toggleRightPanel('conditions')" id="toggle-cond-btn" class="w-8 h-8 rounded-lg bg-[#15202b] text-[#62d4dc] border border-[#243442] flex items-center justify-center text-xs" title="Ẩn/Hiện bảng Hạng mục">
+          <i class="fa-solid fa-sliders"></i>
+        </button>
+        <button onclick="toggleRightPanel('assistant')" id="toggle-ai-btn" class="w-8 h-8 rounded-lg bg-[#15202b] text-[#62d4dc] border border-[#243442] flex items-center justify-center text-xs" title="Ẩn/Hiện Trợ lý AI">
+          <i class="fa-solid fa-robot"></i>
+        </button>
       </div>
-    </aside>
+    </nav>
 
-    <!-- CENTER STAGE -->
-    <main class="flex-1 flex flex-col overflow-hidden relative bg-slate-950">
+    <!-- 2. CENTER WORKSPACE (TABS + CANVAS / 3D / BOQ / BID) -->
+    <main class="flex-1 flex flex-col overflow-hidden relative bg-[#050709]">
+
+      <!-- SHEET TABS BAR (OpenTakeoff Style) -->
+      <div class="h-9 border-b border-[#1c2731] bg-[#0d1318] px-2 flex items-center gap-1 overflow-x-auto shrink-0" id="sheet-tabs-bar"></div>
 
       <!-- VIEW 1: 2D TAKEOFF CANVAS -->
-      <section id="view-canvas" class="flex-1 flex flex-col overflow-hidden">
-        <!-- 2D TOOLBAR -->
-        <div id="toolbar-2d" class="h-11 border-b border-slate-800 bg-slate-900/90 px-3 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
-          <div class="flex items-center space-x-1">
-            <button onclick="setTool('pan')" id="tool-pan" class="tool-btn active px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Di chuyển / Chọn (V)">
-              <i class="fa-solid fa-hand"></i> <span class="hidden xl:inline">Chọn/Kéo</span>
-            </button>
-            <button onclick="setTool('scale')" id="tool-scale" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5 text-amber-300" title="Hiệu chuẩn tỷ lệ 2 điểm (S)">
-              <i class="fa-solid fa-ruler-combined"></i> <span class="hidden xl:inline">Tỷ lệ</span>
-            </button>
-            <div class="h-5 w-px bg-slate-700 mx-1"></div>
-            <button onclick="setTool('area')" id="tool-area" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Đo diện tích đa giác (A)">
-              <i class="fa-solid fa-draw-polygon text-emerald-400"></i> <span>Diện tích</span>
-            </button>
-            <button onclick="setTool('deduct')" id="tool-deduct" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Trừ lỗ mở / Khoét rỗng (D)">
-              <i class="fa-solid fa-scissors text-rose-400"></i> <span>Trừ lỗ mở</span>
-            </button>
-            <button onclick="setTool('linear')" id="tool-linear" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Đo chiều dài / Tường / Ống (L)">
-              <i class="fa-solid fa-timeline text-sky-400"></i> <span>Chiều dài</span>
-            </button>
-            <button onclick="setTool('count')" id="tool-count" class="tool-btn px-2.5 py-1.5 rounded-md border border-transparent text-xs font-medium flex items-center gap-1.5" title="Đếm cấu kiện (C)">
-              <i class="fa-solid fa-location-dot text-purple-400"></i> <span>Đếm</span>
-            </button>
-          </div>
+      <section id="view-canvas" class="flex-1 relative overflow-hidden canvas-dark-grid">
+        <canvas id="takeoff-canvas" class="block w-full h-full cursor-grab"></canvas>
 
-          <div class="flex items-center space-x-1.5">
-            <button onclick="finishActiveDrawing()" id="btn-finish-draw" class="hidden px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
-              <i class="fa-solid fa-check"></i> Hoàn tất (Enter)
-            </button>
-            <button onclick="cancelActiveDrawing()" id="btn-cancel-draw" class="hidden px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">
-              Hủy (Esc)
-            </button>
-            <button onclick="undoLastShape()" class="px-2 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700" title="Hoàn tác nét cuối (Ctrl+Z)">
-              <i class="fa-solid fa-rotate-left"></i>
-            </button>
-            <div class="flex items-center bg-slate-800 rounded-md border border-slate-700 px-1.5 py-0.5 text-xs">
-              <button onclick="zoomCanvas(0.85)" class="px-1.5 py-0.5 hover:text-white text-slate-400"><i class="fa-solid fa-minus"></i></button>
-              <span id="zoom-label" class="px-2 font-mono text-[11px] text-slate-200">100%</span>
-              <button onclick="zoomCanvas(1.18)" class="px-1.5 py-0.5 hover:text-white text-slate-400"><i class="fa-solid fa-plus"></i></button>
-              <button onclick="fitCanvas()" class="px-1.5 py-0.5 hover:text-white text-indigo-400 border-l border-slate-700 ml-1" title="Vừa màn hình">
-                <i class="fa-solid fa-expand"></i>
-              </button>
-            </div>
-          </div>
+        <!-- FLOATING TOP-CENTER AI STATUS PILL -->
+        <div id="hud-ai-status" class="floating-hud absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-[#0d161d]/90 backdrop-blur border border-[#62d4dc]/40 otp-teal-glow flex items-center gap-2 text-[11px] font-medium text-slate-200 pointer-events-none z-10">
+          <span class="w-2 h-2 rounded-full bg-[#62d4dc] animate-pulse"></span>
+          <span id="hud-ai-status-text">Sẵn sàng đo bóc • Cuộn để Zoom, kéo để di chuyển</span>
         </div>
 
-        <!-- CANVAS CONTAINER -->
-        <div id="canvas-container" class="flex-1 relative overflow-hidden canvas-bg cursor-grab">
-          <canvas id="takeoff-canvas" class="block w-full h-full"></canvas>
-          <!-- FLOATING STATUS BAR -->
-          <div class="absolute bottom-3 left-3 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-1.5 text-[11px] text-slate-300 flex items-center gap-3 pointer-events-none shadow-lg">
-            <span id="coord-readout" class="font-mono text-slate-400">X: 0.00m, Y: 0.00m</span>
-            <span class="text-slate-600">|</span>
-            <span id="active-tool-hint">Cuộn chuột để Zoom • Kéo để di chuyển • Chọn công cụ để đo bóc</span>
-          </div>
+        <!-- FLOATING LEFT VERTICAL ZOOM & CAD RAIL -->
+        <div class="floating-hud absolute left-3 top-1/2 -translate-y-1/2 flex flex-col bg-[#0f171f]/90 backdrop-blur border border-[#223240] rounded-xl p-1 gap-1 shadow-xl z-10">
+          <button onclick="zoomCanvas(1.18)" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-slate-300 hover:text-white flex items-center justify-center text-xs" title="Phóng to (+)">
+            <i class="fa-solid fa-magnifying-glass-plus"></i>
+          </button>
+          <button onclick="zoomCanvas(0.85)" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-slate-300 hover:text-white flex items-center justify-center text-xs" title="Thu nhỏ (-)">
+            <i class="fa-solid fa-magnifying-glass-minus"></i>
+          </button>
+          <button onclick="fitCanvas()" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-slate-300 hover:text-white flex items-center justify-center text-xs" title="Vừa màn hình">
+            <i class="fa-solid fa-expand"></i>
+          </button>
+          <div class="h-px bg-[#223240] mx-1"></div>
+          <button onclick="toggleBlueprintInvert()" id="btn-cad-invert" class="w-8 h-8 rounded-lg bg-[#62d4dc]/15 text-[#62d4dc] border border-[#62d4dc]/35 flex items-center justify-center text-xs" title="Bật/Tắt nền đen CAD (Blueprint Invert)">
+            <i class="fa-solid fa-circle-half-stroke"></i>
+          </button>
+          <button onclick="switchMainTab('view3d')" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-cyan-300 flex items-center justify-center text-[11px] font-extrabold" title="Chuyển nhanh sang 3D BIM">
+            3D
+          </button>
+        </div>
+
+        <!-- FLOATING BOTTOM-CENTER GLASS TOOL DOCK -->
+        <div class="floating-hud absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-[#0f171f]/92 backdrop-blur-md border border-[#253746] shadow-2xl z-10">
+          <button onclick="setTool('pan')" id="tool-pan" class="dock-tool active w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Chọn / Di chuyển (V)">
+            <i class="fa-solid fa-arrow-pointer"></i>
+          </button>
+          <button onclick="setTool('area')" id="tool-area" class="dock-tool w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Đo Diện tích Đa giác (A)">
+            <i class="fa-solid fa-draw-polygon"></i>
+          </button>
+          <button onclick="setTool('rect')" id="tool-rect" class="dock-tool w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Đo Diện tích Hình chữ nhật (R)">
+            <i class="fa-regular fa-square"></i>
+          </button>
+          <button onclick="setTool('linear')" id="tool-linear" class="dock-tool w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Đo Chiều dài / Tường / Ống (L)">
+            <i class="fa-solid fa-timeline"></i>
+          </button>
+          <button onclick="setTool('count')" id="tool-count" class="dock-tool w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Đếm Cấu kiện (C)">
+            <i class="fa-solid fa-location-crosshairs"></i>
+          </button>
+          <button onclick="setTool('deduct')" id="tool-deduct" class="dock-tool w-9 h-9 rounded-xl text-rose-300 hover:text-rose-200 flex items-center justify-center text-sm transition" title="Trừ lỗ mở / Khoét rỗng (D)">
+            <i class="fa-solid fa-scissors"></i>
+          </button>
+          <div class="w-px h-6 bg-[#253746] mx-0.5"></div>
+          <button onclick="setTool('scale')" id="tool-scale" class="dock-tool w-9 h-9 rounded-xl text-amber-300 hover:text-amber-200 flex items-center justify-center text-sm transition" title="Hiệu chuẩn Tỷ lệ 2 điểm (S)">
+            <i class="fa-solid fa-ruler-combined"></i>
+          </button>
+          <button onclick="undoLastShape()" class="w-9 h-9 rounded-xl text-slate-300 hover:text-white hover:bg-[#1c2a36] flex items-center justify-center text-sm transition" title="Hoàn tác (Ctrl+Z)">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
+          <button onclick="finishActiveDrawing()" id="btn-finish-draw" class="hidden px-2.5 h-8 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#041014] text-xs font-extrabold ml-1">
+            Xong
+          </button>
+          <button onclick="cancelActiveDrawing()" id="btn-cancel-draw" class="hidden px-2 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">
+            Hủy
+          </button>
+        </div>
+
+        <!-- FLOATING BOTTOM-LEFT DOUBLE COUNT WARNING CHIP -->
+        <div id="double-count-chip" class="hidden floating-hud absolute bottom-4 left-3 px-2.5 py-1.5 rounded-lg bg-[#1c160d]/95 border border-amber-500/40 text-amber-300 text-[11px] font-semibold flex items-center gap-1.5 shadow-lg z-10">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span id="double-count-text">0 điểm có thể đếm trùng</span>
+        </div>
+
+        <!-- FLOATING BOTTOM-RIGHT COORD & COUNT READOUT -->
+        <div class="floating-hud absolute bottom-4 right-3 px-2.5 py-1 rounded-lg bg-[#0d1318]/85 border border-[#1c2731] text-[11px] font-mono text-slate-400 flex items-center gap-2.5 pointer-events-none z-10">
+          <span id="coord-readout">X: 0.00m  Y: 0.00m</span>
+          <span class="text-slate-600">•</span>
+          <span id="sheet-shape-count" class="text-[#62d4dc]">0 đối tượng</span>
         </div>
       </section>
 
       <!-- VIEW 2: 3D BIM TAKEOFF -->
       <section id="view-view3d" class="hidden flex-1 flex flex-col overflow-hidden relative">
-        <div class="h-11 border-b border-slate-800 bg-slate-900/90 px-4 flex items-center justify-between shrink-0">
-          <div class="flex items-center gap-3 text-xs">
-            <span class="font-bold text-cyan-400"><i class="fa-solid fa-cubes"></i> Mô hình 3D Khối lượng trên Mặt bằng</span>
-            <span class="text-slate-400 hidden sm:inline">Kéo chuột trái để xoay • Cuộn để zoom • Chuột phải để dịch</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="rebuild3DScene()" class="px-2.5 py-1 rounded bg-cyan-600/20 hover:bg-cyan-600/35 text-cyan-300 border border-cyan-500/30 text-xs font-semibold">
-              <i class="fa-solid fa-arrows-rotate"></i> Cập nhật 3D
-            </button>
-          </div>
+        <div class="h-10 border-b border-[#1c2731] bg-[#0d1318] px-4 flex items-center justify-between shrink-0 text-xs">
+          <span class="font-bold text-[#62d4dc]"><i class="fa-solid fa-cubes mr-1.5"></i> Mô hình 3D Khối lượng trên Mặt bằng</span>
+          <button onclick="rebuild3DScene()" class="px-2.5 py-1 rounded bg-[#62d4dc]/15 hover:bg-[#62d4dc]/25 text-[#62d4dc] border border-[#62d4dc]/35 font-semibold">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> Cập nhật 3D
+          </button>
         </div>
-        <div id="three-container" class="flex-1 relative bg-slate-950"></div>
+        <div id="three-container" class="flex-1 relative bg-[#050709]"></div>
       </section>
 
       <!-- VIEW 3: BOQ & ESTIMATING -->
-      <section id="view-boq" class="hidden flex-1 flex flex-col overflow-hidden p-4 overflow-y-auto space-y-4">
+      <section id="view-boq" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-4 bg-[#0b0f13]">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-white">Bảng Khối Lượng &amp; Dự Toán (BOQ)</h2>
-            <p class="text-xs text-slate-400">Liên kết trực tiếp từ các nét đo đã duyệt trên bản vẽ 2D. Hỗ trợ sửa đơn giá, hao hụt &amp; xuất Excel có công thức.</p>
+            <h2 class="text-base font-bold text-white">Bảng Khối Lượng &amp; Dự Toán (BOQ)</h2>
+            <p class="text-xs text-slate-400">Tự động liên kết khối lượng đã duyệt (kèm hệ số dây dẫn MEP &amp; hao hụt). Xuất Excel công thức sống.</p>
           </div>
           <div class="flex items-center gap-2">
-            <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg cursor-pointer">
-              <input type="checkbox" id="include-pencil-boq" onchange="renderBOQ()" class="rounded text-indigo-500" />
-              <span>Gồm cả nét chì AI</span>
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-[#131b23] border border-[#243442] px-2.5 py-1.5 rounded-lg cursor-pointer">
+              <input type="checkbox" id="include-pencil-boq" onchange="renderBOQ()" class="rounded text-[#62d4dc]" />
+              <span>Gồm nét chì AI</span>
             </label>
             <button onclick="exportBOQExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
               <i class="fa-solid fa-file-excel"></i> Xuất Excel (.xlsx)
@@ -242,14 +271,15 @@
           </div>
         </div>
 
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="bg-slate-800/80 text-slate-300 uppercase text-[11px]">
+              <thead class="bg-[#131b23] text-slate-300 uppercase text-[11px]">
                 <tr>
                   <th class="p-3">Hạng mục / Bộ môn</th>
                   <th class="p-3">Loại đo</th>
                   <th class="p-3 text-right">KL Đo</th>
+                  <th class="p-3 text-right">Hệ số/Sợi</th>
                   <th class="p-3 text-right">Hao hụt (%)</th>
                   <th class="p-3 text-right">KL Tổng</th>
                   <th class="p-3">ĐVT</th>
@@ -257,21 +287,21 @@
                   <th class="p-3 text-right">Thành tiền (VNĐ)</th>
                 </tr>
               </thead>
-              <tbody id="boq-tbody" class="divide-y divide-slate-800/80"></tbody>
-              <tfoot class="bg-slate-900 font-bold text-slate-200 border-t border-slate-700">
+              <tbody id="boq-tbody" class="divide-y divide-[#1c2731]"></tbody>
+              <tfoot class="bg-[#111921] font-bold text-slate-200 border-t border-[#243442]">
                 <tr>
-                  <td colspan="7" class="p-3 text-right">Cộng chi phí trực tiếp:</td>
+                  <td colspan="8" class="p-3 text-right">Cộng chi phí trực tiếp:</td>
                   <td id="boq-subtotal" class="p-3 text-right font-mono text-white">0 ₫</td>
                 </tr>
                 <tr>
-                  <td colspan="7" class="p-3 text-right text-slate-400">
-                    Thuế VAT &amp; Dự phòng (%):
-                    <input type="number" id="boq-vat" value="10" min="0" max="50" onchange="renderBOQ()" class="w-16 ml-2 bg-slate-800 border border-slate-700 rounded px-2 py-0.5 text-right text-white font-mono" />
+                  <td colspan="8" class="p-3 text-right text-slate-400">
+                    Thuế VAT (%):
+                    <input type="number" id="boq-vat" value="10" min="0" max="50" onchange="renderBOQ()" class="w-16 ml-2 bg-[#0b0f13] border border-[#243442] rounded px-2 py-0.5 text-right text-white font-mono" />
                   </td>
                   <td id="boq-vat-amount" class="p-3 text-right font-mono text-amber-400">0 ₫</td>
                 </tr>
-                <tr class="bg-indigo-950/40 text-sm">
-                  <td colspan="7" class="p-3 text-right text-indigo-300">TỔNG GIÁ TRỊ DỰ TOÁN (SAU THUẾ):</td>
+                <tr class="bg-[#0e2129] text-sm">
+                  <td colspan="8" class="p-3 text-right text-[#62d4dc]">TỔNG GIÁ TRỊ DỰ TOÁN:</td>
                   <td id="boq-grandtotal" class="p-3 text-right font-mono text-emerald-400 text-base">0 ₫</td>
                 </tr>
               </tfoot>
@@ -281,33 +311,25 @@
       </section>
 
       <!-- VIEW 4: BID BOARD & RFI -->
-      <section id="view-bid" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-4">
+      <section id="view-bid" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-4 bg-[#0b0f13]">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-lg font-bold text-white">Hồ Sơ Đấu Thầu, Kiểm Soát &amp; RFI</h2>
-            <p class="text-xs text-slate-400">Checklist kiểm tra trước khi nộp thầu và nhật ký làm rõ bản vẽ (RFI) theo quy chuẩn OpenTakeoff.</p>
+            <h2 class="text-base font-bold text-white">Kiểm Soát Hồ Sơ Thầu &amp; RFI</h2>
+            <p class="text-xs text-slate-400">Đối soát toàn vẹn bản vẽ, tỷ lệ, nét chì và nhật ký làm rõ hồ sơ mời thầu.</p>
           </div>
           <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1.5">
-            <i class="fa-solid fa-print"></i> In Báo Cáo Thầu
+            <i class="fa-solid fa-print"></i> In Báo Cáo
           </button>
         </div>
-
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
-            <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
-              <i class="fa-solid fa-list-check"></i> Kiểm tra trước khi phát hành hồ sơ (Pre-Bid Checks)
-            </h3>
+          <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Pre-Bid Readiness Checks</h3>
             <div id="bid-checks-list" class="space-y-2 text-xs"></div>
           </div>
-
-          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-sky-400 flex items-center gap-2">
-                <i class="fa-solid fa-circle-question"></i> Nhật ký RFI / Làm rõ bản vẽ
-              </h3>
-              <button onclick="addRFI()" class="px-2 py-1 rounded bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 text-[11px] font-semibold">
-                + Tạo RFI
-              </button>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#62d4dc]">Nhật ký RFI</h3>
+              <button onclick="addRFI()" class="px-2 py-1 rounded bg-[#62d4dc]/15 text-[#62d4dc] border border-[#62d4dc]/30 text-[11px] font-semibold">+ Tạo RFI</button>
             </div>
             <div id="rfi-list" class="space-y-2 text-xs"></div>
           </div>
@@ -316,47 +338,75 @@
 
     </main>
 
-    <!-- RIGHT DOCK: AI ASSISTANT & PENCIL REVIEW -->
-    <aside class="w-80 border-l border-slate-800 bg-slate-900/70 flex flex-col shrink-0">
-      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+    <!-- 3. CONDITIONS PANEL (Middle-Right Drawer, just like OpenTakeoff) -->
+    <aside id="panel-conditions" class="w-72 border-l border-[#1c2731] otp-panel flex flex-col shrink-0">
+      <div class="p-2.5 border-b border-[#1c2731] flex items-center justify-between">
+        <span class="text-xs font-bold text-white">Conditions <span class="text-slate-500 font-normal" id="cond-sheet-badge">• A-101</span></span>
+        <button onclick="openConditionModal()" class="text-[11px] px-2 py-0.5 rounded bg-[#62d4dc]/15 text-[#62d4dc] border border-[#62d4dc]/30 font-semibold">+ Mới</button>
+      </div>
+
+      <!-- Trade Filter Chips -->
+      <div class="px-2.5 py-2 border-b border-[#1c2731] flex flex-wrap gap-1" id="trade-filter-chips"></div>
+
+      <!-- Conditions List -->
+      <div id="condition-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+
+      <!-- Selected Condition Inspector (Bottom half, matching OpenTakeoff screenshot) -->
+      <div id="condition-inspector" class="border-t border-[#1c2731] bg-[#0c1116] p-3 space-y-2 text-xs shrink-0"></div>
+    </aside>
+
+    <!-- 4. FAR-RIGHT ASSISTANT DOCK (OpenTakeoff Assistant Style) -->
+    <aside id="panel-assistant" class="w-80 border-l border-[#1c2731] otp-panel flex flex-col shrink-0">
+      <div class="p-2.5 border-b border-[#1c2731] flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <i class="fa-solid fa-robot text-indigo-400"></i>
-          <span class="text-xs font-bold text-white">Trợ Lý AI &amp; Duyệt Nét Chì</span>
-        </div>
-        <span id="pencil-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">0 chờ duyệt</span>
-      </div>
-
-      <!-- AI AUTO-SCAN BUTTONS -->
-      <div class="p-3 border-b border-slate-800 space-y-2 bg-slate-900/50">
-        <button onclick="runAiVisionScan()" id="btn-ai-scan" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-bold shadow flex items-center justify-center gap-2 transition">
-          <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>AI Quét Bản Vẽ (Tạo nét chì)</span>
-        </button>
-        <div class="flex gap-1.5">
-          <button onclick="approveAllPencils()" class="flex-1 py-1.5 px-2 rounded bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
-            <i class="fa-solid fa-check-double"></i> Duyệt hết
-          </button>
-          <button onclick="clearAllPencils()" class="flex-1 py-1.5 px-2 rounded bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/30 text-[11px] font-semibold">
-            <i class="fa-solid fa-trash"></i> Xóa nháp
-          </button>
-        </div>
-      </div>
-
-      <!-- SHAPES / PENCIL LIST ON CURRENT SHEET -->
-      <div class="flex-1 overflow-y-auto p-3 space-y-2" id="shape-list"></div>
-
-      <!-- AI CHAT BOX -->
-      <div class="border-t border-slate-800 p-3 bg-slate-950/60 space-y-2">
-        <div id="ai-chat-log" class="max-h-36 overflow-y-auto space-y-1.5 text-[11px] text-slate-300">
-          <div class="bg-slate-800/70 rounded-lg p-2 border border-slate-700/60">
-            <strong class="text-indigo-400">AI QS:</strong> Sẵn sàng hỗ trợ bóc tách, kiểm tra tỷ lệ hoặc phân tích bản vẽ bằng Gemini Vision.
+          <i class="fa-solid fa-sparkles text-[#62d4dc] text-xs"></i>
+          <div>
+            <div class="text-xs font-bold text-white leading-tight">Assistant</div>
+            <div class="text-[10px] text-[#62d4dc] leading-none" id="assistant-sheet-sub">A-101</div>
           </div>
         </div>
-        <div class="flex gap-1.5">
-          <input type="text" id="ai-chat-input" placeholder="Hỏi AI về bản vẽ hoặc BOQ..." onkeydown="if(event.key==='Enter') sendAiChat()" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
-          <button onclick="sendAiChat()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs">
-            <i class="fa-solid fa-paper-plane"></i>
-          </button>
+        <button onclick="runAiVisionScan()" id="btn-ai-scan" class="px-2.5 py-1 rounded-lg bg-[#1f7f86] hover:bg-[#2799a1] text-white text-[11px] font-bold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Quét AI
+        </button>
+      </div>
+
+      <!-- AI Trace + Pencil List + Chat History -->
+      <div class="flex-1 overflow-y-auto p-2.5 space-y-2.5" id="assistant-scroll">
+        <!-- Tool Trace Card (like OpenTakeoff screenshot) -->
+        <div id="ai-trace-card" class="rounded-xl bg-[#131b23] border border-[#223240] p-2.5 space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between text-[#62d4dc] font-semibold">
+            <span><i class="fa-solid fa-terminal mr-1"></i> Nhật ký công cụ AI</span>
+            <span class="text-[10px] text-slate-400" id="ai-trace-time">Sẵn sàng</span>
+          </div>
+          <div id="ai-trace-steps" class="space-y-1 text-slate-300 font-mono text-[10px]">
+            <div>✓ view_sheet <span class="text-slate-500">(đã nạp mặt bằng)</span></div>
+            <div>✓ check_scale <span class="text-slate-500">(50 px/m)</span></div>
+          </div>
+        </div>
+
+        <!-- Pending Pencil Suggestions -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 px-0.5">
+            <span>Nét đo trên tờ (<span id="shape-list-count">0</span>)</span>
+            <span id="pencil-count-badge" class="text-[#62d4dc]">0 chờ duyệt</span>
+          </div>
+          <div id="shape-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="ai-chat-log" class="space-y-2 text-[11px]"></div>
+      </div>
+
+      <!-- Chat Input (Teal glowing border) -->
+      <div class="p-2.5 border-t border-[#1c2731] bg-[#0c1116]">
+        <div class="rounded-xl border border-[#62d4dc]/50 bg-[#0b0f13] p-2 focus-within:otp-teal-glow transition">
+          <textarea id="ai-chat-input" rows="2" placeholder="Hỏi AI về bản vẽ, bóc tách hoặc dự toán..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendAiChat();}" class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none resize-none"></textarea>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[10px] text-slate-500">Enter để gửi • 100% Client-Side</span>
+            <button onclick="sendAiChat()" class="px-2.5 py-1 rounded-lg bg-[#62d4dc] hover:bg-[#4ec2cb] text-[#041014] text-[11px] font-extrabold">
+              Gửi
+            </button>
+          </div>
         </div>
       </div>
     </aside>
@@ -364,46 +414,46 @@
   </div>
 
   <!-- MODAL: SCALE CALIBRATION -->
-  <div id="modal-scale" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
-      <h3 class="text-base font-bold text-white flex items-center gap-2">
-        <i class="fa-solid fa-ruler-combined text-amber-400"></i> Hiệu chuẩn tỷ lệ bản vẽ
+  <div id="modal-scale" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#0f151b] border border-[#243442] rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-sm font-bold text-white flex items-center gap-2">
+        <i class="fa-solid fa-ruler-combined text-[#62d4dc]"></i> Hiệu chuẩn tỷ lệ bản vẽ
       </h3>
-      <p class="text-xs text-slate-400">Khoảng cách vừa đo trên màn hình là <strong id="scale-px-dist" class="text-white font-mono">0</strong> px. Nhập kích thước thực tế ngoài công trường:</p>
+      <p class="text-xs text-slate-400">Đoạn vừa chọn dài <strong id="scale-px-dist" class="text-white font-mono">0</strong> px. Nhập kích thước thực tế:</p>
       <div class="flex items-center gap-2">
-        <input type="number" id="scale-real-meters" value="5.0" step="0.01" min="0.01" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono" />
+        <input type="number" id="scale-real-meters" value="8.0" step="0.01" min="0.01" class="flex-1 bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-sm text-white font-mono" />
         <span class="text-xs font-bold text-slate-300">mét (m)</span>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="flex justify-end gap-2">
         <button onclick="closeModal('modal-scale')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Hủy</button>
-        <button onclick="applyScaleCalibration()" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Áp dụng tỷ lệ</button>
+        <button onclick="applyScaleCalibration()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Áp dụng</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: ADD CONDITION -->
-  <div id="modal-condition" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
-      <h3 class="text-base font-bold text-white">Thêm Hạng Mục Đo Bóc (Condition)</h3>
+  <div id="modal-condition" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#0f151b] border border-[#243442] rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="text-sm font-bold text-white">Thêm Hạng Mục (Condition)</h3>
       <div class="space-y-2.5 text-xs">
         <div>
           <label class="text-slate-400 block mb-1">Tên hạng mục</label>
-          <input type="text" id="cond-name" placeholder="VD: Tường xây gạch 200mm" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <input type="text" id="cond-name" placeholder="VD: Dây cáp điện CXV 3x2.5mm²" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-white" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-slate-400 block mb-1">Bộ môn</label>
-            <select id="cond-trade" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-              <option value="Xây dựng / Tường">Xây dựng / Tường</option>
-              <option value="Sàn / Hoàn thiện">Sàn / Hoàn thiện</option>
-              <option value="Cửa đi / Cửa sổ">Cửa đi / Cửa sổ</option>
+            <select id="cond-trade" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
               <option value="Điện / MEP">Điện / MEP</option>
+              <option value="Sàn / Hoàn thiện">Sàn / Hoàn thiện</option>
+              <option value="Xây dựng / Tường">Xây dựng / Tường</option>
+              <option value="Cửa đi / Cửa sổ">Cửa đi / Cửa sổ</option>
               <option value="Kết cấu BTCT">Kết cấu BTCT</option>
             </select>
           </div>
           <div>
             <label class="text-slate-400 block mb-1">Loại đo</label>
-            <select id="cond-type" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+            <select id="cond-type" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white">
               <option value="area">Diện tích (m²)</option>
               <option value="linear">Chiều dài (m)</option>
               <option value="count">Số lượng (cái)</option>
@@ -412,99 +462,102 @@
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="text-slate-400 block mb-1">Chiều cao 3D (m)</label>
-            <input type="number" id="cond-height" value="3.2" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono" />
+            <label class="text-slate-400 block mb-1">Cao 3D (m)</label>
+            <input type="number" id="cond-height" value="3.0" step="0.1" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">Hao hụt (%)</label>
-            <input type="number" id="cond-waste" value="5" step="0.5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono" />
+            <label class="text-slate-400 block mb-1">Hệ số/Sợi</label>
+            <input type="number" id="cond-mult" value="1" step="1" min="1" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">Màu hiển thị</label>
-            <input type="color" id="cond-color" value="#38bdf8" class="w-full h-9 bg-slate-950 border border-slate-700 rounded-lg p-1 cursor-pointer" />
+            <label class="text-slate-400 block mb-1">Màu</label>
+            <input type="color" id="cond-color" value="#62d4dc" class="w-full h-9 bg-[#0b0f13] border border-[#243442] rounded-lg p-1 cursor-pointer" />
           </div>
         </div>
-        <div>
-          <label class="text-slate-400 block mb-1">Đơn giá dự toán (VNĐ / ĐVT)</label>
-          <input type="number" id="cond-price" value="450000" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-slate-400 block mb-1">Hao hụt (%)</label>
+            <input type="number" id="cond-waste" value="5" step="0.5" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Đơn giá (VNĐ)</label>
+            <input type="number" id="cond-price" value="250000" step="1000" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-2 text-white font-mono" />
+          </div>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modal-condition')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
-        <button onclick="saveNewCondition()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Lưu hạng mục</button>
+        <button onclick="saveNewCondition()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Lưu</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: GEMINI API KEY -->
-  <div id="modal-apikey" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
-      <h3 class="text-base font-bold text-white flex items-center gap-2">
-        <i class="fa-solid fa-key text-amber-400"></i> Kết nối Google Gemini API (Client-Side)
+  <div id="modal-apikey" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#0f151b] border border-[#243442] rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="text-sm font-bold text-white flex items-center gap-2">
+        <i class="fa-solid fa-key text-amber-400"></i> Google Gemini API Key (Client-Side)
       </h3>
-      <p class="text-xs text-slate-400 leading-relaxed">
-        API Key được lưu cục bộ trong trình duyệt (<code class="text-slate-300">localStorage</code>) và gọi trực tiếp tới Google Gemini API, không qua máy chủ trung gian.
-      </p>
-      <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono" />
+      <p class="text-xs text-slate-400">Lưu cục bộ trong <code class="text-slate-200">localStorage</code>, gọi trực tiếp Gemini API để quét bản vẽ &amp; tư vấn QS.</p>
+      <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg px-3 py-2 text-xs text-white font-mono" />
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modal-apikey')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
-        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Lưu Key</button>
+        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Lưu Key</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Configure PDF.js worker
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    // ==================== STATE ====================
-    const STORAGE_KEY = "opentakeoff_ai_pro_state_v1";
+    const STORAGE_KEY = "opentakeoff_ai_pro_v2";
     let state = {
-      projectName: "Tầng 1 Văn Phòng & MEP",
-      activeSheetId: "sheet-1",
-      activeConditionId: "cond-floor",
+      projectName: "Tầng 1 Văn Phòng & Điện MEP",
+      activeSheetId: "sheet-a101",
+      activeConditionId: "cond-lvt1",
+      activeTradeFilter: "Tất cả",
+      cadInvert: true,
       sheets: [],
       conditions: [
-        { id: "cond-floor", name: "Sàn gạch Granite 600x600", trade: "Sàn / Hoàn thiện", type: "area", color: "#10b981", height: 0.15, waste: 5, unitPrice: 520000, unit: "m²" },
-        { id: "cond-wall", name: "Tường xây gạch 200mm", trade: "Xây dựng / Tường", type: "linear", color: "#38bdf8", height: 3.3, waste: 3, unitPrice: 480000, unit: "m" },
-        { id: "cond-door", name: "Cửa đi gỗ công nghiệp D1", trade: "Cửa đi / Cửa sổ", type: "count", color: "#f59e0b", height: 2.2, waste: 0, unitPrice: 4200000, unit: "cái" },
-        { id: "cond-light", name: "Đèn LED Panel 600x600", trade: "Điện / MEP", type: "count", color: "#c084fc", height: 2.8, waste: 2, unitPrice: 380000, unit: "cái" }
+        { id: "cond-lvt1", name: "LVT-1 Sàn gạch Granite", trade: "Sàn / Hoàn thiện", type: "area", color: "#2dd4bf", height: 0.15, mult: 1, waste: 5, unitPrice: 520000, unit: "m²", visible: true },
+        { id: "cond-lvt2", name: "LVT-2 Sàn thảm văn phòng", trade: "Sàn / Hoàn thiện", type: "area", color: "#a855f7", height: 0.12, mult: 1, waste: 7, unitPrice: 390000, unit: "m²", visible: true },
+        { id: "cond-wall", name: "Tường xây gạch 200mm", trade: "Xây dựng / Tường", type: "linear", color: "#38bdf8", height: 3.3, mult: 1, waste: 3, unitPrice: 480000, unit: "m", visible: true },
+        { id: "cond-conduit", name: "Ống luồn dây D25 + 3 sợi 2.5", trade: "Điện / MEP", type: "linear", color: "#84cc16", height: 2.8, mult: 3, waste: 10, unitPrice: 65000, unit: "m", visible: true },
+        { id: "cond-led", name: "Đèn LED Panel 600x600 (B1)", trade: "Điện / MEP", type: "count", color: "#facc15", height: 2.8, mult: 1, waste: 2, unitPrice: 420000, unit: "cái", visible: true },
+        { id: "cond-door", name: "Cửa đi D1 (08 71 00)", trade: "Cửa đi / Cửa sổ", type: "count", color: "#fb923c", height: 2.2, mult: 1, waste: 0, unitPrice: 4200000, unit: "cái", visible: true }
       ],
       shapes: [],
       rfis: [
-        { id: "RFI-01", title: "Làm rõ cao độ trần thạch cao khu vực Hành lang trục B-C", status: "Đang chờ TVTK", date: "2026-12-18" }
+        { id: "RFI-01", title: "Xác nhận tuyến ống luồn dây chiếu sáng khu vực P.102 sang tủ điện E1", status: "Đang chờ TVTK", date: "2026-12-18" }
       ]
     };
 
     let pdfDoc = null;
-    const sheetImages = {}; // sheetId -> HTMLImageElement / Canvas
+    const sheetImages = {};
     let currentTool = "pan";
-    let view = { x: 40, y: 30, scale: 0.75 };
+    let view = { x: 40, y: 30, scale: 0.72 };
     let isPanning = false;
     let panStart = { x: 0, y: 0 };
     let activePoints = [];
+    let rectStart = null;
     let scalePoints = [];
     let mouseWorld = { x: 0, y: 0 };
     let pendingScalePx = 0;
-
-    // Three.js refs
     let threeScene, threeCamera, threeRenderer, threeControls, threeGroup;
 
     const canvas = document.getElementById("takeoff-canvas");
     const ctx = canvas.getContext("2d");
 
-    // ==================== INIT & SAMPLE PLAN ====================
     function init() {
       loadFromStorage();
       if (!state.sheets.length) {
         loadSamplePlan(true);
       } else {
-        // Rehydrate sample sheet if needed
         state.sheets.forEach(s => {
           if (s.isSample && !sheetImages[s.id]) {
-            sheetImages[s.id] = createSamplePlanCanvas();
+            sheetImages[s.id] = createSampleCanvas(s.id === "sheet-e101" ? "E101" : "A101");
           }
         });
         renderAll();
@@ -514,118 +567,107 @@
       window.addEventListener("resize", resizeCanvas);
       setupCanvasEvents();
       setupFileUploads();
+      setTimeout(fitCanvas, 50);
     }
 
-    function createSamplePlanCanvas() {
+    function createSampleCanvas(kind) {
       const c = document.createElement("canvas");
       c.width = 1400;
       c.height = 950;
       const g = c.getContext("2d");
-      // Blueprint paper background
-      g.fillStyle = "#f8fafc";
+      g.fillStyle = "#ffffff";
       g.fillRect(0, 0, c.width, c.height);
 
-      // Border & Title block
-      g.strokeStyle = "#1e293b";
+      g.strokeStyle = "#0f172a";
       g.lineWidth = 3;
       g.strokeRect(30, 30, 1340, 890);
       g.lineWidth = 1.5;
       g.strokeRect(1040, 790, 330, 130);
       g.fillStyle = "#0f172a";
-      g.font = "bold 18px sans-serif";
-      g.fillText("MẶT BẰNG KIẾN TRÚC TẦNG 1", 1060, 825);
-      g.font = "13px monospace";
-      g.fillStyle = "#475569";
-      g.fillText("KÝ HIỆU: A-101  |  TỶ LỆ: 1:100", 1060, 855);
-      g.fillText("CHỦ ĐẦU TƯ: TT GROUP", 1060, 880);
-      g.fillText("50 px = 1.00 m (1000 mm)", 1060, 905);
+      g.font = "bold 17px sans-serif";
+      g.fillText(kind === "E101" ? "E-101 MẶT BẰNG CHIẾU SÁNG & MEP" : "A-101 MẶT BẰNG KIẾN TRÚC", 1055, 825);
+      g.font = "12px monospace";
+      g.fillStyle = "#334155";
+      g.fillText("TỶ LỆ: 1:100  |  50 px = 1.00 m", 1055, 855);
+      g.fillText("CHỦ ĐẦU TƯ: TT GROUP", 1055, 880);
 
-      // Grid Axes (A, B, C, 1, 2, 3)
-      g.strokeStyle = "#cbd5e1";
+      // Grid Axes
+      g.strokeStyle = "#94a3b8";
       g.setLineDash([8, 6]);
       g.lineWidth = 1;
-      const xs = [160, 560, 960, 1240];
-      const ys = [140, 440, 740];
-      xs.forEach((x, i) => {
+      [160, 560, 960, 1240].forEach((x, i) => {
         g.beginPath(); g.moveTo(x, 80); g.lineTo(x, 790); g.stroke();
-        g.beginPath(); g.arc(x, 65, 14, 0, Math.PI * 2); g.stroke();
-        g.fillStyle = "#334155"; g.font = "bold 13px sans-serif";
-        g.fillText(String(i + 1), x - 4, 70);
+        g.beginPath(); g.arc(x, 65, 13, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = "#0f172a"; g.font = "bold 12px sans-serif";
+        g.fillText(String(i + 1), x - 4, 69);
       });
-      ys.forEach((y, i) => {
+      [140, 440, 740].forEach((y, i) => {
         g.beginPath(); g.moveTo(100, y); g.lineTo(1300, y); g.stroke();
-        g.beginPath(); g.arc(85, y, 14, 0, Math.PI * 2); g.stroke();
-        g.fillStyle = "#334155"; g.font = "bold 13px sans-serif";
-        g.fillText(["A", "B", "C"][i], 80, y + 5);
+        g.beginPath(); g.arc(85, y, 13, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = "#0f172a"; g.font = "bold 12px sans-serif";
+        g.fillText(["A", "B", "C"][i], 80, y + 4);
       });
       g.setLineDash([]);
 
-      // Structural Walls
+      // Walls
       g.strokeStyle = "#0f172a";
-      g.lineWidth = 10;
+      g.lineWidth = 9;
       g.strokeRect(160, 140, 1080, 600);
-      g.lineWidth = 7;
+      g.lineWidth = 6;
       g.beginPath();
       g.moveTo(560, 140); g.lineTo(560, 740);
       g.moveTo(960, 140); g.lineTo(960, 440);
       g.moveTo(160, 440); g.lineTo(1240, 440);
       g.stroke();
 
-      // Dimension line for calibration (160 -> 560 = 400px = 8.00m)
-      g.strokeStyle = "#ef4444";
+      // Dimension
+      g.strokeStyle = "#dc2626";
       g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(160, 110); g.lineTo(560, 110); g.stroke();
-      g.fillStyle = "#ef4444"; g.font = "bold 13px monospace";
-      g.fillText("8000 mm (8.00 m)", 305, 103);
+      g.beginPath(); g.moveTo(160, 108); g.lineTo(560, 108); g.stroke();
+      g.fillStyle = "#dc2626"; g.font = "bold 12px monospace";
+      g.fillText("8000 mm (8.00 m)", 305, 101);
 
-      // Room Labels
-      g.fillStyle = "#1e293b"; g.font = "bold 16px sans-serif";
-      g.fillText("P.101 - SẢNH CHÍNH", 270, 290);
-      g.fillText("P.102 - PHÒNG HỌP", 680, 290);
-      g.fillText("P.103 - KỸ THUẬT MEP", 1020, 290);
-      g.fillText("P.104 - KHU LÀM VIỆC", 270, 590);
-      g.fillText("P.105 - HÀNH LANG & KHO", 800, 590);
+      g.fillStyle = "#0f172a"; g.font = "bold 15px sans-serif";
+      g.fillText("P.101 SẢNH CHÍNH", 270, 290);
+      g.fillText("P.102 PHÒNG HỌP", 680, 290);
+      g.fillText("P.103 KỸ THUẬT MEP", 1020, 290);
+      g.fillText("P.104 KHU LÀM VIỆC", 270, 590);
+      g.fillText("P.105 HÀNH LANG", 820, 590);
 
-      // Door swings
-      g.strokeStyle = "#0284c7";
-      g.lineWidth = 2;
-      [[560, 260], [560, 560], [960, 260], [740, 440]].forEach(([dx, dy]) => {
-        g.beginPath(); g.arc(dx, dy, 35, 0, Math.PI / 2); g.stroke();
-        g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx + 35, dy); g.stroke();
-      });
+      if (kind === "E101") {
+        // Draw light fixture symbols
+        g.strokeStyle = "#0284c7";
+        g.lineWidth = 2;
+        [[280, 220], [420, 220], [680, 220], [820, 220], [280, 520], [420, 520]].forEach(([lx, ly]) => {
+          g.strokeRect(lx - 18, ly - 10, 36, 20);
+        });
+      }
       return c;
     }
 
     function loadSamplePlan(silent = false) {
-      const sampleId = "sheet-1";
-      sheetImages[sampleId] = createSamplePlanCanvas();
-      state.sheets = [{ id: sampleId, name: "A-101 Mặt bằng Tầng 1 (Mẫu)", width: 1400, height: 950, pxPerMeter: 50, isSample: true }];
-      state.activeSheetId = sampleId;
-      // Pre-populate 2 sample shapes if empty
+      sheetImages["sheet-a101"] = createSampleCanvas("A101");
+      sheetImages["sheet-e101"] = createSampleCanvas("E101");
+      state.sheets = [
+        { id: "sheet-a101", name: "A-101 Kiến trúc & Sàn", width: 1400, height: 950, pxPerMeter: 50, isSample: true },
+        { id: "sheet-e101", name: "E-101 Chiếu sáng & MEP", width: 1400, height: 950, pxPerMeter: 50, isSample: true }
+      ];
+      state.activeSheetId = "sheet-a101";
       if (!state.shapes.length) {
         state.shapes = [
-          {
-            id: "sh-1", sheetId: sampleId, conditionId: "cond-floor", type: "area", isPencil: false,
-            points: [{ x: 165, y: 145 }, { x: 555, y: 145 }, { x: 555, y: 435 }, { x: 165, y: 435 }],
-            cutouts: []
-          },
-          {
-            id: "sh-2", sheetId: sampleId, conditionId: "cond-wall", type: "linear", isPencil: true, confidence: 0.94,
-            points: [{ x: 160, y: 140 }, { x: 1240, y: 140 }, { x: 1240, y: 740 }, { x: 160, y: 740 }, { x: 160, y: 140 }]
-          },
-          {
-            id: "sh-3", sheetId: sampleId, conditionId: "cond-door", type: "count", isPencil: true, confidence: 0.91,
-            points: [{ x: 560, y: 260 }, { x: 560, y: 560 }, { x: 960, y: 260 }, { x: 740, y: 440 }]
-          }
+          { id: "s1", sheetId: "sheet-a101", conditionId: "cond-lvt1", type: "area", isPencil: false, points: [{ x: 165, y: 145 }, { x: 555, y: 145 }, { x: 555, y: 435 }, { x: 165, y: 435 }], cutouts: [] },
+          { id: "s2", sheetId: "sheet-a101", conditionId: "cond-lvt2", type: "area", isPencil: true, confidence: 0.93, label: "Sàn P.102", points: [{ x: 565, y: 145 }, { x: 955, y: 145 }, { x: 955, y: 435 }, { x: 565, y: 435 }], cutouts: [] },
+          { id: "s3", sheetId: "sheet-a101", conditionId: "cond-wall", type: "linear", isPencil: true, confidence: 0.95, label: "Tường bao ngoài", points: [{ x: 160, y: 140 }, { x: 1240, y: 140 }, { x: 1240, y: 740 }, { x: 160, y: 740 }, { x: 160, y: 140 }] },
+          { id: "s4", sheetId: "sheet-e101", conditionId: "cond-led", type: "count", isPencil: true, confidence: 0.92, label: "Đèn B1", points: [{ x: 280, y: 220 }, { x: 420, y: 220 }, { x: 680, y: 220 }, { x: 820, y: 220 }, { x: 280, y: 520 }, { x: 420, y: 520 }] },
+          { id: "s5", sheetId: "sheet-e101", conditionId: "cond-conduit", type: "linear", isPencil: true, confidence: 0.89, label: "Tuyến ống trục chính", points: [{ x: 280, y: 220 }, { x: 820, y: 220 }, { x: 820, y: 520 }, { x: 280, y: 520 }] }
         ];
       }
       saveToStorage();
       renderAll();
       fitCanvas();
-      if (!silent) appendChat("AI QS", "Đã nạp bản vẽ mẫu A-101 (tỷ lệ 50 px = 1.00 m) kèm 2 nét chì AI chờ bạn duyệt.");
+      if (!silent) appendChat("Assistant", "Đã nạp bộ bản vẽ mẫu A-101 & E-101 kèm các nét chì AI.");
     }
 
-    // ==================== PDF & FILE UPLOADS ====================
     function setupFileUploads() {
       document.getElementById("pdf-upload").addEventListener("change", async (e) => {
         const file = e.target.files[0];
@@ -638,45 +680,30 @@
         const maxPages = Math.min(pdfDoc.numPages, 15);
         for (let i = 1; i <= maxPages; i++) {
           const page = await pdfDoc.getPage(i);
-          const viewport = page.getViewport({ scale: 2.0 });
+          const vp = page.getViewport({ scale: 2.0 });
           const c = document.createElement("canvas");
-          c.width = viewport.width;
-          c.height = viewport.height;
-          await page.render({ canvasContext: c.getContext("2d"), viewport }).promise;
+          c.width = vp.width; c.height = vp.height;
+          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
           const sid = `pdf-${i}`;
           sheetImages[sid] = c;
-          state.sheets.push({
-            id: sid,
-            name: `Trang ${i} - ${file.name}`,
-            width: viewport.width,
-            height: viewport.height,
-            pxPerMeter: 50,
-            isSample: false
-          });
+          state.sheets.push({ id: sid, name: `Tờ ${i} (${file.name})`, width: vp.width, height: vp.height, pxPerMeter: 50, isSample: false });
         }
         state.activeSheetId = state.sheets[0].id;
         saveToStorage();
         renderAll();
         fitCanvas();
-        appendChat("Hệ thống", `Đã nạp ${maxPages} trang từ PDF "${file.name}". Hãy dùng công cụ "Tỷ lệ" để hiệu chuẩn kích thước thực tế!`);
       });
 
       document.getElementById("json-upload").addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         try {
-          const loaded = JSON.parse(await file.text());
-          state = loaded;
-          state.sheets.forEach(s => {
-            if (s.isSample && !sheetImages[s.id]) sheetImages[s.id] = createSamplePlanCanvas();
-          });
+          state = JSON.parse(await file.text());
+          state.sheets.forEach(s => { if (s.isSample && !sheetImages[s.id]) sheetImages[s.id] = createSampleCanvas(s.id === "sheet-e101" ? "E101" : "A101"); });
           saveToStorage();
           renderAll();
           fitCanvas();
-          appendChat("Hệ thống", "Đã khôi phục dự án từ file JSON.");
-        } catch (err) {
-          alert("File JSON không hợp lệ: " + err.message);
-        }
+        } catch (err) { alert("JSON lỗi: " + err.message); }
       });
     }
 
@@ -688,9 +715,42 @@
       a.click();
     }
 
-    // ==================== GEOMETRY & METRICS ====================
     function getActiveSheet() {
       return state.sheets.find(s => s.id === state.activeSheetId) || state.sheets[0];
+    }
+
+    function selectSheet(id) {
+      state.activeSheetId = id;
+      cancelActiveDrawing();
+      renderAll();
+      fitCanvas();
+    }
+
+    function toggleBlueprintInvert() {
+      state.cadInvert = !state.cadInvert;
+      const btn = document.getElementById("btn-cad-invert");
+      btn.className = state.cadInvert
+        ? "w-8 h-8 rounded-lg bg-[#62d4dc]/15 text-[#62d4dc] border border-[#62d4dc]/35 flex items-center justify-center text-xs"
+        : "w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-slate-300 flex items-center justify-center text-xs";
+      saveToStorage();
+      drawCanvas();
+    }
+
+    // ==================== GEOMETRY & HATCH PATTERNS ====================
+    function createHatchPattern(color) {
+      const p = document.createElement("canvas");
+      p.width = 12; p.height = 12;
+      const g = p.getContext("2d");
+      g.fillStyle = hexToRgba(color, 0.14);
+      g.fillRect(0, 0, 12, 12);
+      g.strokeStyle = hexToRgba(color, 0.45);
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(0, 12); g.lineTo(12, 0);
+      g.moveTo(-6, 6); g.lineTo(6, -6);
+      g.moveTo(6, 18); g.lineTo(18, 6);
+      g.stroke();
+      return ctx.createPattern(p, "repeat");
     }
 
     function polygonAreaPx(pts) {
@@ -706,45 +766,51 @@
     function polylineLengthPx(pts) {
       if (!pts || pts.length < 2) return 0;
       let len = 0;
-      for (let i = 0; i < pts.length - 1; i++) {
-        len += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
-      }
+      for (let i = 0; i < pts.length - 1; i++) len += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
       return len;
     }
 
     function pointInPolygon(pt, vs) {
       let inside = false;
       for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
-        const xi = vs[i].x, yi = vs[i].y;
-        const xj = vs[j].x, yj = vs[j].y;
-        const intersect = ((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi + 1e-9) + xi);
-        if (intersect) inside = !inside;
+        const xi = vs[i].x, yi = vs[i].y, xj = vs[j].x, yj = vs[j].y;
+        if (((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi + 1e-9) + xi)) inside = !inside;
       }
       return inside;
     }
 
     function computeShapeMetric(shape) {
       const sheet = state.sheets.find(s => s.id === shape.sheetId) || getActiveSheet();
-      const ppm = (sheet && sheet.pxPerMeter) ? sheet.pxPerMeter : 50;
+      const ppm = sheet?.pxPerMeter || 50;
       if (shape.type === "area") {
-        let areaPx = polygonAreaPx(shape.points);
-        if (shape.cutouts && shape.cutouts.length) {
-          shape.cutouts.forEach(c => { areaPx -= polygonAreaPx(c); });
-        }
-        return Math.max(0, areaPx / (ppm * ppm));
+        let a = polygonAreaPx(shape.points);
+        (shape.cutouts || []).forEach(c => { a -= polygonAreaPx(c); });
+        return Math.max(0, a / (ppm * ppm));
       }
-      if (shape.type === "linear") {
-        return polylineLengthPx(shape.points) / ppm;
-      }
-      if (shape.type === "count") {
-        return shape.points ? shape.points.length : 0;
-      }
+      if (shape.type === "linear") return polylineLengthPx(shape.points) / ppm;
+      if (shape.type === "count") return shape.points ? shape.points.length : 0;
       return 0;
     }
 
-    // ==================== CANVAS RENDERING & EVENTS ====================
+    function countPossibleDoubles(sheetId) {
+      const pts = [];
+      state.shapes.filter(s => s.sheetId === sheetId && s.type === "count").forEach(s => {
+        s.points.forEach(p => pts.push(p));
+      });
+      let dupes = 0;
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 12) dupes++;
+        }
+      }
+      return dupes;
+    }
+
+    // ==================== 2D CANVAS ====================
     function resizeCanvas() {
-      const rect = document.getElementById("canvas-container").getBoundingClientRect();
+      const el = document.getElementById("view-canvas");
+      if (!el || el.classList.contains("hidden")) return;
+      const rect = el.getBoundingClientRect();
       canvas.width = rect.width;
       canvas.height = rect.height;
       drawCanvas();
@@ -755,34 +821,23 @@
       if (!sheet) return;
       const cw = canvas.width || 900;
       const ch = canvas.height || 600;
-      const s = Math.min((cw - 60) / sheet.width, (ch - 60) / sheet.height, 1.5);
-      view.scale = Math.max(0.15, s);
+      view.scale = Math.max(0.15, Math.min((cw - 80) / sheet.width, (ch - 100) / sheet.height, 1.4));
       view.x = (cw - sheet.width * view.scale) / 2;
       view.y = (ch - sheet.height * view.scale) / 2;
-      updateZoomLabel();
       drawCanvas();
     }
 
     function zoomCanvas(factor) {
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const newScale = Math.min(8, Math.max(0.1, view.scale * factor));
-      view.x = cx - (cx - view.x) * (newScale / view.scale);
-      view.y = cy - (cy - view.y) * (newScale / view.scale);
-      view.scale = newScale;
-      updateZoomLabel();
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const ns = Math.min(8, Math.max(0.1, view.scale * factor));
+      view.x = cx - (cx - view.x) * (ns / view.scale);
+      view.y = cy - (cy - view.y) * (ns / view.scale);
+      view.scale = ns;
       drawCanvas();
     }
 
-    function updateZoomLabel() {
-      document.getElementById("zoom-label").textContent = Math.round(view.scale * 100) + "%";
-    }
-
     function screenToWorld(sx, sy) {
-      return {
-        x: (sx - view.x) / view.scale,
-        y: (sy - view.y) / view.scale
-      };
+      return { x: (sx - view.x) / view.scale, y: (sy - view.y) / view.scale };
     }
 
     function drawCanvas() {
@@ -794,46 +849,41 @@
       ctx.translate(view.x, view.y);
       ctx.scale(view.scale, view.scale);
 
-      // Draw sheet image
       const img = sheetImages[sheet.id];
       if (img) {
-        ctx.shadowColor = "rgba(0,0,0,0.45)";
-        ctx.shadowBlur = 24 / view.scale;
+        ctx.save();
+        if (state.cadInvert) ctx.filter = "invert(1) hue-rotate(180deg) contrast(1.15)";
         ctx.drawImage(img, 0, 0, sheet.width, sheet.height);
-        ctx.shadowBlur = 0;
+        ctx.restore();
       }
 
-      // Draw existing shapes on this sheet
       const sheetShapes = state.shapes.filter(sh => sh.sheetId === sheet.id);
       sheetShapes.forEach(sh => {
-        const cond = state.conditions.find(c => c.id === sh.conditionId) || { color: "#38bdf8", name: "Khác" };
-        const color = cond.color;
+        const cond = state.conditions.find(c => c.id === sh.conditionId);
+        if (cond && cond.visible === false) return;
+        const color = cond ? cond.color : "#62d4dc";
         ctx.save();
-        if (sh.isPencil) ctx.setLineDash([8 / view.scale, 6 / view.scale]);
+        if (sh.isPencil) ctx.setLineDash([8 / view.scale, 5 / view.scale]);
 
         if (sh.type === "area" && sh.points.length >= 3) {
           ctx.beginPath();
           sh.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
           ctx.closePath();
-          if (sh.cutouts) {
-            sh.cutouts.forEach(hole => {
-              if (hole.length >= 3) {
-                // Reverse winding or evenodd
-                hole.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-                ctx.closePath();
-              }
-            });
-          }
-          ctx.fillStyle = hexToRgba(color, sh.isPencil ? 0.16 : 0.28);
+          (sh.cutouts || []).forEach(hole => {
+            if (hole.length >= 3) {
+              hole.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+              ctx.closePath();
+            }
+          });
+          ctx.fillStyle = createHatchPattern(color);
           ctx.fill("evenodd");
           ctx.strokeStyle = color;
           ctx.lineWidth = (sh.isPencil ? 2 : 2.5) / view.scale;
           ctx.stroke();
 
-          // Label centroid
           const cx = sh.points.reduce((a, b) => a + b.x, 0) / sh.points.length;
           const cy = sh.points.reduce((a, b) => a + b.y, 0) / sh.points.length;
-          drawTag(cx, cy, `${computeShapeMetric(sh).toFixed(2)} m²${sh.isPencil ? " (Chì)" : ""}`, color);
+          drawTag(cx, cy, `${computeShapeMetric(sh).toFixed(2)} m²${sh.isPencil ? " • Chì" : ""}`, color);
         } else if (sh.type === "linear" && sh.points.length >= 2) {
           ctx.beginPath();
           sh.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
@@ -841,7 +891,7 @@
           ctx.lineWidth = 4 / view.scale;
           ctx.stroke();
           const mid = sh.points[Math.floor(sh.points.length / 2)];
-          drawTag(mid.x, mid.y - 12 / view.scale, `${computeShapeMetric(sh).toFixed(2)} m${sh.isPencil ? " (Chì)" : ""}`, color);
+          drawTag(mid.x, mid.y - 12 / view.scale, `${computeShapeMetric(sh).toFixed(2)} m${sh.isPencil ? " • Chì" : ""}`, color);
         } else if (sh.type === "count") {
           sh.points.forEach((p, idx) => {
             ctx.beginPath();
@@ -853,33 +903,35 @@
             ctx.stroke();
             ctx.fillStyle = "#ffffff";
             ctx.font = `bold ${Math.max(10, 11 / view.scale)}px sans-serif`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
             ctx.fillText(String(idx + 1), p.x, p.y);
           });
         }
         ctx.restore();
       });
 
-      // Draw active in-progress points
       if (activePoints.length > 0) {
         ctx.save();
-        ctx.strokeStyle = currentTool === "deduct" ? "#f43f5e" : "#22d3ee";
+        ctx.strokeStyle = currentTool === "deduct" ? "#f43f5e" : "#62d4dc";
         ctx.lineWidth = 2.5 / view.scale;
         ctx.beginPath();
         activePoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
         ctx.lineTo(mouseWorld.x, mouseWorld.y);
         ctx.stroke();
-        activePoints.forEach(p => {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 4 / view.scale, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.fill();
-        });
         ctx.restore();
       }
 
-      // Draw active scale calibration line
+      if (rectStart) {
+        ctx.save();
+        ctx.strokeStyle = "#62d4dc";
+        ctx.fillStyle = "rgba(98, 212, 220, 0.16)";
+        ctx.lineWidth = 2 / view.scale;
+        const w = mouseWorld.x - rectStart.x, h = mouseWorld.y - rectStart.y;
+        ctx.fillRect(rectStart.x, rectStart.y, w, h);
+        ctx.strokeRect(rectStart.x, rectStart.y, w, h);
+        ctx.restore();
+      }
+
       if (scalePoints.length > 0) {
         ctx.save();
         ctx.strokeStyle = "#f59e0b";
@@ -892,24 +944,22 @@
         ctx.stroke();
         ctx.restore();
       }
-
       ctx.restore();
     }
 
     function drawTag(x, y, text, color) {
       ctx.save();
-      const fontSize = 12 / view.scale;
-      ctx.font = `bold ${fontSize}px sans-serif`;
+      const fs = 12 / view.scale;
+      ctx.font = `bold ${fs}px sans-serif`;
       const w = ctx.measureText(text).width + 12 / view.scale;
       const h = 20 / view.scale;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.fillStyle = "rgba(11, 15, 19, 0.9)";
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.5 / view.scale;
       ctx.fillRect(x - w / 2, y - h / 2, w, h);
       ctx.strokeRect(x - w / 2, y - h / 2, w, h);
       ctx.fillStyle = "#f8fafc";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(text, x, y);
       ctx.restore();
     }
@@ -917,9 +967,7 @@
     function setupCanvasEvents() {
       canvas.addEventListener("mousedown", (e) => {
         const rect = canvas.getBoundingClientRect();
-        const sx = e.clientX - rect.left;
-        const sy = e.clientY - rect.top;
-        const wp = screenToWorld(sx, sy);
+        const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
 
         if (e.button === 1 || currentTool === "pan") {
           isPanning = true;
@@ -927,7 +975,6 @@
           canvas.style.cursor = "grabbing";
           return;
         }
-
         if (currentTool === "scale") {
           scalePoints.push(wp);
           if (scalePoints.length === 2) {
@@ -935,26 +982,25 @@
             document.getElementById("scale-px-dist").textContent = pendingScalePx.toFixed(1);
             openModal("modal-scale");
           }
-          drawCanvas();
-          return;
+          drawCanvas(); return;
         }
-
-        if (currentTool === "count") {
-          const cond = state.conditions.find(c => c.id === state.activeConditionId);
-          if (!cond) return;
-          // Append to existing count shape for same condition on this sheet or create new
-          let existing = state.shapes.find(s => s.sheetId === state.activeSheetId && s.conditionId === cond.id && s.type === "count" && !s.isPencil);
-          if (existing) {
-            existing.points.push(wp);
-          } else {
-            state.shapes.push({ id: "sh-" + Date.now(), sheetId: state.activeSheetId, conditionId: cond.id, type: "count", isPencil: false, points: [wp] });
+        if (currentTool === "rect") {
+          if (!rectStart) { rectStart = wp; }
+          else {
+            const pts = [rectStart, { x: wp.x, y: rectStart.y }, wp, { x: rectStart.x, y: wp.y }];
+            state.shapes.push({ id: "sh-" + Date.now(), sheetId: state.activeSheetId, conditionId: state.activeConditionId, type: "area", isPencil: false, points: pts, cutouts: [] });
+            rectStart = null;
+            saveToStorage(); renderAll();
           }
-          saveToStorage();
-          renderAll();
           return;
         }
-
-        if (currentTool === "area" || currentTool === "linear" || currentTool === "deduct") {
+        if (currentTool === "count") {
+          let existing = state.shapes.find(s => s.sheetId === state.activeSheetId && s.conditionId === state.activeConditionId && s.type === "count" && !s.isPencil);
+          if (existing) existing.points.push(wp);
+          else state.shapes.push({ id: "sh-" + Date.now(), sheetId: state.activeSheetId, conditionId: state.activeConditionId, type: "count", isPencil: false, points: [wp] });
+          saveToStorage(); renderAll(); return;
+        }
+        if (["area", "linear", "deduct"].includes(currentTool)) {
           activePoints.push(wp);
           document.getElementById("btn-finish-draw").classList.remove("hidden");
           document.getElementById("btn-cancel-draw").classList.remove("hidden");
@@ -964,50 +1010,33 @@
 
       canvas.addEventListener("mousemove", (e) => {
         const rect = canvas.getBoundingClientRect();
-        const sx = e.clientX - rect.left;
-        const sy = e.clientY - rect.top;
-        mouseWorld = screenToWorld(sx, sy);
-
-        const sheet = getActiveSheet();
-        const ppm = sheet ? sheet.pxPerMeter : 50;
-        document.getElementById("coord-readout").textContent = `X: ${(mouseWorld.x / ppm).toFixed(2)}m, Y: ${(mouseWorld.y / ppm).toFixed(2)}m`;
-
+        mouseWorld = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        const ppm = getActiveSheet()?.pxPerMeter || 50;
+        document.getElementById("coord-readout").textContent = `X: ${(mouseWorld.x / ppm).toFixed(2)}m  Y: ${(mouseWorld.y / ppm).toFixed(2)}m`;
         if (isPanning) {
-          view.x = e.clientX - panStart.x;
-          view.y = e.clientY - panStart.y;
-          drawCanvas();
-          return;
+          view.x = e.clientX - panStart.x; view.y = e.clientY - panStart.y;
+          drawCanvas(); return;
         }
-        if (activePoints.length > 0 || scalePoints.length === 1) {
-          drawCanvas();
-        }
+        if (activePoints.length > 0 || scalePoints.length === 1 || rectStart) drawCanvas();
       });
 
       window.addEventListener("mouseup", () => {
         isPanning = false;
         canvas.style.cursor = currentTool === "pan" ? "grab" : "crosshair";
       });
-
-      canvas.addEventListener("dblclick", () => {
-        if (activePoints.length >= 2) finishActiveDrawing();
-      });
-
+      canvas.addEventListener("dblclick", () => { if (activePoints.length >= 2) finishActiveDrawing(); });
       canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
         const rect = canvas.getBoundingClientRect();
-        const sx = e.clientX - rect.left;
-        const sy = e.clientY - rect.top;
-        const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        const newScale = Math.min(8, Math.max(0.1, view.scale * factor));
-        view.x = sx - (sx - view.x) * (newScale / view.scale);
-        view.y = sy - (sy - view.y) * (newScale / view.scale);
-        view.scale = newScale;
-        updateZoomLabel();
+        const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        const ns = Math.min(8, Math.max(0.1, view.scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+        view.x = sx - (sx - view.x) * (ns / view.scale);
+        view.y = sy - (sy - view.y) * (ns / view.scale);
+        view.scale = ns;
         drawCanvas();
       }, { passive: false });
-
       window.addEventListener("keydown", (e) => {
-        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
         if (e.key === "Enter" && activePoints.length >= 2) finishActiveDrawing();
         if (e.key === "Escape") cancelActiveDrawing();
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") undoLastShape();
@@ -1017,62 +1046,37 @@
     function setTool(tool) {
       currentTool = tool;
       cancelActiveDrawing();
-      document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
-      const btn = document.getElementById("tool-" + tool);
-      if (btn) btn.classList.add("active");
+      document.querySelectorAll(".dock-tool").forEach(b => b.classList.remove("active"));
+      document.getElementById("tool-" + tool)?.classList.add("active");
       canvas.style.cursor = tool === "pan" ? "grab" : "crosshair";
-
-      const hints = {
-        pan: "Cuộn chuột để Zoom • Kéo để di chuyển bản vẽ",
-        scale: "Click 2 điểm trên đoạn kích thước đã biết để hiệu chuẩn tỷ lệ",
-        area: "Click từng đỉnh đa giác diện tích • Double-click hoặc Enter để khép kín",
-        deduct: "Click vẽ đa giác lỗ mở nằm bên trong vùng diện tích để trừ khối lượng",
-        linear: "Click các điểm dọc theo tường/ống • Double-click hoặc Enter để hoàn tất",
-        count: "Click trực tiếp lên bản vẽ để đếm cấu kiện"
+      const msgs = {
+        pan: "Sẵn sàng • Cuộn để Zoom, kéo để di chuyển",
+        area: "Đo Diện tích: Click từng đỉnh • Double-click hoặc Enter để khép kín",
+        rect: "Đo Hình chữ nhật: Click góc 1 và góc 2 đối diện",
+        linear: "Đo Chiều dài: Click dọc tuyến • Double-click hoặc Enter để xong",
+        count: "Đếm Cấu kiện: Click trực tiếp lên bản vẽ",
+        deduct: "Trừ lỗ mở: Vẽ đa giác nằm bên trong vùng diện tích",
+        scale: "Hiệu chuẩn tỷ lệ: Click 2 điểm trên đoạn kích thước đã biết"
       };
-      document.getElementById("active-tool-hint").textContent = hints[tool] || "";
+      document.getElementById("hud-ai-status-text").textContent = msgs[tool] || "";
     }
 
     function finishActiveDrawing() {
       if (currentTool === "deduct") {
         if (activePoints.length < 3) return cancelActiveDrawing();
-        const centroid = {
-          x: activePoints.reduce((a, b) => a + b.x, 0) / activePoints.length,
-          y: activePoints.reduce((a, b) => a + b.y, 0) / activePoints.length
-        };
-        const parent = state.shapes.find(s => s.sheetId === state.activeSheetId && s.type === "area" && pointInPolygon(centroid, s.points));
-        if (parent) {
-          parent.cutouts = parent.cutouts || [];
-          parent.cutouts.push([...activePoints]);
-          appendChat("Hệ thống", "Đã trừ diện tích lỗ mở vào vùng đo cha.");
-        } else {
-          alert("Vùng trừ lỗ mở phải nằm bên trong một đa giác Diện tích có sẵn!");
-        }
-        cancelActiveDrawing();
-        saveToStorage();
-        renderAll();
-        return;
+        const c = { x: activePoints.reduce((a, b) => a + b.x, 0) / activePoints.length, y: activePoints.reduce((a, b) => a + b.y, 0) / activePoints.length };
+        const parent = state.shapes.find(s => s.sheetId === state.activeSheetId && s.type === "area" && pointInPolygon(c, s.points));
+        if (parent) { parent.cutouts = parent.cutouts || []; parent.cutouts.push([...activePoints]); }
+        else alert("Vùng trừ lỗ mở phải nằm bên trong một đa giác Diện tích!");
+        cancelActiveDrawing(); saveToStorage(); renderAll(); return;
       }
-
-      const minPts = currentTool === "area" ? 3 : 2;
-      if (activePoints.length < minPts) return cancelActiveDrawing();
-      state.shapes.push({
-        id: "sh-" + Date.now(),
-        sheetId: state.activeSheetId,
-        conditionId: state.activeConditionId,
-        type: currentTool,
-        isPencil: false,
-        points: [...activePoints],
-        cutouts: []
-      });
-      cancelActiveDrawing();
-      saveToStorage();
-      renderAll();
+      if (activePoints.length < (currentTool === "area" ? 3 : 2)) return cancelActiveDrawing();
+      state.shapes.push({ id: "sh-" + Date.now(), sheetId: state.activeSheetId, conditionId: state.activeConditionId, type: currentTool, isPencil: false, points: [...activePoints], cutouts: [] });
+      cancelActiveDrawing(); saveToStorage(); renderAll();
     }
 
     function cancelActiveDrawing() {
-      activePoints = [];
-      scalePoints = [];
+      activePoints = []; scalePoints = []; rectStart = null;
       document.getElementById("btn-finish-draw").classList.add("hidden");
       document.getElementById("btn-cancel-draw").classList.add("hidden");
       drawCanvas();
@@ -1080,103 +1084,63 @@
 
     function undoLastShape() {
       const idx = [...state.shapes].reverse().findIndex(s => s.sheetId === state.activeSheetId);
-      if (idx >= 0) {
-        state.shapes.splice(state.shapes.length - 1 - idx, 1);
-        saveToStorage();
-        renderAll();
-      }
+      if (idx >= 0) { state.shapes.splice(state.shapes.length - 1 - idx, 1); saveToStorage(); renderAll(); }
     }
 
     function applyScaleCalibration() {
       const realM = parseFloat(document.getElementById("scale-real-meters").value);
       if (!realM || realM <= 0 || pendingScalePx <= 0) return;
-      const sheet = getActiveSheet();
-      sheet.pxPerMeter = pendingScalePx / realM;
-      scalePoints = [];
-      closeModal("modal-scale");
-      setTool("pan");
-      saveToStorage();
-      renderAll();
-      appendChat("Hệ thống", `Đã hiệu chuẩn tỷ lệ tờ "${sheet.name}": ${sheet.pxPerMeter.toFixed(1)} px = 1.00 m.`);
+      getActiveSheet().pxPerMeter = pendingScalePx / realM;
+      scalePoints = []; closeModal("modal-scale"); setTool("pan");
+      saveToStorage(); renderAll();
     }
 
-    // ==================== 3D BIM VIEW (THREE.JS) ====================
+    // ==================== 3D BIM (THREE.JS) ====================
     function rebuild3DScene() {
       const container = document.getElementById("three-container");
       if (!container) return;
       container.innerHTML = "";
-      const w = container.clientWidth || 800;
-      const h = container.clientHeight || 550;
-
+      const w = container.clientWidth || 800, h = container.clientHeight || 550;
       threeScene = new THREE.Scene();
-      threeScene.background = new THREE.Color(0x0b1120);
-
+      threeScene.background = new THREE.Color(0x050709);
       threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 2000);
       threeCamera.position.set(18, 22, 26);
-
       threeRenderer = new THREE.WebGLRenderer({ antialias: true });
       threeRenderer.setSize(w, h);
       container.appendChild(threeRenderer.domElement);
-
       threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
       threeControls.enableDamping = true;
-
-      threeScene.add(new THREE.AmbientLight(0xffffff, 0.75));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 0.7);
-      dirLight.position.set(20, 40, 20);
-      threeScene.add(dirLight);
+      threeScene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const dl = new THREE.DirectionalLight(0xffffff, 0.65); dl.position.set(20, 40, 20); threeScene.add(dl);
 
       const sheet = getActiveSheet();
       if (!sheet) return;
-      const ppm = sheet.pxPerMeter || 50;
-      const planW = sheet.width / ppm;
-      const planH = sheet.height / ppm;
-
-      // Ground plane with PDF/Plan texture
+      const ppm = sheet.pxPerMeter || 50, planW = sheet.width / ppm, planH = sheet.height / ppm;
       const img = sheetImages[sheet.id];
       if (img) {
         const tex = new THREE.CanvasTexture(img);
-        const planeGeo = new THREE.PlaneGeometry(planW, planH);
-        const planeMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
-        const plane = new THREE.Mesh(planeGeo, planeMat);
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(planW, planH), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
         plane.rotation.x = -Math.PI / 2;
         threeScene.add(plane);
       }
 
       threeGroup = new THREE.Group();
-      const to3D = (pt) => ({ x: pt.x / ppm - planW / 2, z: pt.y / ppm - planH / 2 });
-
+      const to3D = pt => ({ x: pt.x / ppm - planW / 2, z: pt.y / ppm - planH / 2 });
       state.shapes.filter(s => s.sheetId === sheet.id).forEach(sh => {
-        const cond = state.conditions.find(c => c.id === sh.conditionId) || { color: "#38bdf8", height: 3.0 };
-        const mat = new THREE.MeshLambertMaterial({
-          color: cond.color,
-          transparent: true,
-          opacity: sh.isPencil ? 0.45 : 0.85
-        });
-
+        const cond = state.conditions.find(c => c.id === sh.conditionId) || { color: "#62d4dc", height: 3.0 };
+        const mat = new THREE.MeshLambertMaterial({ color: cond.color, transparent: true, opacity: sh.isPencil ? 0.45 : 0.85 });
         if (sh.type === "area" && sh.points.length >= 3) {
           const shape2d = new THREE.Shape();
-          sh.points.forEach((p, i) => {
-            const v = to3D(p);
-            if (i === 0) shape2d.moveTo(v.x, -v.z);
-            else shape2d.lineTo(v.x, -v.z);
-          });
-          const extrude = new THREE.ExtrudeGeometry(shape2d, { depth: cond.height || 0.2, bevelEnabled: false });
-          const mesh = new THREE.Mesh(extrude, mat);
-          mesh.rotation.x = -Math.PI / 2;
-          mesh.position.y = 0.02;
-          threeGroup.add(mesh);
+          sh.points.forEach((p, i) => { const v = to3D(p); i === 0 ? shape2d.moveTo(v.x, -v.z) : shape2d.lineTo(v.x, -v.z); });
+          const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape2d, { depth: cond.height || 0.2, bevelEnabled: false }), mat);
+          mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.02; threeGroup.add(mesh);
         } else if (sh.type === "linear" && sh.points.length >= 2) {
-          const wallH = cond.height || 3.2;
-          const wallT = 0.22;
+          const wh = cond.height || 3.2;
           for (let i = 0; i < sh.points.length - 1; i++) {
-            const a = to3D(sh.points[i]);
-            const b = to3D(sh.points[i + 1]);
-            const len = Math.hypot(b.x - a.x, b.z - a.z);
+            const a = to3D(sh.points[i]), b = to3D(sh.points[i + 1]), len = Math.hypot(b.x - a.x, b.z - a.z);
             if (len < 0.05) continue;
-            const geo = new THREE.BoxGeometry(len, wallH, wallT);
-            const mesh = new THREE.Mesh(geo, mat);
-            mesh.position.set((a.x + b.x) / 2, wallH / 2, (a.z + b.z) / 2);
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, wh, 0.22), mat);
+            mesh.position.set((a.x + b.x) / 2, wh / 2, (a.z + b.z) / 2);
             mesh.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
             threeGroup.add(mesh);
           }
@@ -1184,331 +1148,281 @@
           const h3 = cond.height || 2.2;
           sh.points.forEach(p => {
             const v = to3D(p);
-            const geo = new THREE.CylinderGeometry(0.25, 0.25, h3, 12);
-            const mesh = new THREE.Mesh(geo, mat);
+            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, h3, 12), mat);
             mesh.position.set(v.x, h3 / 2, v.z);
             threeGroup.add(mesh);
           });
         }
       });
-
       threeScene.add(threeGroup);
-
       function animate() {
         if (document.getElementById("view-view3d").classList.contains("hidden")) return;
-        requestAnimationFrame(animate);
-        threeControls.update();
-        threeRenderer.render(threeScene, threeCamera);
+        requestAnimationFrame(animate); threeControls.update(); threeRenderer.render(threeScene, threeCamera);
       }
       animate();
     }
 
-    // ==================== BOQ & EXCEL EXPORT ====================
+    // ==================== BOQ & EXCEL ====================
     function renderBOQ() {
-      const includePencil = document.getElementById("include-pencil-boq")?.checked;
+      const inc = document.getElementById("include-pencil-boq")?.checked;
       const tbody = document.getElementById("boq-tbody");
       tbody.innerHTML = "";
       let subtotal = 0;
-
       state.conditions.forEach(cond => {
-        const shapes = state.shapes.filter(s => s.conditionId === cond.id && (includePencil || !s.isPencil));
-        const rawQty = shapes.reduce((sum, s) => sum + computeShapeMetric(s), 0);
-        const totalQty = rawQty * (1 + (cond.waste || 0) / 100);
+        const rawQty = state.shapes.filter(s => s.conditionId === cond.id && (inc || !s.isPencil)).reduce((a, s) => a + computeShapeMetric(s), 0);
+        const mult = cond.mult || 1;
+        const totalQty = rawQty * mult * (1 + (cond.waste || 0) / 100);
         const lineTotal = totalQty * (cond.unitPrice || 0);
         subtotal += lineTotal;
-
         const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-800/40";
+        tr.className = "hover:bg-[#131b23]";
         tr.innerHTML = `
-          <td class="p-3">
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-sm shrink-0" style="background:${cond.color}"></span>
-              <div>
-                <div class="font-semibold text-white">${cond.name}</div>
-                <div class="text-[11px] text-slate-400">${cond.trade}</div>
-              </div>
-            </div>
-          </td>
+          <td class="p-3"><div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm hatch-swatch" style="background-color:${cond.color}"></span><div><div class="font-semibold text-white">${cond.name}</div><div class="text-[10px] text-slate-400">${cond.trade}</div></div></div></td>
           <td class="p-3 text-slate-300">${cond.type === "area" ? "Diện tích" : cond.type === "linear" ? "Chiều dài" : "Đếm"}</td>
-          <td class="p-3 text-right font-mono text-slate-200">${rawQty.toFixed(2)}</td>
-          <td class="p-3 text-right">
-            <input type="number" value="${cond.waste}" min="0" step="0.5" onchange="updateCondField('${cond.id}','waste',this.value)" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-white" />
-          </td>
-          <td class="p-3 text-right font-mono font-bold text-cyan-300">${totalQty.toFixed(2)}</td>
-          <td class="p-3 text-slate-300">${cond.unit}</td>
-          <td class="p-3 text-right">
-            <input type="number" value="${cond.unitPrice}" step="1000" onchange="updateCondField('${cond.id}','unitPrice',this.value)" class="w-28 bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-right font-mono text-white" />
-          </td>
+          <td class="p-3 text-right font-mono">${rawQty.toFixed(2)}</td>
+          <td class="p-3 text-right"><input type="number" value="${mult}" min="1" onchange="updateCondField('${cond.id}','mult',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-right font-mono text-white" /></td>
+          <td class="p-3 text-right"><input type="number" value="${cond.waste}" min="0" step="0.5" onchange="updateCondField('${cond.id}','waste',this.value)" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-right font-mono text-white" /></td>
+          <td class="p-3 text-right font-mono font-bold text-[#62d4dc]">${totalQty.toFixed(2)}</td>
+          <td class="p-3">${cond.unit}</td>
+          <td class="p-3 text-right"><input type="number" value="${cond.unitPrice}" step="1000" onchange="updateCondField('${cond.id}','unitPrice',this.value)" class="w-24 bg-[#0b0f13] border border-[#243442] rounded px-2 py-0.5 text-right font-mono text-white" /></td>
           <td class="p-3 text-right font-mono font-bold text-emerald-400">${formatVND(lineTotal)}</td>
         `;
         tbody.appendChild(tr);
       });
-
       const vatPct = parseFloat(document.getElementById("boq-vat")?.value || 10);
       const vatAmt = subtotal * (vatPct / 100);
-      const grand = subtotal + vatAmt;
-
       document.getElementById("boq-subtotal").textContent = formatVND(subtotal);
       document.getElementById("boq-vat-amount").textContent = formatVND(vatAmt);
-      document.getElementById("boq-grandtotal").textContent = formatVND(grand);
-      document.getElementById("sidebar-total-cost").textContent = formatVND(grand);
+      document.getElementById("boq-grandtotal").textContent = formatVND(subtotal + vatAmt);
     }
 
     function updateCondField(id, field, val) {
       const c = state.conditions.find(x => x.id === id);
-      if (c) {
-        c[field] = parseFloat(val) || 0;
-        saveToStorage();
-        renderBOQ();
-      }
+      if (c) { c[field] = parseFloat(val) || 0; saveToStorage(); renderAll(); }
     }
 
     function exportBOQExcel() {
-      const includePencil = document.getElementById("include-pencil-boq")?.checked;
-      const rows = [["STT", "Hạng mục công việc", "Bộ môn", "Khối lượng đo", "Hao hụt (%)", "Khối lượng tổng", "ĐVT", "Đơn giá (VNĐ)", "Thành tiền (VNĐ)"]];
-      state.conditions.forEach((cond, idx) => {
-        const shapes = state.shapes.filter(s => s.conditionId === cond.id && (includePencil || !s.isPencil));
-        const rawQty = shapes.reduce((sum, s) => sum + computeShapeMetric(s), 0);
-        const r = idx + 2;
-        rows.push([
-          idx + 1,
-          cond.name,
-          cond.trade,
-          Number(rawQty.toFixed(2)),
-          cond.waste || 0,
-          { f: `D${r}*(1+E${r}/100)` },
-          cond.unit,
-          cond.unitPrice || 0,
-          { f: `F${r}*H${r}` }
-        ]);
+      const inc = document.getElementById("include-pencil-boq")?.checked;
+      const rows = [["STT", "Hạng mục", "Bộ môn", "KL Đo", "Hệ số/Sợi", "Hao hụt (%)", "KL Tổng", "ĐVT", "Đơn giá", "Thành tiền"]];
+      state.conditions.forEach((cond, i) => {
+        const raw = state.shapes.filter(s => s.conditionId === cond.id && (inc || !s.isPencil)).reduce((a, s) => a + computeShapeMetric(s), 0);
+        const r = i + 2;
+        rows.push([i + 1, cond.name, cond.trade, Number(raw.toFixed(2)), cond.mult || 1, cond.waste || 0, { f: `D${r}*E${r}*(1+F${r}/100)` }, cond.unit, cond.unitPrice || 0, { f: `G${r}*I${r}` }]);
       });
-      const lastRow = rows.length;
-      rows.push(["", "TỔNG CỘNG TRƯỚC THUẾ", "", "", "", "", "", "", { f: `SUM(I2:I${lastRow})` }]);
-
+      rows.push(["", "TỔNG CỘNG TRƯỚC THUẾ", "", "", "", "", "", "", "", { f: `SUM(J2:J${rows.length})` }]);
       const ws = XLSX.utils.aoa_to_sheet(rows);
-      ws["!cols"] = [{ wch: 5 }, { wch: 30 }, { wch: 20 }, { wch: 15 }, { wch: 12 }, { wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 20 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "BOQ_DuToan");
       XLSX.writeFile(wb, `${state.projectName.replace(/\s+/g, "_")}_BOQ.xlsx`);
     }
 
-    // ==================== AI VISION & CHAT (GEMINI CLIENT-SIDE) ====================
+    // ==================== GEMINI VISION AI & ASSISTANT ====================
     function openApiKeyModal() {
       document.getElementById("gemini-key-input").value = localStorage.getItem("gemini_api_key") || "";
       openModal("modal-apikey");
     }
-
     function saveApiKey() {
       const k = document.getElementById("gemini-key-input").value.trim();
-      if (k) localStorage.setItem("gemini_api_key", k);
-      else localStorage.removeItem("gemini_api_key");
-      closeModal("modal-apikey");
-      updateApiStatusUI();
+      if (k) localStorage.setItem("gemini_api_key", k); else localStorage.removeItem("gemini_api_key");
+      closeModal("modal-apikey"); updateApiStatusUI();
     }
-
     function updateApiStatusUI() {
-      const has = !!localStorage.getItem("gemini_api_key");
-      document.getElementById("api-status-text").textContent = has ? "Gemini: Đã kết nối" : "Cài Gemini Key";
+      document.getElementById("api-status-text").textContent = localStorage.getItem("gemini_api_key") ? "Gemini: Sẵn sàng" : "Gemini Key";
     }
 
     async function runAiVisionScan() {
       const apiKey = localStorage.getItem("gemini_api_key");
-      if (!apiKey) {
-        openApiKeyModal();
-        return;
-      }
-      const sheet = getActiveSheet();
-      const img = sheetImages[sheet.id];
+      if (!apiKey) { openApiKeyModal(); return; }
+      const sheet = getActiveSheet(), img = sheetImages[sheet.id];
       if (!img) return;
-
       const btn = document.getElementById("btn-ai-scan");
       btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang phân tích bản vẽ...`;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét...`;
+      document.getElementById("hud-ai-status-text").textContent = `AI Agent đang quét bản vẽ ${sheet.name}...`;
+      document.getElementById("ai-trace-steps").innerHTML = `<div>✓ view_sheet (${sheet.name})</div><div class="text-[#62d4dc] animate-pulse">⟳ vision_detect_shapes...</div>`;
 
       try {
         const b64 = img.toDataURL("image/jpeg", 0.8).split(",")[1];
-        const prompt = `Bạn là kỹ sư QS. Hãy phân tích ảnh bản vẽ kích thước ${sheet.width}x${sheet.height}px này và trả về JSON thuần (không markdown) gồm mảng "suggestions": [{"type":"area"|"count","label":"tên phòng hoặc cửa","points":[{"x":number,"y":number}]}] trong hệ tọa độ pixel 0..${sheet.width}, 0..${sheet.height} cho tối đa 4 phòng (area) và 4 cửa/thiết bị (count).`;
-
+        const prompt = `Phân tích bản vẽ ${sheet.width}x${sheet.height}px, trả về JSON thuần: {"suggestions":[{"type":"area"|"count","label":"tên","points":[{"x":number,"y":number}]}]} trong tọa độ pixel 0..${sheet.width}, 0..${sheet.height}.`;
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }]
-          })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }] })
         });
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error("AI không trả về JSON hợp lệ.");
-        const parsed = JSON.parse(jsonMatch[0]);
+        const m = text.match(/\{[\s\S]*\}/);
+        if (!m) throw new Error("AI không trả về JSON hợp lệ.");
+        const parsed = JSON.parse(m[0]);
         let added = 0;
         (parsed.suggestions || []).forEach((item, i) => {
-          if (!item.points || !item.points.length) return;
-          const condId = item.type === "area" ? state.conditions[0].id : (state.conditions.find(c => c.type === "count")?.id || state.conditions[0].id);
-          state.shapes.push({
-            id: `ai-${Date.now()}-${i}`,
-            sheetId: sheet.id,
-            conditionId: condId,
-            type: item.type === "area" ? "area" : "count",
-            isPencil: true,
-            confidence: 0.88,
-            label: item.label,
-            points: item.points,
-            cutouts: []
-          });
+          if (!item.points?.length) return;
+          const cid = item.type === "area" ? state.conditions[0].id : (state.conditions.find(c => c.type === "count")?.id || state.conditions[0].id);
+          state.shapes.push({ id: `ai-${Date.now()}-${i}`, sheetId: sheet.id, conditionId: cid, type: item.type === "area" ? "area" : "count", isPencil: true, confidence: 0.9, label: item.label, points: item.points, cutouts: [] });
           added++;
         });
-        saveToStorage();
-        renderAll();
-        appendChat("Gemini Vision", `Đã tạo ${added} nét chì gợi ý trên tờ "${sheet.name}". Vui lòng kiểm tra và bấm Duyệt.`);
+        document.getElementById("ai-trace-steps").innerHTML = `<div>✓ view_sheet (${sheet.name})</div><div>✓ measure_shapes ×${added} (nét chì)</div>`;
+        document.getElementById("ai-trace-time").textContent = "Vừa xong";
+        saveToStorage(); renderAll();
+        appendChat("Assistant", `Đã đặt ${added} nét chì lên tờ ${sheet.name}. Bấm "Duyệt" trên thanh tiêu đề để chốt khối lượng.`);
       } catch (err) {
         appendChat("Lỗi AI", err.message);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <span>AI Quét Bản Vẽ (Tạo nét chì)</span>`;
+        btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Quét AI`;
+        document.getElementById("hud-ai-status-text").textContent = "Sẵn sàng đo bóc";
       }
     }
 
     async function sendAiChat() {
-      const inp = document.getElementById("ai-chat-input");
-      const msg = inp.value.trim();
+      const inp = document.getElementById("ai-chat-input"), msg = inp.value.trim();
       if (!msg) return;
       inp.value = "";
       appendChat("Bạn", msg);
-
       const apiKey = localStorage.getItem("gemini_api_key");
-      if (!apiKey) {
-        appendChat("AI QS", "Chưa có Gemini API Key. Hãy bấm nút 'Gemini AI' trên thanh tiêu đề để kết nối.");
-        return;
-      }
+      if (!apiKey) { appendChat("Assistant", "Vui lòng nhập Gemini API Key trước."); return; }
       try {
         const sheet = getActiveSheet();
-        const context = `Dự án: ${state.projectName}. Tờ hiện tại: ${sheet?.name} (${sheet?.pxPerMeter?.toFixed(1)} px/m). Số nét đo: ${state.shapes.length}.`;
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: `Bạn là Kỹ sư QS Việt Nam. Bối cảnh: ${context}. Trả lời ngắn gọn, thực chiến câu hỏi: ${msg}` }] }] })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Bạn là Trợ lý QS OpenTakeoff. Tờ hiện tại: ${sheet?.name}, tổng nét đo: ${state.shapes.length}. Trả lời ngắn gọn: ${msg}` }] }] })
         });
         const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Không có phản hồi.";
-        appendChat("AI QS", reply);
-      } catch (err) {
-        appendChat("Lỗi", err.message);
-      }
+        appendChat("Assistant", data?.candidates?.[0]?.content?.parts?.[0]?.text || "Không có phản hồi.");
+      } catch (err) { appendChat("Lỗi", err.message); }
     }
 
     function appendChat(sender, text) {
       const box = document.getElementById("ai-chat-log");
       const div = document.createElement("div");
-      div.className = "bg-slate-800/70 rounded-lg p-2 border border-slate-700/60";
-      div.innerHTML = `<strong class="text-indigo-400">${sender}:</strong> ${text}`;
+      div.className = "rounded-xl p-2.5 border " + (sender === "Bạn" ? "bg-[#16242d] border-[#62d4dc]/30 text-white" : "bg-[#131b23] border-[#223240] text-slate-300");
+      div.innerHTML = `<strong class="text-[#62d4dc]">${sender}:</strong> ${text}`;
       box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+      const sc = document.getElementById("assistant-scroll");
+      sc.scrollTop = sc.scrollHeight;
     }
 
-    // ==================== PENCIL APPROVAL & UI RENDERING ====================
-    function approveShape(id) {
-      const s = state.shapes.find(x => x.id === id);
-      if (s) { s.isPencil = false; saveToStorage(); renderAll(); }
-    }
-
-    function deleteShape(id) {
-      state.shapes = state.shapes.filter(x => x.id !== id);
-      saveToStorage();
-      renderAll();
-    }
-
-    function approveAllPencils() {
-      state.shapes.forEach(s => { if (s.sheetId === state.activeSheetId) s.isPencil = false; });
-      saveToStorage();
-      renderAll();
-    }
-
-    function clearAllPencils() {
-      state.shapes = state.shapes.filter(s => !(s.sheetId === state.activeSheetId && s.isPencil));
-      saveToStorage();
-      renderAll();
-    }
+    // ==================== RENDER UI ====================
+    function approveShape(id) { const s = state.shapes.find(x => x.id === id); if (s) { s.isPencil = false; saveToStorage(); renderAll(); } }
+    function deleteShape(id) { state.shapes = state.shapes.filter(x => x.id !== id); saveToStorage(); renderAll(); }
+    function approveAllPencils() { state.shapes.forEach(s => { if (s.sheetId === state.activeSheetId) s.isPencil = false; }); saveToStorage(); renderAll(); }
+    function clearAllPencils() { state.shapes = state.shapes.filter(s => !(s.sheetId === state.activeSheetId && s.isPencil)); saveToStorage(); renderAll(); }
+    function toggleCondVis(id, e) { e.stopPropagation(); const c = state.conditions.find(x => x.id === id); if (c) { c.visible = c.visible === false ? true : false; saveToStorage(); renderAll(); } }
 
     function renderAll() {
-      document.getElementById("project-subtitle").textContent = `Dự án: ${state.projectName} • TT GROUP`;
       const sheet = getActiveSheet();
-      document.getElementById("sidebar-scale-label").textContent = sheet ? `${sheet.pxPerMeter.toFixed(1)} px = 1.00 m` : "Chưa có";
+      const sheetShapes = state.shapes.filter(s => s.sheetId === state.activeSheetId);
+      const sheetPencils = sheetShapes.filter(s => s.isPencil).length;
+      const totalPencils = state.shapes.filter(s => s.isPencil).length;
 
-      // Render Sheets
-      const sl = document.getElementById("sheet-list");
-      sl.innerHTML = "";
+      document.getElementById("project-title-top").textContent = state.projectName;
+      document.getElementById("project-subtitle-top").textContent = `${totalPencils} nét chì chờ duyệt • ${state.shapes.length} tổng đối tượng`;
+      document.getElementById("top-scale-label").textContent = sheet ? `${sheet.pxPerMeter.toFixed(1)} px = 1.00 m` : "Chưa có";
+      document.getElementById("top-keep-btn").textContent = `Duyệt ${sheetPencils}`;
+      document.getElementById("top-sugg-count").textContent = `${sheetPencils} đề xuất`;
+      document.getElementById("cond-sheet-badge").textContent = `• ${sheet?.name?.split(" ")[0] || ""}`;
+      document.getElementById("assistant-sheet-sub").textContent = sheet?.name || "";
+      document.getElementById("sheet-shape-count").textContent = `${sheetShapes.length} đối tượng trên tờ`;
+
+      // Top Sheet Select & Sheet Tabs Bar
+      const sel = document.getElementById("top-sheet-select");
+      const tabsBar = document.getElementById("sheet-tabs-bar");
+      sel.innerHTML = ""; tabsBar.innerHTML = "";
       state.sheets.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.id; opt.textContent = s.name; opt.selected = s.id === state.activeSheetId;
+        sel.appendChild(opt);
+
+        const pCount = state.shapes.filter(sh => sh.sheetId === s.id && sh.isPencil).length;
         const active = s.id === state.activeSheetId;
-        const div = document.createElement("div");
-        div.className = `px-2.5 py-2 rounded-lg cursor-pointer flex items-center justify-between transition ${active ? "bg-indigo-600/25 border border-indigo-500/40 text-white" : "hover:bg-slate-800/70 text-slate-300"}`;
-        div.onclick = () => { state.activeSheetId = s.id; renderAll(); fitCanvas(); };
-        div.innerHTML = `<span class="truncate font-medium"><i class="fa-regular fa-file-lines mr-1.5 text-indigo-400"></i>${s.name}</span>`;
-        sl.appendChild(div);
+        const tab = document.createElement("button");
+        tab.onclick = () => selectSheet(s.id);
+        tab.className = `px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1.5 shrink-0 transition ${active ? "bg-[#192530] text-white border border-[#2b3f50]" : "text-slate-400 hover:text-slate-200"}`;
+        tab.innerHTML = `<span>${s.name}</span>${pCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-[#62d4dc]/20 text-[#62d4dc] text-[10px] font-bold">${pCount}</span>` : ""}`;
+        tabsBar.appendChild(tab);
       });
 
-      // Render Conditions
+      // Double Count Check
+      const dupes = countPossibleDoubles(state.activeSheetId);
+      const dcChip = document.getElementById("double-count-chip");
+      dcChip.classList.toggle("hidden", dupes === 0);
+      document.getElementById("double-count-text").textContent = `${dupes} vị trí có thể đếm trùng`;
+
+      // Trade Filter Chips
+      const trades = ["Tất cả", ...new Set(state.conditions.map(c => c.trade))];
+      const tBox = document.getElementById("trade-filter-chips");
+      tBox.innerHTML = trades.map(t => `
+        <button onclick="state.activeTradeFilter='${t}'; renderAll();" class="px-2 py-0.5 rounded text-[10px] font-semibold transition ${state.activeTradeFilter === t ? "bg-[#62d4dc] text-[#041014]" : "bg-[#15202b] text-slate-400 hover:text-white"}">${t}</button>
+      `).join("");
+
+      // Conditions List
       const cl = document.getElementById("condition-list");
       cl.innerHTML = "";
-      state.conditions.forEach(c => {
+      state.conditions.filter(c => state.activeTradeFilter === "Tất cả" || c.trade === state.activeTradeFilter).forEach(c => {
         const active = c.id === state.activeConditionId;
-        const total = state.shapes.filter(s => s.conditionId === c.id && !s.isPencil).reduce((a, s) => a + computeShapeMetric(s), 0);
+        const val = state.shapes.filter(s => s.sheetId === state.activeSheetId && s.conditionId === c.id && !s.isPencil).reduce((a, s) => a + computeShapeMetric(s), 0) * (c.mult || 1);
         const div = document.createElement("div");
-        div.className = `p-2 rounded-lg cursor-pointer border transition ${active ? "bg-slate-800 border-indigo-500/60" : "bg-slate-900/50 border-slate-800 hover:border-slate-700"}`;
-        div.onclick = () => {
-          state.activeConditionId = c.id;
-          setTool(c.type);
-          renderAll();
-        };
+        div.onclick = () => { state.activeConditionId = c.id; setTool(c.type); renderAll(); };
+        div.className = `px-2 py-1.5 rounded-lg cursor-pointer flex items-center justify-between border transition ${active ? "bg-[#17242f] border-[#62d4dc]/60" : "bg-[#121920] border-transparent hover:border-[#243442]"}`;
         div.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2 truncate">
-              <span class="w-3 h-3 rounded-sm shrink-0" style="background:${c.color}"></span>
-              <span class="text-xs font-semibold text-white truncate">${c.name}</span>
-            </div>
-            <span class="text-[11px] font-mono font-bold text-cyan-300 ml-1">${total.toFixed(1)} ${c.unit}</span>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-4 h-4 rounded hatch-swatch border border-white/25 shrink-0" style="background-color:${c.color}"></span>
+            <span class="text-xs text-slate-100 font-medium truncate">${c.name}</span>
           </div>
-          <div class="text-[10px] text-slate-400 mt-0.5 flex justify-between">
-            <span>${c.trade}</span>
-            <span>${formatVND(c.unitPrice)}/${c.unit}</span>
+          <div class="flex items-center gap-2 shrink-0 ml-1">
+            <span class="text-[11px] font-mono text-[#62d4dc] font-bold">${val > 0 ? val.toFixed(1) + " " + c.unit : "—"}</span>
+            <button onclick="toggleCondVis('${c.id}', event)" class="text-slate-500 hover:text-white text-[11px]">
+              <i class="fa-solid ${c.visible === false ? "fa-eye-slash" : "fa-eye"}"></i>
+            </button>
           </div>
         `;
         cl.appendChild(div);
       });
 
-      // Render Right Dock Shapes
-      const shBox = document.getElementById("shape-list");
-      shBox.innerHTML = "";
-      const currentShapes = state.shapes.filter(s => s.sheetId === state.activeSheetId);
-      const pencils = currentShapes.filter(s => s.isPencil).length;
-      document.getElementById("pencil-count-badge").textContent = `${pencils} chờ duyệt`;
-
-      if (!currentShapes.length) {
-        shBox.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">Chưa có nét đo nào trên tờ này.</div>`;
-      } else {
-        currentShapes.forEach(sh => {
-          const cond = state.conditions.find(c => c.id === sh.conditionId) || { name: "Khác", color: "#38bdf8", unit: "" };
-          const val = computeShapeMetric(sh);
-          const card = document.createElement("div");
-          card.className = `p-2.5 rounded-lg border text-xs ${sh.isPencil ? "bg-amber-500/10 border-amber-500/35" : "bg-slate-800/50 border-slate-700/70"}`;
-          card.innerHTML = `
-            <div class="flex items-center justify-between">
-              <span class="font-semibold text-white truncate">${sh.label || cond.name}</span>
-              <span class="font-mono font-bold text-cyan-300">${val.toFixed(2)} ${cond.unit}</span>
-            </div>
-            <div class="flex items-center justify-between mt-1.5">
-              <span class="text-[10px] ${sh.isPencil ? "text-amber-300 font-semibold" : "text-emerald-400"}">
-                ${sh.isPencil ? `Nét chì AI (${Math.round((sh.confidence || 0.9) * 100)}%)` : "Đã duyệt"}
-              </span>
-              <div class="flex gap-1.5">
-                ${sh.isPencil ? `<button onclick="approveShape('${sh.id}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">Duyệt</button>` : ""}
-                <button onclick="deleteShape('${sh.id}')" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-rose-600 text-slate-200 text-[10px]">Xóa</button>
-              </div>
-            </div>
-          `;
-          shBox.appendChild(card);
-        });
+      // Selected Condition Inspector
+      const selC = state.conditions.find(c => c.id === state.activeConditionId) || state.conditions[0];
+      const insp = document.getElementById("condition-inspector");
+      if (selC) {
+        insp.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white truncate">${selC.name}</span>
+            <span class="text-[10px] text-slate-400">${selC.trade}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div><label class="text-[10px] text-slate-500 block">Cao 3D (m)</label><input type="number" step="0.1" value="${selC.height}" onchange="updateCondField('${selC.id}','height',this.value)" class="w-full bg-[#131b23] border border-[#243442] rounded px-1.5 py-1 text-white font-mono text-[11px]" /></div>
+            <div><label class="text-[10px] text-slate-500 block">Hệ số/Sợi</label><input type="number" min="1" value="${selC.mult || 1}" onchange="updateCondField('${selC.id}','mult',this.value)" class="w-full bg-[#131b23] border border-[#243442] rounded px-1.5 py-1 text-white font-mono text-[11px]" /></div>
+            <div><label class="text-[10px] text-slate-500 block">Hao hụt %</label><input type="number" step="0.5" value="${selC.waste}" onchange="updateCondField('${selC.id}','waste',this.value)" class="w-full bg-[#131b23] border border-[#243442] rounded px-1.5 py-1 text-white font-mono text-[11px]" /></div>
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-500 block">Đơn giá (VNĐ / ${selC.unit})</label>
+            <input type="number" step="1000" value="${selC.unitPrice}" onchange="updateCondField('${selC.id}','unitPrice',this.value)" class="w-full bg-[#131b23] border border-[#243442] rounded px-2 py-1 text-white font-mono text-[11px]" />
+          </div>
+        `;
       }
+
+      // Shapes in Right Assistant Dock
+      document.getElementById("shape-list-count").textContent = sheetShapes.length;
+      document.getElementById("pencil-count-badge").textContent = `${sheetPencils} chờ duyệt`;
+      const shBox = document.getElementById("shape-list");
+      shBox.innerHTML = sheetShapes.length ? "" : `<div class="text-[11px] text-slate-500 text-center py-4">Chưa có nét đo nào trên tờ này.</div>`;
+      sheetShapes.forEach(sh => {
+        const cond = state.conditions.find(c => c.id === sh.conditionId) || { name: "Khác", unit: "" };
+        const div = document.createElement("div");
+        div.className = `p-2 rounded-lg border text-[11px] ${sh.isPencil ? "bg-[#13222b] border-[#62d4dc]/35" : "bg-[#131b23] border-[#1f2d39]"}`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white truncate">${sh.label || cond.name}</span>
+            <span class="font-mono font-bold text-[#62d4dc]">${computeShapeMetric(sh).toFixed(2)} ${cond.unit}</span>
+          </div>
+          <div class="flex items-center justify-between mt-1">
+            <span class="text-[10px] ${sh.isPencil ? "text-[#62d4dc]" : "text-emerald-400"}">${sh.isPencil ? "Nét chì AI" : "Đã duyệt"}</span>
+            <div class="flex gap-1">
+              ${sh.isPencil ? `<button onclick="approveShape('${sh.id}')" class="px-1.5 py-0.5 rounded bg-[#62d4dc] text-[#041014] text-[10px] font-bold">Duyệt</button>` : ""}
+              <button onclick="deleteShape('${sh.id}')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-600 text-slate-300 text-[10px]">Xóa</button>
+            </div>
+          </div>
+        `;
+        shBox.appendChild(div);
+      });
 
       renderBOQ();
       renderBidChecks();
@@ -1516,52 +1430,35 @@
     }
 
     function renderBidChecks() {
-      const box = document.getElementById("bid-checks-list");
       const pencils = state.shapes.filter(s => s.isPencil).length;
-      const checks = [
-        { ok: state.sheets.length > 0, text: `Đã nạp ${state.sheets.length} tờ bản vẽ PDF/Mẫu` },
-        { ok: pencils === 0, text: pencils === 0 ? "Toàn bộ nét chì AI đã được duyệt sạch" : `Còn ${pencils} nét chì AI chưa duyệt` },
-        { ok: state.shapes.length > 0, text: `Đã thực hiện ${state.shapes.length} phép đo khối lượng` }
-      ];
-      box.innerHTML = checks.map(c => `
-        <div class="flex items-center gap-2 p-2 rounded-lg bg-slate-950/60 border border-slate-800">
-          <i class="fa-solid ${c.ok ? "fa-circle-check text-emerald-400" : "fa-triangle-exclamation text-amber-400"}"></i>
-          <span class="${c.ok ? "text-slate-200" : "text-amber-300"}">${c.text}</span>
-        </div>
-      `).join("");
+      document.getElementById("bid-checks-list").innerHTML = [
+        { ok: state.sheets.length > 0, text: `Đã nạp ${state.sheets.length} tờ bản vẽ` },
+        { ok: pencils === 0, text: pencils === 0 ? "Toàn bộ nét chì AI đã duyệt sạch" : `Còn ${pencils} nét chì AI chưa duyệt` },
+        { ok: state.shapes.length > 0, text: `Đã đo ${state.shapes.length} đối tượng` }
+      ].map(c => `<div class="p-2 rounded-lg bg-[#131b23] border border-[#223240] flex items-center gap-2"><i class="fa-solid ${c.ok ? "fa-circle-check text-emerald-400" : "fa-triangle-exclamation text-amber-400"}"></i><span>${c.text}</span></div>`).join("");
 
-      const rfiBox = document.getElementById("rfi-list");
-      rfiBox.innerHTML = state.rfis.map(r => `
-        <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between">
-          <div>
-            <div class="font-bold text-white">${r.id}: ${r.title}</div>
-            <div class="text-[11px] text-slate-400">${r.date} • ${r.status}</div>
-          </div>
-        </div>
-      `).join("");
+      document.getElementById("rfi-list").innerHTML = state.rfis.map(r => `<div class="p-2.5 rounded-lg bg-[#131b23] border border-[#223240]"><div class="font-bold text-white">${r.id}: ${r.title}</div><div class="text-[10px] text-slate-400">${r.date} • ${r.status}</div></div>`).join("");
     }
 
     function addRFI() {
-      const title = prompt("Nhập nội dung cần làm rõ bản vẽ (RFI):");
-      if (!title) return;
-      state.rfis.push({
-        id: `RFI-0${state.rfis.length + 1}`,
-        title,
-        status: "Mới tạo",
-        date: new Date().toISOString().slice(0, 10)
-      });
-      saveToStorage();
-      renderBidChecks();
+      const t = prompt("Nhập nội dung RFI:");
+      if (!t) return;
+      state.rfis.push({ id: `RFI-0${state.rfis.length + 1}`, title: t, status: "Mới tạo", date: new Date().toISOString().slice(0, 10) });
+      saveToStorage(); renderBidChecks();
     }
 
-    // ==================== MODALS & TABS ====================
     function switchMainTab(tab) {
       ["canvas", "view3d", "boq", "bid"].forEach(t => {
         document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
-        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+        document.getElementById("rail-" + t).classList.toggle("active", t === tab);
       });
       if (tab === "view3d") rebuild3DScene();
       if (tab === "canvas") resizeCanvas();
+    }
+
+    function toggleRightPanel(which) {
+      document.getElementById("panel-" + which).classList.toggle("hidden");
+      resizeCanvas();
     }
 
     function openConditionModal() { openModal("modal-condition"); }
@@ -1569,48 +1466,28 @@
       const name = document.getElementById("cond-name").value.trim();
       if (!name) return;
       const type = document.getElementById("cond-type").value;
-      const unit = type === "area" ? "m²" : type === "linear" ? "m" : "cái";
-      const cond = {
-        id: "cond-" + Date.now(),
-        name,
-        trade: document.getElementById("cond-trade").value,
-        type,
+      state.conditions.push({
+        id: "cond-" + Date.now(), name,
+        trade: document.getElementById("cond-trade").value, type,
         height: parseFloat(document.getElementById("cond-height").value) || 3.0,
+        mult: parseInt(document.getElementById("cond-mult").value) || 1,
         waste: parseFloat(document.getElementById("cond-waste").value) || 0,
         color: document.getElementById("cond-color").value,
         unitPrice: parseFloat(document.getElementById("cond-price").value) || 0,
-        unit
-      };
-      state.conditions.push(cond);
-      state.activeConditionId = cond.id;
-      closeModal("modal-condition");
-      saveToStorage();
-      renderAll();
+        unit: type === "area" ? "m²" : type === "linear" ? "m" : "cái",
+        visible: true
+      });
+      closeModal("modal-condition"); saveToStorage(); renderAll();
     }
 
     function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
     function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
-
-    function saveToStorage() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-    }
-
-    function loadFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = JSON.parse(raw);
-      } catch {}
-    }
-
-    function formatVND(n) {
-      return Math.round(n || 0).toLocaleString("vi-VN") + " ₫";
-    }
-
-    function hexToRgba(hex, alpha) {
-      const r = parseInt(hex.slice(1, 3), 16) || 56;
-      const g = parseInt(hex.slice(3, 5), 16) || 189;
-      const b = parseInt(hex.slice(5, 7), 16) || 248;
-      return `rgba(${r},${g},${b},${alpha})`;
+    function saveToStorage() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+    function loadFromStorage() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = JSON.parse(r); } catch {} }
+    function formatVND(n) { return Math.round(n || 0).toLocaleString("vi-VN") + " ₫"; }
+    function hexToRgba(hex, a) {
+      const r = parseInt(hex.slice(1, 3), 16) || 98, g = parseInt(hex.slice(3, 5), 16) || 212, b = parseInt(hex.slice(5, 7), 16) || 220;
+      return `rgba(${r},${g},${b},${a})`;
     }
 
     window.addEventListener("DOMContentLoaded", init);
