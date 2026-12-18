@@ -81,6 +81,12 @@
 
     <!-- Center: Sheet Picker, Scale Pill & Keep Suggestions Pill -->
     <div class="flex items-center gap-2 overflow-x-auto">
+      <button onclick="openCommandPalette()" class="px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1a2530] border border-[#243442] text-xs text-slate-300 flex items-center gap-1.5 shrink-0" title="Bảng lệnh nhanh (Ctrl+K)">
+        <i class="fa-solid fa-magnifying-glass text-[#62d4dc]"></i>
+        <span class="hidden xl:inline">Lệnh nhanh</span>
+        <kbd class="text-[10px] px-1 rounded bg-slate-800 text-slate-400 font-mono">Ctrl+K</kbd>
+      </button>
+
       <select id="top-sheet-select" onchange="selectSheet(this.value)" class="bg-[#131b23] border border-[#243442] rounded-lg px-2.5 py-1 text-xs text-slate-200 font-medium focus:outline-none focus:border-[#62d4dc] max-w-[200px]"></select>
 
       <button onclick="setTool('scale')" class="px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1a2530] border border-[#243442] text-xs text-slate-200 font-mono flex items-center gap-1.5 shrink-0" title="Hiệu chuẩn tỷ lệ 2 điểm">
@@ -459,7 +465,7 @@
           <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs" id="agents-grid"></div>
         </div>
 
-        <!-- 2. EMBEDDED MCP TOOLS (4 STAGES) -->
+        <!-- 2. EMBEDDED MCP TOOLS (4 STAGES) & FULL 1.0 DIRECTORY -->
         <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Công Cụ MCP (opentakeoff-mcp • 4 Giai đoạn)</h3>
@@ -468,6 +474,13 @@
             </button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs" id="mcp-tools-grid"></div>
+          <div class="pt-2 border-t border-[#1c2731] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-300">Danh bạ OpenTakeoff 1.0 MCP Tools (`discover_tools`)</span>
+              <input type="text" id="mcp-catalog-search" oninput="renderMcpCatalog()" placeholder="Tìm tool MCP (vd: propose, trace, export, schedule...)" class="w-64 bg-[#0b0f13] border border-[#243442] rounded-lg px-2.5 py-1 text-xs text-white" />
+            </div>
+            <div id="mcp-catalog-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1 text-[11px]"></div>
+          </div>
         </div>
 
         <!-- 3. SKILLS HUB & 4. LEGAL LIBRARY 2026 -->
@@ -690,6 +703,18 @@
         <button onclick="closeModal('modal-condition')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Đóng</button>
         <button onclick="saveNewCondition()" class="px-4 py-1.5 rounded-lg bg-[#62d4dc] text-[#041014] text-xs font-extrabold">Lưu</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMMAND PALETTE (CTRL+K) -->
+  <div id="modal-cmd-palette" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-start justify-center pt-20 p-4" onclick="if(event.target===this) closeModal('modal-cmd-palette')">
+    <div class="bg-[#0f151b] border border-[#62d4dc]/45 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="p-3 border-b border-[#1c2731] flex items-center gap-2">
+        <i class="fa-solid fa-magnifying-glass text-[#62d4dc]"></i>
+        <input type="text" id="cmd-palette-input" oninput="renderCommandPalette()" placeholder="Gõ lệnh, tên tờ bản vẽ, công cụ, agent hoặc MCP tool..." class="flex-1 bg-transparent text-xs text-white focus:outline-none" />
+        <kbd class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Esc</kbd>
+      </div>
+      <div id="cmd-palette-list" class="max-h-72 overflow-y-auto p-2 space-y-1 text-xs"></div>
     </div>
   </div>
 
@@ -2057,6 +2082,15 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
             <div><label class="text-[10px] text-slate-500 block">Hệ số/Sợi</label><input type="number" min="1" value="${selC.mult || 1}" onchange="updateCondField('${selC.id}','mult',this.value)" class="w-full bg-[#131b23] border border-[#243442] rounded px-1.5 py-1 text-white font-mono text-[11px]" /></div>
             <div><label class="text-[10px] text-slate-500 block">Hao hụt %</label><input type="number" step="0.5" value="${selC.waste}" onchange="updateCondField('${selC.id}','waste',this.value)" class="w-full bg-[#131b23] border border-[#243442] rounded px-1.5 py-1 text-white font-mono text-[11px]" /></div>
           </div>
+          ${selC.type === "linear" ? (() => {
+            const rawL = state.shapes.filter(s => s.sheetId === state.activeSheetId && s.conditionId === selC.id && !s.isPencil).reduce((a, s) => a + computeShapeMetric(s), 0);
+            const stick = selC.stickLen || 3.0;
+            const sticks = Math.ceil((rawL * (1 + (selC.waste || 0) / 100)) / stick);
+            return `<div class="grid grid-cols-2 gap-1.5 items-end bg-[#131b23] p-1.5 rounded border border-[#243442]">
+              <div><label class="text-[10px] text-slate-400 block">Cây ống (m)</label><input type="number" step="0.5" min="0.5" value="${stick}" onchange="updateCondField('${selC.id}','stickLen',this.value)" class="w-full bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-white font-mono text-[11px]" /></div>
+              <div class="text-right"><div class="text-[10px] text-slate-400">Số cây cần</div><div class="font-mono font-bold text-[#62d4dc]">${sticks} cây</div></div>
+            </div>`;
+          })() : ""}
           <div>
             <label class="text-[10px] text-slate-500 block">Đơn giá (VNĐ / ${selC.unit})</label>
             <input type="number" step="1000" value="${selC.unitPrice}" onchange="updateCondField('${selC.id}','unitPrice',this.value)" class="w-full bg-[#131b23] border border-[#243442] rounded px-2 py-1 text-white font-mono text-[11px]" />
@@ -2473,7 +2507,97 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
           <div class="text-[11px] text-slate-300 mt-0.5">${l.summary}</div>
         </div>
       `).join("");
+      renderMcpCatalog();
     }
+
+    const MCP_1_0_CATALOG = [
+      ["create_project", "setup", "Tạo dự án mới (0.9: load_plan)"],
+      ["upload_documents", "setup", "Nạp PDF bản vẽ vào dự án"],
+      ["get_annotations", "setup", "Lấy danh sách đối tượng & tổng hợp (0.9: list_shapes)"],
+      ["get_sheet_vectors", "setup", "Đọc nét vector PDF gốc"],
+      ["read_printed_scale", "setup", "Đọc ghi chú tỷ lệ in trên tờ"],
+      ["set_scale", "setup", "Gán & xác nhận tỷ lệ bản vẽ"],
+      ["get_sheet_image", "setup", "Render ảnh PNG tờ bản vẽ (0.9: view_sheet)"],
+      ["sheet_facts", "setup", "Thông tin tổng quan tờ (0.9: sheet_context)"],
+      ["get_sheet_graph", "setup", "Chỉ mục liên kết toàn bộ hồ sơ"],
+      ["open_tool_stage", "setup", "Mở nhóm công cụ stage (setup/measure/revise/handoff)"],
+      ["discover_tools", "setup", "Tìm công cụ theo tên"],
+      ["propose_takeoff", "measure", "Đề xuất nét chì đo diện tích/chiều dài/đếm"],
+      ["trace_room", "measure", "Dò tự động đường bao phòng từ vector PDF"],
+      ["propose_symbol_count", "measure", "Symbol Sweep: đếm hàng loạt ký hiệu mẫu"],
+      ["count_takeoff", "measure", "Đếm theo mã hiệu trên nhiều tờ (0.9: count_marks)"],
+      ["find_schedule", "measure", "Đọc bảng thống kê (Door/Finish Schedule)"],
+      ["resolve_tag", "measure", "Khớp mã hiệu phòng với bảng hoàn thiện"],
+      ["symbol_sweep", "measure", "Quét ký hiệu tương tự trên mặt bằng"],
+      ["correct_accepted_shapes", "revise", "Chỉnh sửa/cắt lỗ mở hình đã duyệt"],
+      ["withdraw_proposal", "revise", "Thu hồi nét chì đề xuất (0.9: delete_shape)"],
+      ["propose_condition_edit", "revise", "Đề xuất sửa thuộc tính & vật tư Condition"],
+      ["set_estimating_rule", "revise", "Áp dụng quy tắc dự toán (0.9: apply_rules)"],
+      ["propose_price_edit", "revise", "Đề xuất điều chỉnh đơn giá BOQ"],
+      ["set_bid_terms", "handoff", "Thiết lập thuế VAT, điều khoản thầu"],
+      ["export_takeoff", "handoff", "Xuất JSON / Excel BOQ có đơn giá"],
+      ["export_marked_set", "handoff", "Xuất bộ PDF đã đánh dấu (0.9: export_marked_pdf)"],
+      ["stitch_sheets", "handoff", "Ghép nối nhiều tờ bản vẽ liền kề"],
+      ["annotate", "handoff", "Gắn ghi chú/callout lên bản vẽ"]
+    ];
+
+    function renderMcpCatalog() {
+      const q = (document.getElementById("mcp-catalog-search")?.value || "").toLowerCase();
+      const box = document.getElementById("mcp-catalog-list");
+      if (!box) return;
+      box.innerHTML = MCP_1_0_CATALOG
+        .filter(([n, st, d]) => !q || n.includes(q) || st.includes(q) || d.toLowerCase().includes(q))
+        .map(([n, st, d]) => `
+          <div class="p-2 rounded-lg bg-[#131b23] border border-[#223240] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-mono text-[#62d4dc] font-bold truncate">${n} <span class="text-[9px] text-slate-500 uppercase">[${st}]</span></div>
+              <div class="text-[10px] text-slate-400 truncate">${d}</div>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    function openCommandPalette() {
+      openModal("modal-cmd-palette");
+      const inp = document.getElementById("cmd-palette-input");
+      inp.value = "";
+      renderCommandPalette();
+      setTimeout(() => inp.focus(), 30);
+    }
+
+    function renderCommandPalette() {
+      const q = (document.getElementById("cmd-palette-input")?.value || "").toLowerCase();
+      const items = [
+        { label: "Tab: 2D Bản vẽ", icon: "fa-compass-drafting", run: () => switchMainTab("canvas") },
+        { label: "Tab: Mô hình 3D BIM", icon: "fa-cubes", run: () => switchMainTab("view3d") },
+        { label: "Tab: Dự toán BOQ & Xuất Excel", icon: "fa-table-list", run: () => switchMainTab("boq") },
+        { label: "Tab: Thống kê Thép & Bê tông QS", icon: "fa-bars-staggered", run: () => switchMainTab("rebar") },
+        { label: "Tab: Hồ sơ Thầu & RFI", icon: "fa-file-signature", run: () => switchMainTab("bid") },
+        { label: "Tab: MCP, Agents, Skills & Pháp luật 2026", icon: "fa-microchip", run: () => switchMainTab("mcp") },
+        { label: "Công cụ: Symbol Sweep (Quét ký hiệu mẫu)", icon: "fa-crosshairs", run: () => { switchMainTab("canvas"); setTool("sweep"); } },
+        { label: "Công cụ: Hiệu chuẩn tỷ lệ 2 điểm", icon: "fa-ruler-combined", run: () => { switchMainTab("canvas"); setTool("scale"); } },
+        { label: "Thư viện: Nạp 9 Bộ môn Chuẩn VN", icon: "fa-layer-group", run: () => openTemplateModal() },
+        { label: "AI: Kết nối Tài khoản AI Đa Nền Tảng", icon: "fa-key", run: () => openApiKeyModal() },
+        { label: "AI: Chạy Đa Tác Tử (Agent Swarm)", icon: "fa-users-gear", run: () => runAgentSwarm() },
+        ...state.sheets.map(s => ({ label: `Tờ bản vẽ: ${s.name}`, icon: "fa-file-lines", run: () => { switchMainTab("canvas"); selectSheet(s.id); } }))
+      ];
+      window._cmdActions = items.filter(it => !q || it.label.toLowerCase().includes(q));
+      document.getElementById("cmd-palette-list").innerHTML = window._cmdActions.map((it, i) => `
+        <button onclick="window._cmdActions[${i}].run(); closeModal('modal-cmd-palette');" class="w-full px-3 py-2 rounded-lg bg-[#131b23] hover:bg-[#1c2936] text-left text-slate-200 flex items-center gap-2.5 transition">
+          <i class="fa-solid ${it.icon} text-[#62d4dc] w-4 text-center"></i>
+          <span>${it.label}</span>
+        </button>
+      `).join("");
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openCommandPalette();
+      } else if (e.key === "Escape") {
+        closeModal("modal-cmd-palette");
+      }
+    });
 
     function toggleRightPanel(which) {
       document.getElementById("panel-" + which).classList.toggle("hidden");
