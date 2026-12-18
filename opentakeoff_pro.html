@@ -344,6 +344,18 @@
             </table>
           </div>
         </div>
+
+        <!-- ALTERNATES (PHÁT SINH TĂNG / GIẢM - TƯƠNG ĐƯƠNG alternates.js) -->
+        <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Hạng Mục Tùy Chọn / Phát Sinh (Alternates — Add / Deduct)</h3>
+              <p class="text-[11px] text-slate-400">Bật/tắt để tính ngay vào Tổng giá trị dự thầu (VD: Nâng cấp đá Granite, Bổ sung mái sảnh, Giảm trừ hạng mục).</p>
+            </div>
+            <button onclick="addAlternatePrompt()" class="px-2.5 py-1 rounded bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/35 text-amber-300 text-xs font-semibold">+ Thêm Alternate</button>
+          </div>
+          <div id="alternates-list" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
+        </div>
       </section>
 
       <!-- VIEW 3B: REBAR & CONCRETE QS (TOOL XÂY DỰNG QS INTEGRATION) -->
@@ -516,7 +528,10 @@
         <!-- 3. SKILLS HUB & 4. LEGAL LIBRARY 2026 -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">3. Kỹ Năng Chuyên Ngành (Skills — Bật để tiêm vào AI)</h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">3. Kỹ Năng Chuyên Ngành (Skills — Bật để tiêm vào AI)</h3>
+              <button onclick="addCustomSkillPrompt()" class="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/35 text-[10px] font-bold">+ Nạp Skill mới</button>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" id="skills-grid"></div>
           </div>
           <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl p-4 space-y-3">
@@ -1518,11 +1533,60 @@
         `;
         tbody.appendChild(tr);
       });
+      const altDelta = (state.alternates || []).filter(a => a.enabled).reduce((s, a) => s + (a.amount || 0), 0);
       const vatPct = parseFloat(document.getElementById("boq-vat")?.value || 10);
-      const vatAmt = subtotal * (vatPct / 100);
+      const basePlusAlt = subtotal + altDelta;
+      const vatAmt = basePlusAlt * (vatPct / 100);
       document.getElementById("boq-subtotal").textContent = formatVND(subtotal);
       document.getElementById("boq-vat-amount").textContent = formatVND(vatAmt);
-      document.getElementById("boq-grandtotal").textContent = formatVND(subtotal + vatAmt);
+      document.getElementById("boq-grandtotal").textContent = formatVND(basePlusAlt + vatAmt);
+      renderAlternates();
+    }
+
+    function renderAlternates() {
+      if (!Array.isArray(state.alternates)) {
+        state.alternates = [
+          { id: "alt-1", name: "ALT-01: Nâng cấp gạch Granite bóng kính 800x800", amount: 45000000, enabled: false },
+          { id: "alt-2", name: "ALT-02: Giảm trừ không lắp đặt trần hành lang tầng 1", amount: -18500000, enabled: false }
+        ];
+      }
+      const box = document.getElementById("alternates-list");
+      if (!box) return;
+      box.innerHTML = state.alternates.map(a => `
+        <div onclick="toggleAlternate('${a.id}')" class="p-2.5 rounded-lg border cursor-pointer flex items-center justify-between transition ${a.enabled ? "bg-[#172631] border-[#62d4dc]" : "bg-[#131b23] border-[#223240] opacity-75"}">
+          <div class="flex items-center gap-2 min-w-0">
+            <input type="checkbox" ${a.enabled ? "checked" : ""} class="rounded text-[#62d4dc] pointer-events-none" />
+            <span class="truncate font-medium text-white">${a.name}</span>
+          </div>
+          <span class="font-mono font-bold ml-2 shrink-0 ${a.amount >= 0 ? "text-emerald-400" : "text-rose-400"}">${a.amount >= 0 ? "+" : ""}${formatVND(a.amount)}</span>
+        </div>
+      `).join("");
+    }
+
+    function toggleAlternate(id) {
+      const a = (state.alternates || []).find(x => x.id === id);
+      if (a) { a.enabled = !a.enabled; saveToStorage(); renderBOQ(); }
+    }
+
+    function addAlternatePrompt() {
+      const name = prompt("Tên hạng mục phát sinh / tùy chọn (VD: ALT-03 Bổ sung mái sảnh):");
+      if (!name) return;
+      const amount = parseFloat(prompt("Giá trị tăng (+) hoặc giảm (-) (VNĐ):", "25000000")) || 0;
+      state.alternates = state.alternates || [];
+      state.alternates.push({ id: `alt-${Date.now()}`, name, amount, enabled: true });
+      saveToStorage(); renderBOQ();
+    }
+
+    function addCustomSkillPrompt() {
+      const name = prompt("Tên Kỹ năng / Quy tắc công ty mới:");
+      if (!name) return;
+      const rule = prompt("Nội dung hướng dẫn / quy tắc áp dụng cho AI:");
+      if (!rule) return;
+      const id = "custom-" + Date.now();
+      SKILLS_REGISTRY.push({ id, name, rule });
+      activeSkillIds.push(id);
+      renderMcpHub();
+      appendChat("Hệ thống", `Đã nạp & bật kỹ năng mới: **${name}**.`);
     }
 
     function updateCondField(id, field, val) {
