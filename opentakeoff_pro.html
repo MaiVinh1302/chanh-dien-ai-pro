@@ -113,6 +113,11 @@
         <span class="hidden md:inline">Nạp nhiều File</span>
         <input type="file" id="pdf-upload" accept="application/pdf,image/*" multiple class="hidden" />
       </label>
+      <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-cyan-500/40 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition" title="Nạp trực tiếp file CAD .DXF (bóc Layer, Chiều dài, Diện tích, Block)">
+        <i class="fa-solid fa-compass-drafting"></i>
+        <span class="hidden md:inline">Nạp .DXF</span>
+        <input type="file" id="dxf-upload" accept=".dxf" onchange="handleDxfUpload(event)" class="hidden" />
+      </label>
       <button onclick="exportProjectJSON()" class="px-2 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-slate-300 text-xs" title="Lưu dự án JSON">
         <i class="fa-solid fa-download"></i>
       </button>
@@ -218,6 +223,12 @@
           <button onclick="switchMainTab('view3d')" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-cyan-300 flex items-center justify-center text-[11px] font-extrabold" title="Chuyển nhanh sang 3D BIM">
             3D
           </button>
+          <button onclick="toggleOverlayDiffPanel()" id="btn-overlay-diff" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-rose-300 flex items-center justify-center text-xs" title="Chồng 2 bản vẽ so sánh phát sinh (Overlay Diff)">
+            <i class="fa-solid fa-clone"></i>
+          </button>
+          <button onclick="toggleDxfPanel()" id="btn-dxf-panel" class="hidden w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 flex items-center justify-center text-xs" title="Quản lý Layer &amp; Block .DXF">
+            <i class="fa-solid fa-layer-group"></i>
+          </button>
         </div>
 
         <!-- FLOATING BOTTOM-CENTER GLASS TOOL DOCK -->
@@ -273,17 +284,71 @@
           <span class="text-slate-600">•</span>
           <span id="sheet-shape-count" class="text-[#62d4dc]">0 đối tượng</span>
         </div>
+
+        <!-- FLOATING OVERLAY DIFF PANEL (Rev1 vs Rev2) -->
+        <div id="overlay-diff-panel" class="hidden floating-hud absolute top-12 left-14 w-80 bg-[#0f151b]/95 backdrop-blur border border-rose-500/40 rounded-xl shadow-2xl p-3 space-y-2.5 z-20 text-xs">
+          <div class="flex items-center justify-between border-b border-[#1c2731] pb-1.5">
+            <span class="font-bold text-rose-300"><i class="fa-solid fa-clone mr-1"></i> So Sánh Phát Sinh (Overlay Diff)</span>
+            <button onclick="toggleOverlayDiffPanel()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="text-[10px] text-slate-400">Chồng bản vẽ mới (Cyan) lên bản vẽ nền hiện tại (Đỏ) để kiểm soát phát sinh theo NĐ 206/2026 &amp; NĐ 210/2026.</div>
+          <div>
+            <label class="text-[10px] text-slate-400">Chọn bản vẽ đối chiếu (Rev2)</label>
+            <select id="diff-rev2-select" onchange="updateOverlayDiff()" class="w-full mt-0.5 bg-[#0b0f13] border border-[#243442] rounded px-2 py-1 text-xs text-white"></select>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div><label class="text-[10px] text-slate-400">Độ mờ (%)</label><input id="diff-opacity" type="range" min="10" max="95" value="55" oninput="updateOverlayDiff()" class="w-full accent-rose-400" /></div>
+            <div><label class="text-[10px] text-slate-400">Dịch X (px)</label><input id="diff-dx" type="number" value="0" onchange="updateOverlayDiff()" class="w-full bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-[11px] font-mono" /></div>
+            <div><label class="text-[10px] text-slate-400">Dịch Y (px)</label><input id="diff-dy" type="number" value="0" onchange="updateOverlayDiff()" class="w-full bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-[11px] font-mono" /></div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="computeOverlayPixelDiff()" class="flex-1 py-1.5 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-semibold text-[11px]">
+              <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Quét % Sai Khác
+            </button>
+            <button onclick="disableOverlayDiff()" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">Tắt</button>
+          </div>
+          <div id="diff-result-box" class="hidden p-2 rounded bg-[#0b0f13] border border-[#1c2731] text-[11px] text-slate-200"></div>
+        </div>
+
+        <!-- FLOATING DXF LAYER & BLOCK TAKEOFF PANEL -->
+        <div id="dxf-panel" class="hidden floating-hud absolute top-12 right-3 w-80 max-h-[75vh] flex flex-col bg-[#0f151b]/95 backdrop-blur border border-cyan-500/40 rounded-xl shadow-2xl p-3 space-y-2 z-20 text-xs">
+          <div class="flex items-center justify-between border-b border-[#1c2731] pb-1.5">
+            <span class="font-bold text-cyan-300"><i class="fa-solid fa-compass-drafting mr-1"></i> Bóc Tách CAD .DXF (Layer/Block)</span>
+            <button onclick="toggleDxfPanel()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div id="dxf-meta" class="text-[10px] text-slate-400">Chưa nạp file .DXF</div>
+          <div id="dxf-layer-list" class="flex-1 overflow-y-auto space-y-1.5 max-h-72 pr-1"></div>
+        </div>
       </section>
 
       <!-- VIEW 2: 3D BIM TAKEOFF -->
       <section id="view-view3d" class="hidden flex-1 flex flex-col overflow-hidden relative">
-        <div class="h-10 border-b border-[#1c2731] bg-[#0d1318] px-4 flex items-center justify-between shrink-0 text-xs">
-          <span class="font-bold text-[#62d4dc]"><i class="fa-solid fa-cubes mr-1.5"></i> Mô hình 3D Khối lượng trên Mặt bằng</span>
-          <button onclick="rebuild3DScene()" class="px-2.5 py-1 rounded bg-[#62d4dc]/15 hover:bg-[#62d4dc]/25 text-[#62d4dc] border border-[#62d4dc]/35 font-semibold">
-            <i class="fa-solid fa-arrows-rotate mr-1"></i> Cập nhật 3D
-          </button>
+        <div class="h-10 border-b border-[#1c2731] bg-[#0d1318] px-4 flex items-center justify-between shrink-0 text-xs gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-[#62d4dc]"><i class="fa-solid fa-cubes mr-1.5"></i> Mô hình 3D BIM &amp; .IFC</span>
+            <span id="ifc-summary-badge" class="hidden px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-mono">0 cấu kiện IFC</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label class="cursor-pointer px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-semibold flex items-center gap-1">
+              <i class="fa-solid fa-cube"></i> Nạp File .IFC
+              <input type="file" id="ifc-upload" accept=".ifc" onchange="handleIfcUpload(event)" class="hidden" />
+            </label>
+            <button onclick="pushIfcToBOQ()" id="btn-ifc-boq" class="hidden px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold">
+              <i class="fa-solid fa-file-export mr-1"></i> Đẩy IFC → BOQ
+            </button>
+            <button onclick="rebuild3DScene()" class="px-2.5 py-1 rounded bg-[#62d4dc]/15 hover:bg-[#62d4dc]/25 text-[#62d4dc] border border-[#62d4dc]/35 font-semibold">
+              <i class="fa-solid fa-arrows-rotate mr-1"></i> Cập nhật 3D
+            </button>
+          </div>
         </div>
         <div id="three-container" class="flex-1 relative bg-[#050709]"></div>
+        <div id="ifc-inspector" class="hidden absolute bottom-3 left-3 max-w-md bg-[#0f151b]/95 border border-emerald-500/40 rounded-xl p-3 text-xs shadow-2xl z-20 space-y-1">
+          <div class="flex items-center justify-between gap-4 border-b border-[#1c2731] pb-1">
+            <span class="font-bold text-emerald-300" id="ifc-insp-title">Cấu kiện IFC</span>
+            <button onclick="document.getElementById('ifc-inspector').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div id="ifc-insp-body" class="text-[11px] text-slate-200 font-mono whitespace-pre-wrap"></div>
+        </div>
       </section>
 
       <!-- VIEW 3: BOQ & ESTIMATING -->
@@ -509,6 +574,37 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- 1D REBAR CUTTING STOCK OPTIMIZER (11.7m / 12m) -->
+        <div id="rebar-cutopt-panel" class="bg-[#0f151b] border border-emerald-500/35 rounded-xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center"><i class="fa-solid fa-scissors"></i></span>
+              <div>
+                <div class="text-xs font-bold text-white">Tối Ưu Cắt Thép 1D (Cutting Stock — Chuẩn TT 09/2024/TT-BXD)</div>
+                <div class="text-[10px] text-slate-400">Tự động ghép thanh cắt từ Bảng Thép (First-Fit Decreasing) để giảm đề-xê và đối chiếu định mức hao hụt.</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <label class="text-[10px] text-slate-400">Cây chuẩn (m):</label>
+              <select id="cutopt-stock" class="bg-[#0b0f13] border border-[#243442] rounded px-2 py-1 text-xs text-white font-mono">
+                <option value="11.7" selected>11.7 m (VN)</option>
+                <option value="12.0">12.0 m</option>
+                <option value="6.0">6.0 m</option>
+              </select>
+              <label class="text-[10px] text-slate-400">Mạch cắt (mm):</label>
+              <input id="cutopt-kerf" type="number" value="5" min="0" max="20" class="w-14 bg-[#0b0f13] border border-[#243442] rounded px-2 py-1 text-xs text-white font-mono" />
+              <button onclick="runRebarCutOptimization()" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#041014] font-extrabold text-xs">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Tối Ưu Cắt Thép
+              </button>
+              <button onclick="exportCutOptCsv()" class="px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-slate-200 text-xs">
+                <i class="fa-solid fa-file-csv mr-1"></i> Xuất Sơ Đồ Cắt
+              </button>
+            </div>
+          </div>
+          <div id="cutopt-summary" class="hidden grid grid-cols-2 md:grid-cols-4 gap-2 text-xs"></div>
+          <div id="cutopt-results" class="hidden max-h-60 overflow-y-auto space-y-1.5 text-[11px] font-mono"></div>
         </div>
 
         <!-- REBAR SCHEDULE TABLE -->
@@ -1337,6 +1433,17 @@
         ctx.drawImage(img, 0, 0, sheet.width, sheet.height);
         ctx.restore();
       }
+      if (typeof overlayDiffState !== "undefined" && overlayDiffState.enabled && overlayDiffState.rev2SheetId) {
+        const img2 = sheetImages[overlayDiffState.rev2SheetId];
+        if (img2) {
+          ctx.save();
+          ctx.globalAlpha = overlayDiffState.opacity;
+          ctx.globalCompositeOperation = "screen";
+          ctx.filter = "sepia(1) hue-rotate(140deg) saturate(3)";
+          ctx.drawImage(img2, overlayDiffState.dx || 0, overlayDiffState.dy || 0, sheet.width, sheet.height);
+          ctx.restore();
+        }
+      }
 
       const sheetShapes = state.shapes.filter(sh => sh.sheetId === sheet.id);
       sheetShapes.forEach(sh => {
@@ -1680,6 +1787,7 @@
         }
       });
       threeScene.add(threeGroup);
+      if (typeof renderIfcMeshes === "function") renderIfcMeshes(threeScene, threeCamera, threeRenderer, threeControls);
       function animate() {
         if (document.getElementById("view-view3d").classList.contains("hidden")) return;
         requestAnimationFrame(animate); threeControls.update(); threeRenderer.render(threeScene, threeCamera);
@@ -3344,6 +3452,497 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
         });
         saveToStorage(); dvdRenderLists(); alert("Đã nạp thành công dữ liệu vinh_rebar_db.csv!");
       });
+    }
+
+    // ==================== 1D REBAR CUTTING OPTIMIZER (TT 09/2024) ====================
+    let lastCutOptPlan = [];
+    function runRebarCutOptimization() {
+      const list = ensureRebarList();
+      if (!list.length) return alert("Bảng thép đang trống. Hãy quét PDF hoặc đẩy từ DVD Rebar Studio trước.");
+      const stockLen = Math.max(3, parseFloat(document.getElementById("cutopt-stock")?.value) || 11.7);
+      const kerfM = Math.max(0, (parseFloat(document.getElementById("cutopt-kerf")?.value) || 5) / 1000);
+      const byDia = {};
+      list.forEach(r => {
+        const d = Number(r.dia) || 10, len = Number(r.length) || 0, cnt = (Number(r.qty) || 0) * (Number(r.count) || 0);
+        if (len <= 0 || cnt <= 0) return;
+        byDia[d] = byDia[d] || [];
+        for (let i = 0; i < cnt; i++) {
+          if (len <= stockLen) {
+            byDia[d].push({ len, label: `${r.element}-${r.mark}` });
+          } else {
+            const lap = Math.min(1.2, (40 * d) / 1000);
+            let rem = len;
+            while (rem > stockLen) {
+              byDia[d].push({ len: stockLen, label: `${r.element}-${r.mark}(Nối)` });
+              rem = rem - stockLen + lap;
+            }
+            if (rem > 0.05) byDia[d].push({ len: Number(rem.toFixed(3)), label: `${r.element}-${r.mark}` });
+          }
+        }
+      });
+
+      lastCutOptPlan = [];
+      let totalDemandKg = 0, totalStockKg = 0, totalBars = 0;
+      const diaKeys = Object.keys(byDia).map(Number).sort((a, b) => a - b);
+      diaKeys.forEach(d => {
+        const pieces = byDia[d].sort((a, b) => b.len - a.len);
+        const bins = [];
+        pieces.forEach(p => {
+          let placed = false;
+          for (const bin of bins) {
+            const need = bin.cuts.length ? p.len + kerfM : p.len;
+            if (bin.rem >= need - 1e-6) {
+              bin.cuts.push(p);
+              bin.rem = Number((bin.rem - need).toFixed(3));
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) bins.push({ cuts: [p], rem: Number((stockLen - p.len).toFixed(3)) });
+        });
+        const uw = unitWeightKgPerM(d);
+        const demandLen = pieces.reduce((s, x) => s + x.len, 0);
+        const stockTotalLen = bins.length * stockLen;
+        totalDemandKg += demandLen * uw;
+        totalStockKg += stockTotalLen * uw;
+        totalBars += bins.length;
+        const normPct = d <= 10 ? 2.0 : (d <= 18 ? 2.5 : 3.0);
+        const wastePct = stockTotalLen > 0 ? ((stockTotalLen - demandLen) / stockTotalLen) * 100 : 0;
+        lastCutOptPlan.push({ dia: d, stockLen, bars: bins.length, demandKg: demandLen * uw, stockKg: stockTotalLen * uw, wastePct, normPct, bins });
+      });
+
+      const avgWaste = totalStockKg > 0 ? ((totalStockKg - totalDemandKg) / totalStockKg) * 100 : 0;
+      const sumBox = document.getElementById("cutopt-summary");
+      const resBox = document.getElementById("cutopt-results");
+      sumBox.classList.remove("hidden"); resBox.classList.remove("hidden");
+      sumBox.innerHTML = `
+        <div class="p-2 rounded-lg bg-[#131b23] border border-[#1f2d39]"><div class="text-[10px] text-slate-400">Tổng số cây (${stockLen}m)</div><div class="text-sm font-extrabold text-emerald-300 font-mono">${totalBars} cây</div></div>
+        <div class="p-2 rounded-lg bg-[#131b23] border border-[#1f2d39]"><div class="text-[10px] text-slate-400">Thép thiết kế</div><div class="text-sm font-extrabold text-white font-mono">${totalDemandKg.toFixed(1)} kg</div></div>
+        <div class="p-2 rounded-lg bg-[#131b23] border border-[#1f2d39]"><div class="text-[10px] text-slate-400">Thép cần nhập kho</div><div class="text-sm font-extrabold text-amber-300 font-mono">${totalStockKg.toFixed(1)} kg</div></div>
+        <div class="p-2 rounded-lg bg-[#131b23] border border-[#1f2d39]"><div class="text-[10px] text-slate-400">Tỷ lệ đề-xê thực tế</div><div class="text-sm font-extrabold ${avgWaste <= 3 ? "text-emerald-300" : "text-rose-300"} font-mono">${avgWaste.toFixed(2)}%</div></div>
+      `;
+      resBox.innerHTML = lastCutOptPlan.map(g => {
+        const badge = g.wastePct <= g.normPct
+          ? `<span class="text-emerald-300">Đạt ĐM TT09 (${g.normPct}%)</span>`
+          : `<span class="text-rose-300">Vượt ĐM TT09 (${g.normPct}%)</span>`;
+        const preview = g.bins.slice(0, 6).map((b, idx) => {
+          const segs = b.cuts.map(c => `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/35 text-cyan-200">${c.len}m (${c.label})</span>`).join(" ");
+          return `<div class="flex flex-wrap items-center gap-1 py-0.5 border-b border-[#1c2731]/60"><span class="text-slate-400 w-12">Cây #${idx + 1}:</span>${segs}<span class="text-amber-300 ml-auto">Dư ${b.rem}m</span></div>`;
+        }).join("");
+        const more = g.bins.length > 6 ? `<div class="text-[10px] text-slate-400 italic">... và ${g.bins.length - 6} cây khác (Xuất CSV để xem toàn bộ).</div>` : "";
+        return `<div class="p-2 rounded-lg bg-[#0b0f13] border border-[#1c2731] space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-orange-300">Ø${g.dia} — ${g.bars} cây (${g.stockKg.toFixed(1)} kg, đề-xê ${g.wastePct.toFixed(2)}%)</span>
+            ${badge}
+          </div>${preview}${more}
+        </div>`;
+      }).join("");
+    }
+
+    function exportCutOptCsv() {
+      if (!lastCutOptPlan.length) return alert("Hãy bấm 'Tối Ưu Cắt Thép' trước khi xuất.");
+      const rows = ["DuongKinh_mm,CaySo,ChieuDaiCay_m,CacDoanCat_m,DeXe_m,TyLeHaoHut_%"];
+      lastCutOptPlan.forEach(g => g.bins.forEach((b, i) => {
+        rows.push(`D${g.dia},${i + 1},${g.stockLen},"${b.cuts.map(c => `${c.len}m(${c.label})`).join(" + ")}",${b.rem},${g.wastePct.toFixed(2)}`);
+      }));
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+      const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = `SoDoCatThep_1D_${Date.now()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500);
+    }
+
+    // ==================== CLIENT-SIDE CAD .DXF READER & TAKEOFF ====================
+    const dxfStore = {};
+    function toggleDxfPanel() { document.getElementById("dxf-panel")?.classList.toggle("hidden"); }
+
+    function parseDxfAscii(text) {
+      const lines = text.split(/\r?\n/);
+      const entities = [];
+      let inEntities = false, cur = null, polyVerts = null;
+      for (let i = 0; i + 1 < lines.length; i += 2) {
+        const code = parseInt(lines[i].trim(), 10);
+        const val = (lines[i + 1] || "").trim();
+        if (code === 2 && val === "ENTITIES") { inEntities = true; continue; }
+        if (!inEntities) continue;
+        if (code === 0 && val === "ENDSEC") break;
+        if (code === 0) {
+          if (cur && cur.type !== "VERTEX") entities.push(cur);
+          if (val === "SEQEND" && polyVerts) { cur = null; polyVerts = null; continue; }
+          cur = { type: val, layer: "0", color: 7, pts: [], closed: false };
+          if (val === "POLYLINE") { polyVerts = cur.pts; entities.push(cur); }
+          continue;
+        }
+        if (!cur) continue;
+        if (code === 8) cur.layer = val || "0";
+        else if (code === 62) cur.color = parseInt(val, 10) || 7;
+        else if (code === 70) cur.closed = (parseInt(val, 10) & 1) === 1;
+        else if (code === 2) cur.blockName = val;
+        else if (code === 1) cur.text = val;
+        else if (code === 40) cur.r = parseFloat(val) || 0;
+        else if (code === 10) {
+          const x = parseFloat(val) || 0;
+          if (cur.type === "LWPOLYLINE") cur.pts.push({ x, y: 0 });
+          else if (cur.type === "VERTEX" && polyVerts) polyVerts.push({ x, y: 0 });
+          else cur.x1 = x;
+        } else if (code === 20) {
+          const y = parseFloat(val) || 0;
+          if (cur.type === "LWPOLYLINE" && cur.pts.length) cur.pts[cur.pts.length - 1].y = y;
+          else if (cur.type === "VERTEX" && polyVerts && polyVerts.length) polyVerts[polyVerts.length - 1].y = y;
+          else cur.y1 = y;
+        } else if (code === 11) cur.x2 = parseFloat(val) || 0;
+        else if (code === 21) cur.y2 = parseFloat(val) || 0;
+      }
+      if (cur && cur.type !== "VERTEX" && cur.type !== "POLYLINE") entities.push(cur);
+      return entities;
+    }
+
+    function renderDxfToCanvas(sid, dxfData) {
+      const ents = dxfData.entities;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const expand = (x, y) => { if (!isFinite(x) || !isFinite(y)) return; minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); };
+      ents.forEach(e => {
+        if (e.x1 !== undefined) expand(e.x1, e.y1);
+        if (e.x2 !== undefined) expand(e.x2, e.y2);
+        (e.pts || []).forEach(p => expand(p.x, p.y));
+      });
+      if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 1000; maxY = 1000; }
+      const spanW = Math.max(1, maxX - minX), spanH = Math.max(1, maxY - minY);
+      const cw = 2000, ch = Math.max(900, Math.min(2200, Math.round(cw * (spanH / spanW))));
+      const pad = 60, scale = Math.min((cw - pad * 2) / spanW, (ch - pad * 2) / spanH);
+      const tx = x => pad + (x - minX) * scale;
+      const ty = y => ch - pad - (y - minY) * scale;
+
+      const c = document.createElement("canvas");
+      c.width = cw; c.height = ch;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#080c10"; ctx.fillRect(0, 0, cw, ch);
+      const aciColors = { 1: "#f87171", 2: "#facc15", 3: "#4ade80", 4: "#22d3ee", 5: "#60a5fa", 6: "#e879f9", 7: "#e2e8f0" };
+
+      const layerStats = {};
+      ents.forEach(e => {
+        const lyr = e.layer || "0";
+        if (!layerStats[lyr]) layerStats[lyr] = { visible: true, lenRaw: 0, areaRaw: 0, blocks: {}, count: 0 };
+        const st = layerStats[lyr];
+        st.count++;
+        if (dxfData.hiddenLayers.has(lyr)) return;
+        ctx.strokeStyle = aciColors[e.color] || "#94a3b8";
+        ctx.lineWidth = 1.4;
+        if (e.type === "LINE" && e.x2 !== undefined) {
+          st.lenRaw += Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
+          ctx.beginPath(); ctx.moveTo(tx(e.x1), ty(e.y1)); ctx.lineTo(tx(e.x2), ty(e.y2)); ctx.stroke();
+        } else if ((e.type === "LWPOLYLINE" || e.type === "POLYLINE") && e.pts.length >= 2) {
+          ctx.beginPath();
+          e.pts.forEach((p, idx) => {
+            idx === 0 ? ctx.moveTo(tx(p.x), ty(p.y)) : ctx.lineTo(tx(p.x), ty(p.y));
+            if (idx > 0) st.lenRaw += Math.hypot(p.x - e.pts[idx - 1].x, p.y - e.pts[idx - 1].y);
+          });
+          if (e.closed) {
+            ctx.closePath();
+            st.lenRaw += Math.hypot(e.pts[0].x - e.pts[e.pts.length - 1].x, e.pts[0].y - e.pts[e.pts.length - 1].y);
+            let a = 0;
+            for (let j = 0; j < e.pts.length; j++) {
+              const p1 = e.pts[j], p2 = e.pts[(j + 1) % e.pts.length];
+              a += p1.x * p2.y - p2.x * p1.y;
+            }
+            st.areaRaw += Math.abs(a) / 2;
+          }
+          ctx.stroke();
+        } else if (e.type === "CIRCLE" && e.r) {
+          ctx.beginPath(); ctx.arc(tx(e.x1), ty(e.y1), Math.max(2, e.r * scale), 0, Math.PI * 2); ctx.stroke();
+          st.areaRaw += Math.PI * e.r * e.r;
+        } else if (e.type === "INSERT" && e.x1 !== undefined) {
+          const bn = e.blockName || "BLOCK";
+          st.blocks[bn] = (st.blocks[bn] || 0) + 1;
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.arc(tx(e.x1), ty(e.y1), 4, 0, Math.PI * 2); ctx.fill();
+        } else if ((e.type === "TEXT" || e.type === "MTEXT") && e.text && e.x1 !== undefined) {
+          ctx.fillStyle = "#fde047"; ctx.font = "11px monospace";
+          ctx.fillText(e.text.replace(/\\[A-Za-z][^;]*;/g, "").slice(0, 40), tx(e.x1), ty(e.y1));
+        }
+      });
+
+      dxfData.layerStats = layerStats;
+      dxfData.unitDivisor = spanW > 500 ? 1000 : 1; // auto mm -> m when coords > 500
+      dxfData.pxPerMeter = scale * dxfData.unitDivisor;
+      sheetImages[sid] = c;
+      const sh = state.sheets.find(s => s.id === sid);
+      if (sh) { sh.width = cw; sh.height = ch; sh.pxPerMeter = dxfData.pxPerMeter; }
+    }
+
+    function handleDxfUpload(ev) {
+      const f = ev.target.files?.[0]; if (!f) return;
+      f.text().then(txt => {
+        const entities = parseDxfAscii(txt);
+        if (!entities.length) return alert("Không đọc được đối tượng từ file .DXF (hỗ trợ chuẩn ASCII DXF).");
+        const sid = `dxf-${Date.now()}`;
+        dxfStore[sid] = { name: f.name, entities, hiddenLayers: new Set(), layerStats: {}, unitDivisor: 1000, pxPerMeter: 50 };
+        state.sheets.push({ id: sid, name: `[DXF] ${f.name}`, width: 2000, height: 1400, pxPerMeter: 50 });
+        renderDxfToCanvas(sid, dxfStore[sid]);
+        state.activeSheetId = sid;
+        document.getElementById("btn-dxf-panel")?.classList.remove("hidden");
+        document.getElementById("dxf-panel")?.classList.remove("hidden");
+        switchMainTab("canvas");
+        saveToStorage(); renderAll(); fitCanvas(); renderDxfPanel();
+      });
+    }
+
+    function renderDxfPanel() {
+      const sid = state.activeSheetId, d = dxfStore[sid];
+      const listEl = document.getElementById("dxf-layer-list"), metaEl = document.getElementById("dxf-meta");
+      if (!d) { metaEl.textContent = "Tờ hiện tại không phải file .DXF"; listEl.innerHTML = ""; return; }
+      const div = d.unitDivisor || 1000;
+      metaEl.textContent = `${d.name} • ${d.entities.length} entities (Hệ chia ${div === 1000 ? "mm→m" : "m"})`;
+      listEl.innerHTML = Object.entries(d.layerStats).map(([lyr, st]) => {
+        const lenM = (st.lenRaw / div).toFixed(2);
+        const areaM2 = (st.areaRaw / (div * div)).toFixed(2);
+        const blkCnt = Object.values(st.blocks).reduce((a, b) => a + b, 0);
+        const hidden = d.hiddenLayers.has(lyr);
+        const safeLyr = lyr.replace(/'/g, "\\'");
+        return `<div class="p-2 rounded-lg bg-[#0b0f13] border border-[#1c2731] space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <label class="flex items-center gap-1.5 font-bold text-slate-200 cursor-pointer truncate">
+              <input type="checkbox" ${hidden ? "" : "checked"} onchange="dxfToggleLayer('${safeLyr}')" class="accent-cyan-400" />
+              <span class="truncate">${lyr}</span>
+            </label>
+            <button onclick="dxfPushToBoq('${safeLyr}')" class="px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-300 text-[10px] font-semibold shrink-0">+ BOQ</button>
+          </div>
+          <div class="text-[10px] text-slate-400 font-mono flex flex-wrap gap-2">
+            <span>Dài: <b class="text-white">${lenM}m</b></span>
+            <span>DT: <b class="text-emerald-300">${areaM2}m²</b></span>
+            <span>Block: <b class="text-amber-300">${blkCnt}</b></span>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function dxfToggleLayer(lyr) {
+      const d = dxfStore[state.activeSheetId]; if (!d) return;
+      d.hiddenLayers.has(lyr) ? d.hiddenLayers.delete(lyr) : d.hiddenLayers.add(lyr);
+      renderDxfToCanvas(state.activeSheetId, d); renderCanvas(); renderDxfPanel();
+    }
+
+    function dxfPushToBoq(lyr) {
+      const d = dxfStore[state.activeSheetId]; if (!d || !d.layerStats[lyr]) return;
+      const st = d.layerStats[lyr], div = d.unitDivisor || 1000;
+      const lenM = st.lenRaw / div, areaM2 = st.areaRaw / (div * div);
+      const blkCnt = Object.values(st.blocks).reduce((a, b) => a + b, 0);
+      const mode = blkCnt > 0 ? "count" : (areaM2 > 0.1 ? "area" : "linear");
+      const val = mode === "count" ? blkCnt : (mode === "area" ? areaM2 : lenM);
+      const unit = mode === "count" ? "cái" : (mode === "area" ? "m²" : "m");
+      const id = `dxf-${lyr.replace(/\W+/g, "_")}`;
+      let c = state.conditions.find(x => x.id === id);
+      if (!c) {
+        c = { id, name: `[DXF] Layer ${lyr}`, trade: "Bóc tách CAD DXF", type: "count", calcMode: "count", color: "#22d3ee", height: 1, width: 1, mult: 1, rebarKg: 0, waste: 0, unitPrice: 150000, unit, visible: true };
+        state.conditions.push(c);
+      }
+      c.mult = Number(val.toFixed(2)); c.unit = unit;
+      state.shapes = state.shapes.filter(s => s.conditionId !== id);
+      state.shapes.push({ id: `sh-${id}`, sheetId: state.activeSheetId, conditionId: id, type: "count", isPencil: false, points: [{ x: 40, y: 40 }], cutouts: [] });
+      saveToStorage(); renderAll();
+      alert(`Đã đẩy Layer "${lyr}" (${c.mult} ${unit}) vào Bảng BOQ!`);
+    }
+
+    // ==================== OVERLAY DIFF (REV1 VS REV2) ====================
+    const overlayDiffState = { enabled: false, rev2SheetId: "", opacity: 0.55, dx: 0, dy: 0 };
+    function toggleOverlayDiffPanel() {
+      const p = document.getElementById("overlay-diff-panel");
+      p.classList.toggle("hidden");
+      if (!p.classList.contains("hidden")) {
+        const sel = document.getElementById("diff-rev2-select");
+        sel.innerHTML = `<option value="">-- Chọn bản vẽ Rev2 --</option>` +
+          state.sheets.filter(s => s.id !== state.activeSheetId).map(s => `<option value="${s.id}" ${s.id === overlayDiffState.rev2SheetId ? "selected" : ""}>${s.name}</option>`).join("");
+      }
+    }
+    function updateOverlayDiff() {
+      overlayDiffState.rev2SheetId = document.getElementById("diff-rev2-select")?.value || "";
+      overlayDiffState.opacity = (parseFloat(document.getElementById("diff-opacity")?.value) || 55) / 100;
+      overlayDiffState.dx = parseFloat(document.getElementById("diff-dx")?.value) || 0;
+      overlayDiffState.dy = parseFloat(document.getElementById("diff-dy")?.value) || 0;
+      overlayDiffState.enabled = !!overlayDiffState.rev2SheetId;
+      renderCanvas();
+    }
+    function disableOverlayDiff() {
+      overlayDiffState.enabled = false;
+      document.getElementById("overlay-diff-panel")?.classList.add("hidden");
+      renderCanvas();
+    }
+    function computeOverlayPixelDiff() {
+      const sh1 = getActiveSheet(), img1 = sh1 && sheetImages[sh1.id], img2 = overlayDiffState.rev2SheetId && sheetImages[overlayDiffState.rev2SheetId];
+      if (!img1 || !img2) return alert("Hãy chọn đủ bản vẽ nền (Rev1) và bản vẽ đối chiếu (Rev2).");
+      const w = 400, h = 280;
+      const sample = (im, ox, oy) => {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const cx = c.getContext("2d"); cx.drawImage(im, ox, oy, w, h);
+        return cx.getImageData(0, 0, w, h).data;
+      };
+      const d1 = sample(img1, 0, 0), d2 = sample(img2, (overlayDiffState.dx || 0) * (w / sh1.width), (overlayDiffState.dy || 0) * (h / sh1.height));
+      let changed = 0, total = w * h;
+      for (let i = 0; i < d1.length; i += 4) {
+        const diff = Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]);
+        if (diff > 75) changed++;
+      }
+      const pct = ((changed / total) * 100).toFixed(2);
+      const box = document.getElementById("diff-result-box");
+      box.classList.remove("hidden");
+      box.innerHTML = `Sai khác điểm ảnh: <b class="text-rose-300">${pct}%</b> (${changed.toLocaleString()} vùng).<br/><span class="text-[10px] text-slate-400">Gợi ý: Lập phụ lục phát sinh theo NĐ 206/2026 &amp; NĐ 210/2026 nếu thay đổi kết cấu/BOQ.</span>`;
+    }
+
+    // ==================== CLIENT-SIDE BIM .IFC STEP LOADER (3D VIEW) ====================
+    const ifcModelStore = { elements: [], loadedName: "" };
+    function parseIfcStep(text) {
+      const entities = {};
+      const lines = text.replace(/\r?\n/g, " ").split(";");
+      for (const raw of lines) {
+        const m = raw.trim().match(/^#(\d+)\s*=\s*([A-Z0-9_]+)\s*\((.*)\)$/);
+        if (m) entities[m[1]] = { id: m[1], type: m[2], args: m[3] };
+      }
+      const splitArgs = s => {
+        const out = []; let cur = "", depth = 0, inStr = false;
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          if (ch === "'") inStr = !inStr;
+          if (!inStr) {
+            if (ch === "(") depth++;
+            else if (ch === ")") depth--;
+            else if (ch === "," && depth === 0) { out.push(cur.trim()); cur = ""; continue; }
+          }
+          cur += ch;
+        }
+        if (cur.trim()) out.push(cur.trim());
+        return out;
+      };
+      const unq = s => (s || "").replace(/^'|'$/g, "").trim();
+      const ref = s => { const m = (s || "").match(/^#(\d+)$/); return m ? m[1] : null; };
+      const getPt = id => {
+        const e = entities[id]; if (!e || e.type !== "IFCCARTESIANPOINT") return [0, 0, 0];
+        const nums = e.args.replace(/[()]/g, "").split(",").map(Number);
+        return [nums[0] || 0, nums[1] || 0, nums[2] || 0];
+      };
+      const getPlacementPos = id => {
+        let curId = id, x = 0, y = 0, z = 0, guard = 0;
+        while (curId && entities[curId] && guard++ < 8) {
+          const a = splitArgs(entities[curId].args);
+          const loc = entities[ref(a[1])];
+          if (loc && loc.type === "IFCAXIS2PLACEMENT3D") {
+            const p = getPt(ref(splitArgs(loc.args)[0]));
+            x += p[0]; y += p[1]; z += p[2];
+          }
+          curId = ref(a[0]);
+        }
+        return [x, y, z];
+      };
+
+      const qtyByElem = {};
+      Object.values(entities).forEach(e => {
+        if (e.type !== "IFCRELDEFINESBYPROPERTIES") return;
+        const a = splitArgs(e.args), relObjs = (a[4] || "").replace(/[()]/g, "").split(",").map(ref).filter(Boolean);
+        const pset = entities[ref(a[5])];
+        if (!pset || pset.type !== "IFCELEMENTQUANTITY") return;
+        const qIds = (splitArgs(pset.args)[5] || "").replace(/[()]/g, "").split(",").map(ref).filter(Boolean);
+        const qMap = {};
+        qIds.forEach(qid => {
+          const qe = entities[qid]; if (!qe) return;
+          const qa = splitArgs(qe.args);
+          if (qe.type === "IFCQUANTITYVOLUME") qMap.vol = parseFloat(qa[3]) || 0;
+          if (qe.type === "IFCQUANTITYAREA") qMap.area = parseFloat(qa[3]) || 0;
+          if (qe.type === "IFCQUANTITYLENGTH") qMap.len = parseFloat(qa[3]) || 0;
+        });
+        relObjs.forEach(oid => { qtyByElem[oid] = Object.assign(qtyByElem[oid] || {}, qMap); });
+      });
+
+      const targetTypes = new Set(["IFCWALL", "IFCWALLSTANDARDCASE", "IFCBEAM", "IFCCOLUMN", "IFCSLAB", "IFCFOOTING", "IFCDOOR", "IFCWINDOW"]);
+      const elements = [];
+      let maxCoord = 0;
+      Object.values(entities).forEach(e => {
+        if (!targetTypes.has(e.type)) return;
+        const a = splitArgs(e.args);
+        const pos = getPlacementPos(ref(a[5]));
+        maxCoord = Math.max(maxCoord, Math.abs(pos[0]), Math.abs(pos[1]), Math.abs(pos[2]));
+        const q = qtyByElem[e.id] || {};
+        elements.push({ id: e.id, type: e.type.replace("STANDARDCASE", ""), name: unq(a[2]) || e.type, pos, vol: q.vol || 0, area: q.area || 0, len: q.len || 0 });
+      });
+      const div = maxCoord > 200 ? 1000 : 1; // auto mm -> m
+      elements.forEach(el => { el.pos = el.pos.map(v => v / div); });
+      return elements;
+    }
+
+    function handleIfcUpload(ev) {
+      const f = ev.target.files?.[0]; if (!f) return;
+      f.text().then(txt => {
+        const els = parseIfcStep(txt);
+        if (!els.length) return alert("Không tìm thấy cấu kiện BIM (Wall/Beam/Column/Slab/Footing) trong file .IFC này.");
+        ifcModelStore.elements = els;
+        ifcModelStore.loadedName = f.name;
+        const badge = document.getElementById("ifc-summary-badge");
+        badge.classList.remove("hidden"); badge.textContent = `${f.name}: ${els.length} cấu kiện`;
+        document.getElementById("btn-ifc-boq")?.classList.remove("hidden");
+        switchMainTab("view3d");
+      });
+    }
+
+    function renderIfcMeshes(scene, camera, renderer, controls) {
+      if (!ifcModelStore.elements.length) return;
+      const colors = { IFCWALL: 0x38bdf8, IFCBEAM: 0xf97316, IFCCOLUMN: 0xfacc15, IFCSLAB: 0x34d399, IFCFOOTING: 0xa78bfa, IFCDOOR: 0xf472b6, IFCWINDOW: 0x67e8f9 };
+      const ifcGroup = new THREE.Group();
+      const box = new THREE.Box3();
+      ifcModelStore.elements.forEach(el => {
+        const isSlab = el.type === "IFCSLAB" || el.type === "IFCFOOTING";
+        const isCol = el.type === "IFCCOLUMN";
+        const isWall = el.type === "IFCWALL";
+        const sx = isSlab ? Math.max(1.5, Math.sqrt(el.area || 6)) : (isWall ? Math.max(0.8, el.len || 3) : (isCol ? 0.4 : Math.max(1.2, el.len || 3)));
+        const sy = isSlab ? 0.25 : (isCol ? Math.max(2.8, el.len || 3.2) : (isWall ? 3.0 : 0.45));
+        const sz = isSlab ? Math.max(1.5, Math.sqrt(el.area || 6)) : (isCol ? 0.4 : 0.25);
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(sx, sy, sz),
+          new THREE.MeshLambertMaterial({ color: colors[el.type] || 0x94a3b8, transparent: true, opacity: 0.85 })
+        );
+        mesh.position.set(el.pos[0], el.pos[2] + sy / 2, -el.pos[1]);
+        mesh.userData.ifcElement = el;
+        ifcGroup.add(mesh);
+        box.expandByObject(mesh);
+      });
+      scene.add(ifcGroup);
+      if (!box.isEmpty()) {
+        const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+        const dist = Math.max(size.x, size.y, size.z, 10) * 1.4;
+        camera.position.set(center.x + dist, center.y + dist * 0.8, center.z + dist);
+        controls.target.copy(center); controls.update();
+      }
+      renderer.domElement.addEventListener("click", e => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+        const ray = new THREE.Raycaster(); ray.setFromCamera(mouse, camera);
+        const hits = ray.intersectObjects(ifcGroup.children);
+        if (hits.length) {
+          const el = hits[0].object.userData.ifcElement;
+          document.getElementById("ifc-inspector")?.classList.remove("hidden");
+          document.getElementById("ifc-insp-title").textContent = `${el.type} #${el.id}`;
+          document.getElementById("ifc-insp-body").textContent = `Tên: ${el.name}\nThể tích: ${el.vol.toFixed(3)} m³\nDiện tích: ${el.area.toFixed(2)} m²\nChiều dài: ${el.len.toFixed(2)} m`;
+        }
+      });
+    }
+
+    function pushIfcToBOQ() {
+      if (!ifcModelStore.elements.length) return;
+      const byType = {};
+      ifcModelStore.elements.forEach(el => {
+        if (!byType[el.type]) byType[el.type] = { count: 0, vol: 0, area: 0 };
+        byType[el.type].count++; byType[el.type].vol += el.vol; byType[el.type].area += el.area;
+      });
+      Object.entries(byType).forEach(([tp, st]) => {
+        const id = `ifc-${tp}`;
+        const useVol = st.vol > 0.01;
+        const val = useVol ? st.vol : (st.area > 0.01 ? st.area : st.count);
+        const unit = useVol ? "m³" : (st.area > 0.01 ? "m²" : "cái");
+        let c = state.conditions.find(x => x.id === id);
+        if (!c) {
+          c = { id, name: `[IFC] ${tp} (${st.count} CK)`, trade: "3D BIM IFC", type: "count", calcMode: "count", color: "#34d399", height: 1, width: 1, mult: 1, rebarKg: 0, waste: 0, unitPrice: useVol ? 1450000 : 250000, unit, visible: true };
+          state.conditions.push(c);
+        }
+        c.mult = Number(val.toFixed(2)); c.unit = unit;
+        state.shapes = state.shapes.filter(s => s.conditionId !== id);
+        state.shapes.push({ id: `sh-${id}`, sheetId: state.activeSheetId, conditionId: id, type: "count", isPencil: false, points: [{ x: 60, y: 60 }], cutouts: [] });
+      });
+      saveToStorage(); renderAll();
+      alert(`Đã đẩy ${Object.keys(byType).length} nhóm cấu kiện BIM (.IFC) vào Bảng BOQ!`);
     }
 
     window.addEventListener("DOMContentLoaded", () => { init(); dvdRenderLists(); });
