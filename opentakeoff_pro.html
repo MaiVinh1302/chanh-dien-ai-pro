@@ -10,6 +10,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -153,6 +154,9 @@
         <button onclick="switchMainTab('bid')" id="rail-bid" class="rail-btn w-full h-10 flex items-center justify-center text-slate-400 hover:text-white transition" title="Hồ sơ Thầu &amp; RFI">
           <i class="fa-solid fa-file-signature text-base"></i>
         </button>
+        <button onclick="switchMainTab('schedule')" id="rail-schedule" class="rail-btn w-full h-10 flex items-center justify-center text-emerald-400 hover:text-white transition" title="Tiến độ CPM Gantt &amp; Dòng tiền S-Curve 5D">
+          <i class="fa-solid fa-chart-gantt text-base"></i>
+        </button>
         <button onclick="switchMainTab('mcp')" id="rail-mcp" class="rail-btn w-full h-10 flex items-center justify-center text-[#62d4dc] hover:text-white transition" title="MCP, Multi-Agent Swarm, Kỹ năng &amp; Thư viện Pháp luật 2026">
           <i class="fa-solid fa-microchip text-base"></i>
         </button>
@@ -229,6 +233,9 @@
           <button onclick="toggleDxfPanel()" id="btn-dxf-panel" class="hidden w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 flex items-center justify-center text-xs" title="Quản lý Layer &amp; Block .DXF">
             <i class="fa-solid fa-layer-group"></i>
           </button>
+          <button onclick="runOcrTitleBlock()" class="w-8 h-8 rounded-lg hover:bg-[#1c2a36] text-amber-300 flex items-center justify-center text-[10px] font-extrabold" title="OCR Đọc Khung Tên Bản Vẽ Scan (góc dưới phải)">
+            OCR
+          </button>
         </div>
 
         <!-- FLOATING BOTTOM-CENTER GLASS TOOL DOCK -->
@@ -238,6 +245,9 @@
           </button>
           <button onclick="setTool('area')" id="tool-area" class="dock-tool w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Đo Diện tích Đa giác (A)">
             <i class="fa-solid fa-draw-polygon"></i>
+          </button>
+          <button onclick="setTool('wand')" id="tool-wand" class="dock-tool w-9 h-9 rounded-xl text-emerald-300 hover:text-white flex items-center justify-center text-sm transition" title="Magic Wand: 1-Click bắt vùng phòng/ô sàn tự động">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
           </button>
           <button onclick="setTool('rect')" id="tool-rect" class="dock-tool w-9 h-9 rounded-xl text-slate-300 hover:text-white flex items-center justify-center text-sm transition" title="Đo Diện tích Hình chữ nhật (R)">
             <i class="fa-regular fa-square"></i>
@@ -250,6 +260,9 @@
           </button>
           <button onclick="setTool('sweep')" id="tool-sweep" class="dock-tool w-9 h-9 rounded-xl text-[#62d4dc] hover:text-white flex items-center justify-center text-sm transition" title="Quét Ký Hiệu Mẫu (Symbol Sweep - propose_symbol_count)">
             <i class="fa-solid fa-crosshairs"></i>
+          </button>
+          <button onclick="setTool('ocr')" id="tool-ocr" class="dock-tool w-9 h-9 rounded-xl text-amber-300 hover:text-white flex items-center justify-center text-sm transition" title="OCR Tesseract: Khoanh vùng bảng/chữ trên PDF scan">
+            <i class="fa-solid fa-table-cells"></i>
           </button>
           <button onclick="setTool('deduct')" id="tool-deduct" class="dock-tool w-9 h-9 rounded-xl text-rose-300 hover:text-rose-200 flex items-center justify-center text-sm transition" title="Trừ lỗ mở / Khoét rỗng (D)">
             <i class="fa-solid fa-scissors"></i>
@@ -371,6 +384,9 @@
             </button>
             <button onclick="exportBOQExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
               <i class="fa-solid fa-file-excel"></i> Xuất Excel (.xlsx)
+            </button>
+            <button onclick="exportPayment2026Excel()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#041014] text-xs font-extrabold flex items-center gap-1.5 shadow" title="Xuất Mẫu 03.a/TT, 04.b/TT (NĐ 254/2025) &amp; Kiểm soát NĐ 206/2026, TT 09/2024">
+              <i class="fa-solid fa-file-invoice-dollar"></i> Hồ Sơ Thanh Toán 2026
             </button>
           </div>
         </div>
@@ -740,7 +756,72 @@
         </div>
       </section>
 
+      <!-- VIEW 6: 5D GANTT & S-CURVE SCHEDULE -->
+      <section id="view-schedule" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-4 bg-[#0b0f13]">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Tiến Độ Thi Công Gantt &amp; Biểu Đồ Dòng Tiền S-Curve (5D BIM)</h2>
+            <p class="text-xs text-slate-400">Liên kết từ BOQ theo trọng số giá trị, kiểm soát tiến độ giải ngân &amp; thanh toán mốc theo Nghị định 210/2026/NĐ-CP.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="syncScheduleFromBOQ()" class="px-3 py-1.5 rounded-lg bg-[#62d4dc] hover:bg-[#4ec5ce] text-[#041014] font-extrabold">
+              <i class="fa-solid fa-arrows-rotate mr-1"></i> Tạo Tiến Độ Từ BOQ
+            </button>
+            <button onclick="addScheduleTask()" class="px-3 py-1.5 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-slate-200 font-semibold">
+              <i class="fa-solid fa-plus mr-1"></i> Thêm Công Tác
+            </button>
+            <button onclick="exportPayment2026Excel()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold">
+              <i class="fa-solid fa-file-invoice-dollar mr-1"></i> Xuất Mẫu 03.a/TT
+            </button>
+          </div>
+        </div>
+        <div id="schedule-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 bg-[#0f151b] border border-[#1c2731] rounded-xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#62d4dc] flex items-center justify-between">
+              <span><i class="fa-solid fa-chart-gantt mr-1"></i> Biểu Đồ Gantt Thi Công</span>
+              <span class="text-[10px] text-slate-400 font-normal">Chỉnh % hoàn thành hoặc ngày trực tiếp bên dưới</span>
+            </div>
+            <div id="gantt-svg-wrap" class="w-full overflow-x-auto"></div>
+          </div>
+          <div class="lg:col-span-5 bg-[#0f151b] border border-[#1c2731] rounded-xl p-3 space-y-2">
+            <div class="text-xs font-bold text-emerald-300"><i class="fa-solid fa-chart-line mr-1"></i> Đường Cong Dòng Tiền S-Curve (Kế hoạch vs Thực tế)</div>
+            <svg id="scurve-svg" viewBox="0 0 460 230" class="w-full h-56 bg-[#0b0f13] rounded-lg border border-[#1c2731]"></svg>
+          </div>
+        </div>
+        <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#131b23] text-slate-300 uppercase text-[10px]">
+              <tr>
+                <th class="p-2.5">Hạng mục / Công tác</th>
+                <th class="p-2.5">Bắt đầu</th>
+                <th class="p-2.5">Kết thúc</th>
+                <th class="p-2.5 text-right">Giá trị (VNĐ)</th>
+                <th class="p-2.5 text-right">% Hoàn thành</th>
+                <th class="p-2.5 text-center">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody" class="divide-y divide-[#1c2731]"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
+
+    <!-- MODAL OCR RESULT -->
+    <div id="modal-ocr-result" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-[#0f151b] border border-amber-500/40 rounded-2xl max-w-2xl w-full p-4 space-y-3 shadow-2xl text-xs">
+        <div class="flex items-center justify-between border-b border-[#1c2731] pb-2">
+          <span class="font-bold text-amber-300"><i class="fa-solid fa-table-cells mr-1.5"></i> Kết Quả OCR Bản Vẽ Scan (Tesseract vie+eng)</span>
+          <button onclick="document.getElementById('modal-ocr-result').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <textarea id="ocr-raw-text" rows="8" class="w-full bg-[#0b0f13] border border-[#243442] rounded-lg p-2.5 font-mono text-[11px] text-slate-200"></textarea>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button onclick="ocrApplyAsSheetName()" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 font-semibold">Đặt Làm Tên Tờ Hiện Tại</button>
+          <button onclick="ocrPushToRebarTable()" class="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-[#041014] font-extrabold">Bóc Thép Từ Text → Bảng Thép</button>
+          <button onclick="document.getElementById('modal-ocr-result').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">Đóng</button>
+        </div>
+      </div>
+    </div>
 
     <!-- 3. CONDITIONS PANEL (Middle-Right Drawer, just like OpenTakeoff) -->
     <aside id="panel-conditions" class="w-72 border-l border-[#1c2731] otp-panel flex flex-col shrink-0">
@@ -1575,14 +1656,21 @@
           }
           drawCanvas(); return;
         }
-        if (currentTool === "rect" || currentTool === "sweep") {
+        if (currentTool === "wand") {
+          runMagicWandAt(wp);
+          return;
+        }
+        if (currentTool === "rect" || currentTool === "sweep" || currentTool === "ocr") {
           if (!rectStart) { rectStart = wp; }
           else {
-            if (currentTool === "sweep") {
+            if (currentTool === "sweep" || currentTool === "ocr") {
               const x0 = Math.min(rectStart.x, wp.x), y0 = Math.min(rectStart.y, wp.y);
               const w = Math.abs(wp.x - rectStart.x), h = Math.abs(wp.y - rectStart.y);
               rectStart = null;
-              if (w >= 8 && h >= 8) runSymbolSweep(x0, y0, w, h);
+              if (w >= 8 && h >= 8) {
+                if (currentTool === "sweep") runSymbolSweep(x0, y0, w, h);
+                else runOcrRegion(x0, y0, w, h);
+              }
               drawCanvas();
               return;
             }
@@ -1669,10 +1757,12 @@
       const msgs = {
         pan: "Sẵn sàng • Cuộn để Zoom, kéo để di chuyển",
         area: "Đo Diện tích: Click từng đỉnh (giữ Shift để vuông góc) • Double-click / Enter xong",
+        wand: "Magic Wand: Click 1 điểm vào giữa phòng/ô sàn để tự động bắt viền tường/dầm",
         rect: "Đo Hình chữ nhật: Click góc 1 và góc 2 đối diện",
         linear: "Đo Chiều dài: Click dọc tuyến (giữ Shift để thẳng ngang/dọc) • Enter xong",
         count: "Đếm Cấu kiện: Click trực tiếp lên bản vẽ",
         sweep: "Symbol Sweep: Click 2 góc khoanh vùng 1 ký hiệu mẫu để tự động đếm toàn tờ",
+        ocr: "OCR Tesseract: Click 2 góc khoanh vùng bảng thống kê hoặc khung tên trên PDF scan",
         deduct: "Trừ lỗ mở: Vẽ đa giác nằm bên trong vùng diện tích",
         note: "Ghi chú Callout: Click lên bản vẽ để gắn ghi chú kỹ thuật / RFI",
         scale: "Hiệu chuẩn tỷ lệ: Click 2 điểm trên đoạn kích thước đã biết"
@@ -2583,13 +2673,14 @@ Lưu ý tọa độ points phải nằm trong 0..${imgW} và 0..${imgH}. Với d
     }
 
     function switchMainTab(tab) {
-      ["canvas", "view3d", "boq", "rebar", "bid", "mcp"].forEach(t => {
+      ["canvas", "view3d", "boq", "rebar", "bid", "schedule", "mcp"].forEach(t => {
         document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
         document.getElementById("rail-" + t).classList.toggle("active", t === tab);
       });
       if (tab === "view3d") rebuild3DScene();
       if (tab === "canvas") resizeCanvas();
       if (tab === "rebar") renderRebarTable();
+      if (tab === "schedule") renderScheduleView();
       if (tab === "mcp") renderMcpHub();
     }
 
@@ -3943,6 +4034,269 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       });
       saveToStorage(); renderAll();
       alert(`Đã đẩy ${Object.keys(byType).length} nhóm cấu kiện BIM (.IFC) vào Bảng BOQ!`);
+    }
+
+    // ==================== MAGIC WAND (1-CLICK ROOM/SLAB BOUNDARY) ====================
+    function runMagicWandAt(pt) {
+      const sheet = getActiveSheet(), img = sheet && sheetImages[sheet.id];
+      if (!img) return alert("Chưa có ảnh bản vẽ để bắt vùng.");
+      const c = document.createElement("canvas");
+      c.width = sheet.width; c.height = sheet.height;
+      const cx = c.getContext("2d"); cx.drawImage(img, 0, 0, sheet.width, sheet.height);
+      const sx = Math.max(0, Math.min(sheet.width - 1, Math.round(pt.x)));
+      const sy = Math.max(0, Math.min(sheet.height - 1, Math.round(pt.y)));
+      const data = cx.getImageData(0, 0, sheet.width, sheet.height).data;
+      const lum = (x, y) => {
+        const i = (y * sheet.width + x) * 4;
+        return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      };
+      const seedLum = lum(sx, sy), maxR = Math.min(900, Math.max(sheet.width, sheet.height) * 0.45);
+      const rays = 48, pts = [];
+      for (let k = 0; k < rays; k++) {
+        const ang = (k / rays) * Math.PI * 2, dx = Math.cos(ang), dy = Math.sin(ang);
+        let hitX = sx + dx * 60, hitY = sy + dy * 60;
+        for (let r = 6; r <= maxR; r += 2) {
+          const x = Math.round(sx + dx * r), y = Math.round(sy + dy * r);
+          if (x <= 1 || y <= 1 || x >= sheet.width - 2 || y >= sheet.height - 2) { hitX = x; hitY = y; break; }
+          if (Math.abs(lum(x, y) - seedLum) > 48) { hitX = x; hitY = y; break; }
+        }
+        pts.push({ x: hitX, y: hitY });
+      }
+      state.shapes.push({
+        id: "wand-" + Date.now(), sheetId: sheet.id, conditionId: state.activeConditionId,
+        type: "area", isPencil: false, points: pts, cutouts: []
+      });
+      saveToStorage(); renderAll();
+      document.getElementById("hud-ai-status-text").textContent = "Magic Wand: Đã tự động bắt vùng đa giác 48 đỉnh!";
+    }
+
+    // ==================== TESSERACT.JS OCR (SCANNED PDF & TITLE BLOCK) ====================
+    async function runOcrRegion(x0, y0, w, h) {
+      const sheet = getActiveSheet(), img = sheet && sheetImages[sheet.id];
+      if (!img) return;
+      if (typeof Tesseract === "undefined") return alert("Thư viện Tesseract.js đang tải hoặc offline.");
+      const hud = document.getElementById("hud-ai-status-text");
+      hud.textContent = "OCR Tesseract: Đang nhận dạng vùng chọn (vie+eng)...";
+      const c = document.createElement("canvas");
+      const scaleUp = Math.min(2.5, Math.max(1, 900 / Math.max(w, h)));
+      c.width = Math.round(w * scaleUp); c.height = Math.round(h * scaleUp);
+      c.getContext("2d").drawImage(img, x0, y0, w, h, 0, 0, c.width, c.height);
+      try {
+        const worker = await Tesseract.createWorker("vie+eng");
+        const { data } = await worker.recognize(c);
+        await worker.terminate();
+        const words = (data.words || []).slice().sort((a, b) => a.bbox.y0 - b.bbox.y0);
+        const rows = []; let cur = [], lastY = null;
+        words.forEach(wd => {
+          if (lastY === null || Math.abs(wd.bbox.y0 - lastY) < 14) cur.push(wd);
+          else { cur.sort((a, b) => a.bbox.x0 - b.bbox.x0); rows.push(cur.map(x => x.text).join(" ")); cur = [wd]; }
+          lastY = wd.bbox.y0;
+        });
+        if (cur.length) { cur.sort((a, b) => a.bbox.x0 - b.bbox.x0); rows.push(cur.map(x => x.text).join(" ")); }
+        document.getElementById("ocr-raw-text").value = rows.length ? rows.join("\n") : (data.text || "").trim();
+        document.getElementById("modal-ocr-result").classList.remove("hidden");
+        hud.textContent = "OCR hoàn tất! Kiểm tra kết quả trong hộp thoại.";
+      } catch (err) {
+        hud.textContent = "Lỗi OCR: " + err.message;
+      }
+    }
+
+    function runOcrTitleBlock() {
+      const sh = getActiveSheet(); if (!sh) return;
+      runOcrRegion(sh.width * 0.65, sh.height * 0.72, sh.width * 0.34, sh.height * 0.27);
+    }
+
+    function ocrApplyAsSheetName() {
+      const txt = (document.getElementById("ocr-raw-text").value || "").split(/\r?\n/).map(s => s.trim()).find(Boolean);
+      const sh = getActiveSheet();
+      if (txt && sh) { sh.name = txt.slice(0, 48); saveToStorage(); renderAll(); }
+      document.getElementById("modal-ocr-result").classList.add("hidden");
+    }
+
+    function ocrPushToRebarTable() {
+      const txt = document.getElementById("ocr-raw-text").value || "";
+      const list = ensureRebarList();
+      let added = 0;
+      txt.split(/\r?\n/).forEach(line => {
+        const m = line.match(/[ØDdФΦ]\s*(\d{1,2})\D+(\d+(?:\.\d+)?)\D+(\d+)/);
+        if (m) {
+          list.push({ element: "OCR Scan", mark: `T${added + 1}`, shape: line.slice(0, 28), dia: +m[1], length: +m[2], qty: +m[3], count: 1 });
+          added++;
+        }
+      });
+      if (!added) return alert("Không khớp mẫu 'Ød L SL' trong text OCR. Bạn có thể sửa nhanh text rồi bấm lại.");
+      saveToStorage(); renderRebarTable();
+      document.getElementById("modal-ocr-result").classList.add("hidden");
+      switchMainTab("rebar");
+      alert(`Đã bóc ${added} dòng thép từ OCR vào Bảng Thép!`);
+    }
+
+    // ==================== 5D GANTT & S-CURVE SCHEDULE ====================
+    function ensureScheduleTasks() {
+      if (!Array.isArray(state.scheduleTasks) || !state.scheduleTasks.length) {
+        state.scheduleTasks = [
+          { id: "t1", name: "Đào đất & Bê tông lót móng", start: "2026-07-01", end: "2026-07-15", value: 350000000, progress: 100 },
+          { id: "t2", name: "Kết cấu Móng & Cột tầng 1", start: "2026-07-14", end: "2026-08-05", value: 820000000, progress: 65 },
+          { id: "t3", name: "Dầm Sàn & Xây tường bao", start: "2026-08-01", end: "2026-08-25", value: 640000000, progress: 25 },
+          { id: "t4", name: "Hệ thống MEP & Hoàn thiện", start: "2026-08-20", end: "2026-09-20", value: 520000000, progress: 0 }
+        ];
+      }
+      return state.scheduleTasks;
+    }
+
+    function syncScheduleFromBOQ() {
+      const tasks = [];
+      let curDay = new Date("2026-07-01T00:00:00");
+      state.conditions.forEach((c, idx) => {
+        const qty = getConditionQty(c, false);
+        const val = Math.max(1000000, Math.round(qty * (c.unitPrice || 100000)));
+        const s = new Date(curDay);
+        const dur = Math.max(7, Math.min(30, Math.round(qty / 10) + 10));
+        const e = new Date(s); e.setDate(e.getDate() + dur);
+        tasks.push({
+          id: "boq-" + (c.id || idx), name: c.name,
+          start: s.toISOString().slice(0, 10), end: e.toISOString().slice(0, 10),
+          value: val, progress: idx === 0 ? 100 : (idx === 1 ? 50 : 0)
+        });
+        curDay.setDate(curDay.getDate() + Math.max(4, Math.round(dur * 0.6)));
+      });
+      if (!tasks.length) return alert("BOQ chưa có hạng mục để tạo tiến độ.");
+      state.scheduleTasks = tasks;
+      saveToStorage(); renderScheduleView();
+    }
+
+    function addScheduleTask() {
+      const name = prompt("Tên công tác thi công:");
+      if (!name) return;
+      ensureScheduleTasks().push({ id: "t-" + Date.now(), name, start: "2026-07-10", end: "2026-07-25", value: 200000000, progress: 0 });
+      saveToStorage(); renderScheduleView();
+    }
+
+    function updateScheduleField(idx, field, val) {
+      const t = ensureScheduleTasks()[idx]; if (!t) return;
+      t[field] = (field === "value" || field === "progress") ? Number(val) : val;
+      saveToStorage(); renderScheduleView();
+    }
+
+    function deleteScheduleTask(idx) {
+      ensureScheduleTasks().splice(idx, 1);
+      saveToStorage(); renderScheduleView();
+    }
+
+    function renderScheduleView() {
+      const tasks = ensureScheduleTasks();
+      const totalVal = tasks.reduce((s, t) => s + (t.value || 0), 0) || 1;
+      const earnedVal = tasks.reduce((s, t) => s + (t.value || 0) * ((t.progress || 0) / 100), 0);
+      const pctDone = (earnedVal / totalVal) * 100;
+      const times = tasks.flatMap(t => [new Date(t.start).getTime(), new Date(t.end).getTime()]).filter(Boolean);
+      const minT = Math.min(...times, Date.now()), maxT = Math.max(...times, minT + 86400000);
+      const daysTotal = Math.max(1, Math.round((maxT - minT) / 86400000));
+
+      document.getElementById("schedule-kpis").innerHTML = `
+        <div class="p-2.5 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-[10px] text-slate-400">Tổng giá trị hợp đồng</div><div class="text-sm font-extrabold text-white font-mono">${(totalVal / 1e6).toFixed(1)} tr₫</div></div>
+        <div class="p-2.5 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-[10px] text-slate-400">Sản lượng hoàn thành (EV)</div><div class="text-sm font-extrabold text-emerald-300 font-mono">${(earnedVal / 1e6).toFixed(1)} tr₫ (${pctDone.toFixed(1)}%)</div></div>
+        <div class="p-2.5 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-[10px] text-slate-400">Tổng thời gian thi công</div><div class="text-sm font-extrabold text-[#62d4dc] font-mono">${daysTotal} ngày</div></div>
+        <div class="p-2.5 rounded-xl bg-[#0f151b] border border-[#1c2731]"><div class="text-[10px] text-slate-400">Pháp lý NĐ 210/2026</div><div class="text-[11px] font-bold text-amber-300">Thanh toán mốc không cần PLHĐ</div></div>
+      `;
+
+      // Gantt SVG
+      const rowH = 26, gW = 620, leftW = 175, barW = gW - leftW - 20, gH = Math.max(120, tasks.length * rowH + 34);
+      let gSvg = `<svg viewBox="0 0 ${gW} ${gH}" class="w-full min-w-[520px] bg-[#0b0f13] rounded-lg border border-[#1c2731]">`;
+      tasks.forEach((t, i) => {
+        const y = 22 + i * rowH;
+        const s = new Date(t.start).getTime(), e = Math.max(s + 86400000, new Date(t.end).getTime());
+        const x1 = leftW + ((s - minT) / (maxT - minT)) * barW;
+        const bw = Math.max(8, ((e - s) / (maxT - minT)) * barW);
+        const pw = bw * Math.min(1, Math.max(0, (t.progress || 0) / 100));
+        gSvg += `<text x="8" y="${y + 13}" fill="#cbd5e1" font-size="10">${t.name.slice(0, 24)}</text>`;
+        gSvg += `<rect x="${x1}" y="${y + 3}" width="${bw}" height="14" rx="4" fill="#1e293b" stroke="#334155"/>`;
+        gSvg += `<rect x="${x1}" y="${y + 3}" width="${pw}" height="14" rx="4" fill="#34d399"/>`;
+        gSvg += `<text x="${x1 + bw + 4}" y="${y + 13}" fill="#94a3b8" font-size="9">${t.progress || 0}%</text>`;
+      });
+      gSvg += `</svg>`;
+      document.getElementById("gantt-svg-wrap").innerHTML = gSvg;
+
+      // S-Curve SVG
+      const buckets = 8, planPts = [], actPts = [], sW = 460, sH = 230, pad = 28;
+      for (let b = 0; b <= buckets; b++) {
+        const bt = minT + (b / buckets) * (maxT - minT);
+        let pSum = 0, aSum = 0;
+        tasks.forEach(t => {
+          const ts = new Date(t.start).getTime(), te = Math.max(ts + 86400000, new Date(t.end).getTime());
+          const frac = Math.min(1, Math.max(0, (bt - ts) / (te - ts)));
+          pSum += t.value * frac;
+          aSum += t.value * Math.min(frac, (t.progress || 0) / 100);
+        });
+        const px = pad + (b / buckets) * (sW - pad * 2);
+        planPts.push(`${px},${sH - pad - (pSum / totalVal) * (sH - pad * 2)}`);
+        actPts.push(`${px},${sH - pad - (aSum / totalVal) * (sH - pad * 2)}`);
+      }
+      document.getElementById("scurve-svg").innerHTML = `
+        <line x1="${pad}" y1="${sH - pad}" x2="${sW - pad}" y2="${sH - pad}" stroke="#334155"/>
+        <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${sH - pad}" stroke="#334155"/>
+        <polyline fill="none" stroke="#62d4dc" stroke-width="2.5" points="${planPts.join(" ")}"/>
+        <polyline fill="none" stroke="#34d399" stroke-width="2.5" stroke-dasharray="5,3" points="${actPts.join(" ")}"/>
+        <text x="${pad + 8}" y="${pad + 12}" fill="#62d4dc" font-size="10">● Kế hoạch (Planned 100%)</text>
+        <text x="${pad + 150}" y="${pad + 12}" fill="#34d399" font-size="10">-- Thực tế (${pctDone.toFixed(1)}%)</text>
+      `;
+
+      document.getElementById("schedule-tbody").innerHTML = tasks.map((t, idx) => `
+        <tr>
+          <td class="p-2"><input value="${t.name}" onchange="updateScheduleField(${idx},'name',this.value)" class="w-full bg-transparent border-b border-transparent focus:border-[#62d4dc] text-slate-200"/></td>
+          <td class="p-2"><input type="date" value="${t.start}" onchange="updateScheduleField(${idx},'start',this.value)" class="bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-[11px]"/></td>
+          <td class="p-2"><input type="date" value="${t.end}" onchange="updateScheduleField(${idx},'end',this.value)" class="bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 text-[11px]"/></td>
+          <td class="p-2 text-right"><input type="number" value="${t.value}" onchange="updateScheduleField(${idx},'value',this.value)" class="w-28 text-right bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 font-mono"/></td>
+          <td class="p-2 text-right"><input type="number" min="0" max="100" value="${t.progress}" onchange="updateScheduleField(${idx},'progress',this.value)" class="w-16 text-right bg-[#0b0f13] border border-[#243442] rounded px-1.5 py-0.5 font-mono text-emerald-300"/></td>
+          <td class="p-2 text-center"><button onclick="deleteScheduleTask(${idx})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button></td>
+        </tr>
+      `).join("");
+    }
+
+    // ==================== PAYMENT 2026 EXCEL (ND 254/2025 - 03.a/TT & 04.b/TT) ====================
+    function exportPayment2026Excel() {
+      if (typeof XLSX === "undefined") return alert("Thư viện SheetJS (XLSX) chưa sẵn sàng.");
+      const wb = XLSX.utils.book_new();
+      const s03a = [
+        ["BẢNG XÁC ĐỊNH GIÁ TRỊ KHỐI LƯỢNG CÔNG VIỆC HOÀN THÀNH ĐỀ NGHỊ THANH TOÁN"],
+        ["(Mẫu số 03.a/TT ban hành kèm Nghị định 254/2025/NĐ-CP — thay thế Mẫu 08a)"],
+        [],
+        ["STT", "Nội dung công việc (BOQ)", "Đơn vị", "KL Hợp đồng", "Đơn giá (VNĐ)", "KL Lũy kế kỳ trước", "KL Thực hiện kỳ này", "KL Lũy kế hết kỳ", "Thành tiền kỳ này (VNĐ)", "Thành tiền lũy kế (VNĐ)"]
+      ];
+      state.conditions.forEach((c, i) => {
+        const r = i + 5;
+        const qty = Number(getConditionQty(c, false).toFixed(2));
+        const price = Number(c.unitPrice || 0);
+        s03a.push([i + 1, c.name, c.unit || "m²", qty, price, 0, qty, { f: `F${r}+G${r}` }, { f: `G${r}*E${r}` }, { f: `H${r}*E${r}` }]);
+      });
+      const lastR = s03a.length;
+      s03a.push(["", "TỔNG CỘNG GIÁ TRỊ HOÀN THÀNH", "", "", "", "", "", "", { f: `SUM(I5:I${lastR})` }, { f: `SUM(J5:J${lastR})` }]);
+      const ws1 = XLSX.utils.aoa_to_sheet(s03a);
+      XLSX.utils.book_append_sheet(wb, ws1, "Mau_03a_TT_ND254");
+
+      const advRows = [
+        ["BẢNG THEO DÕI THU HỒI TẠM ỨNG & KIỂM SOÁT HỢP ĐỒNG (MẪU 04.b/TT - NĐ 254/2025 & NĐ 210/2026)"],
+        [],
+        ["Chỉ tiêu", "Giá trị / Công thức", "Quy định đối chiếu (NĐ 210/2026/NĐ-CP)"],
+        ["1. Tổng giá trị hợp đồng (theo 03.a/TT)", { f: `Mau_03a_TT_ND254!J${lastR + 1}` }, "Giá trị hợp đồng / khối lượng tạm tính"],
+        ["2. Tỷ lệ tạm ứng (%)", 0.30, "Trần tối đa 30% giá trị HĐ (NĐ 210/2026)"],
+        ["3. Số tiền tạm ứng tối đa (VNĐ)", { f: "B4*B5" }, "Nếu > 1 tỷ VNĐ bắt buộc có Bảo lãnh tạm ứng"],
+        ["4. Thu hồi tạm ứng kỳ này (30% KLHT)", { f: `Mau_03a_TT_ND254!I${lastR + 1}*0.3` }, "Thu hồi tương ứng tỷ lệ tạm ứng"],
+        ["5. Giá trị đề nghị thanh toán ròng kỳ này", { f: `Mau_03a_TT_ND254!I${lastR + 1}-B7` }, "Mẫu 03.a/TT sau khấu trừ tạm ứng (04.b/TT)"]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(advRows), "Mau_04b_TT_TamUng");
+
+      const auditRows = [
+        ["BẢNG KIỂM SOÁT CHI PHÍ & ĐỊNH MỨC (NĐ 206/2026/NĐ-CP & TT 09/2024/TT-BXD)"],
+        [],
+        ["Văn bản pháp lý", "Nội dung áp dụng trong hồ sơ OpenTakeoff"],
+        ["Nghị định 254/2025/NĐ-CP", "Áp dụng Mẫu 03.a/TT và 04.b/TT (hiệu lực 26/09/2025)"],
+        ["Nghị định 210/2026/NĐ-CP", "Tạm ứng ≤ 30%, bảo lãnh > 1 tỷ, thanh toán mốc không cần PLHĐ (01/07/2026)"],
+        ["Nghị định 206/2026/NĐ-CP", "Quản lý chi phí 7 thành phần, định mức nội bộ & kiểm soát phát sinh"],
+        ["Thông tư 09/2024/TT-BXD", "Định mức hao hụt thép ≤Ø10 (2%), ≤Ø18 (2.5%), >Ø18 (3%)"]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(auditRows), "KiemSoat_ND206_TT09");
+
+      XLSX.writeFile(wb, `HoSo_ThanhToan_2026_03a_04b_${Date.now()}.xlsx`);
     }
 
     window.addEventListener("DOMContentLoaded", () => { init(); dvdRenderLists(); });
