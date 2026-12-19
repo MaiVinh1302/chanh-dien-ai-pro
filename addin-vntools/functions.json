@@ -1,0 +1,60 @@
+{
+  "functions": [
+    {
+      "id": "DOCSO",
+      "name": "DOCSO",
+      "description": "Đọc số tiền bằng chữ tiếng Việt chuẩn (Hỗ trợ VND, USD, số âm, thập phân).",
+      "parameters": [
+        { "name": "so", "description": "Số hoặc ô chứa số cần đọc", "type": "number" },
+        { "name": "donVi", "description": "Đơn vị tiền tệ (mặc định: đồng)", "type": "string", "optional": true },
+        { "name": "hauTo", "description": "Hậu tố cuối câu (mặc định: chẵn)", "type": "string", "optional": true }
+      ],
+      "result": { "type": "string" }
+    },
+    {
+      "id": "BODAU",
+      "name": "BODAU",
+      "description": "Loại bỏ dấu tiếng Việt (chuyển thành chuỗi không dấu).",
+      "parameters": [
+        { "name": "chuoi", "description": "Văn bản tiếng Việt có dấu", "type": "string" }
+      ],
+      "result": { "type": "string" }
+    },
+    {
+      "id": "TCVN3_TO_UNICODE",
+      "name": "TCVN3_TO_UNICODE",
+      "description": "Chuyển đổi văn bản từ bảng mã TCVN3 (ABC) sang Unicode.",
+      "parameters": [
+        { "name": "chuoi", "description": "Văn bản mã TCVN3", "type": "string" }
+      ],
+      "result": { "type": "string" }
+    },
+    {
+      "id": "VNI_TO_UNICODE",
+      "name": "VNI_TO_UNICODE",
+      "description": "Chuyển đổi văn bản từ bảng mã VNI-Windows sang Unicode.",
+      "parameters": [
+        { "name": "chuoi", "description": "Văn bản mã VNI", "type": "string" }
+      ],
+      "result": { "type": "string" }
+    },
+    {
+      "id": "TACH_TEN",
+      "name": "TACH_TEN",
+      "description": "Trích xuất Tên từ chuỗi Họ và Tên đầy đủ.",
+      "parameters": [
+        { "name": "hoTen", "description": "Họ và tên đầy đủ", "type": "string" }
+      ],
+      "result": { "type": "string" }
+    },
+    {
+      "id": "TACH_HO",
+      "name": "TACH_HO",
+      "description": "Trích xuất Họ và Tên đệm từ chuỗi Họ và Tên đầy đủ.",
+      "parameters": [
+        { "name": "hoTen", "description": "Họ và tên đầy đủ", "type": "string" }
+      ],
+      "result": { "type": "string" }
+    }
+  ]
+}

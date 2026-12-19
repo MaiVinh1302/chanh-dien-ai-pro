@@ -415,6 +415,102 @@
         <!-- DIAMETER SUMMARY STRIP -->
         <div id="rebar-dia-summary" class="flex flex-wrap gap-1.5 text-[11px]"></div>
 
+        <!-- DVD REBAR STUDIO INTEGRATION (TCVN 5574:2018 + 2D SHOP SVG + DXF/CSV) -->
+        <div class="bg-[#0f151b] border border-amber-500/30 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1c2731] pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">DVD Rebar Studio (Quản Lý Cấu Kiện • Shop 2D • Xuất DXF ZWCAD)</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-sky-300 font-semibold">
+                <i class="fa-solid fa-file-import mr-1"></i> Nạp DB CSV
+                <input type="file" accept=".csv" class="hidden" onchange="dvdImportCsv(event)" />
+              </label>
+              <button onclick="dvdExportCsv()" class="px-2.5 py-1 rounded-lg bg-[#131b23] hover:bg-[#1c2834] border border-[#243442] text-indigo-300 font-semibold">
+                <i class="fa-solid fa-database mr-1"></i> Xuất DB CSV
+              </button>
+              <button onclick="dvdExportDxf()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-extrabold">
+                <i class="fa-solid fa-compass-drafting mr-1"></i> Xuất .DXF (ZWCAD)
+              </button>
+              <button onclick="dvdSyncToRebarTable()" class="px-2.5 py-1 rounded-lg bg-[#62d4dc] hover:bg-[#4ec3cb] text-[#041014] font-extrabold">
+                <i class="fa-solid fa-arrow-down mr-1"></i> Đẩy Vào Bảng Thép
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+            <!-- Left: Member Tables -->
+            <div class="lg:col-span-7 space-y-2.5">
+              <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <button onclick="dvdSwitchTab('beam')" id="dvd-tab-beam" class="dvd-tab px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950">Dầm (DVDQLDAM)</button>
+                <button onclick="dvdSwitchTab('col')" id="dvd-tab-col" class="dvd-tab px-2.5 py-1 rounded-lg bg-[#131b23] text-slate-300">Cột (DVDQLCOT)</button>
+                <button onclick="dvdSwitchTab('foot')" id="dvd-tab-foot" class="dvd-tab px-2.5 py-1 rounded-lg bg-[#131b23] text-slate-300">Móng (DVDQLMONG)</button>
+                <button onclick="dvdSwitchTab('cfg')" id="dvd-tab-cfg" class="dvd-tab px-2.5 py-1 rounded-lg bg-[#131b23] text-slate-300">Cài Đặt TCVN</button>
+              </div>
+
+              <!-- Beam Panel -->
+              <div id="dvd-panel-beam" class="dvd-panel space-y-2">
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                  <input id="dvd-bName" value="D1" placeholder="Tên" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-bW" type="number" value="220" placeholder="b (mm)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-bH" type="number" value="500" placeholder="h (mm)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-bL" type="number" value="5500" placeholder="L (mm)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-bTop" value="3d18" placeholder="Trên" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-bBot" value="3d18+2d16" placeholder="Dưới" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-bDai" value="d8a150" placeholder="Đai" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <button onclick="dvdAddBeam()" class="px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold">+ Thêm Dầm</button>
+                </div>
+                <div id="dvd-beam-list" class="space-y-1 max-h-36 overflow-y-auto font-mono text-[11px]"></div>
+              </div>
+
+              <!-- Column Panel -->
+              <div id="dvd-panel-col" class="dvd-panel hidden space-y-2">
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input id="dvd-cName" value="C1" placeholder="Tên" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-cW" type="number" value="400" placeholder="b (mm)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-cH" type="number" value="400" placeholder="h (mm)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-cMain" value="8d20" placeholder="Chủ (8d20)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-cDai" value="d8a150" placeholder="Đai" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <button onclick="dvdAddCol()" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold">+ Thêm Cột</button>
+                </div>
+                <div id="dvd-col-list" class="space-y-1 max-h-36 overflow-y-auto font-mono text-[11px]"></div>
+              </div>
+
+              <!-- Footing Panel -->
+              <div id="dvd-panel-foot" class="dvd-panel hidden space-y-2">
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input id="dvd-fName" value="M1" placeholder="Tên" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-fB" type="number" value="1600" placeholder="B (mm)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-fL" type="number" value="2000" placeholder="L (mm)" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-fX" value="d12a150" placeholder="Thép X" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <input id="dvd-fY" value="d12a150" placeholder="Thép Y" class="px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" />
+                  <button onclick="dvdAddFoot()" class="px-2 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white font-bold">+ Thêm Móng</button>
+                </div>
+                <div id="dvd-foot-list" class="space-y-1 max-h-36 overflow-y-auto font-mono text-[11px]"></div>
+              </div>
+
+              <!-- TCVN Settings Panel -->
+              <div id="dvd-panel-cfg" class="dvd-panel hidden grid grid-cols-3 gap-2">
+                <div><label class="text-[10px] text-slate-400">Bảo vệ (mm)</label><input id="dvd-cfg-cov" type="number" value="25" class="w-full px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" /></div>
+                <div><label class="text-[10px] text-slate-400">Nối chồng (×d)</label><input id="dvd-cfg-lap" type="number" value="40" class="w-full px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" /></div>
+                <div><label class="text-[10px] text-slate-400">Neo (×d)</label><input id="dvd-cfg-anc" type="number" value="35" class="w-full px-2 py-1 rounded bg-[#0b0f13] border border-[#243442] font-mono" /></div>
+              </div>
+            </div>
+
+            <!-- Right: Live 2D Shop SVG Preview -->
+            <div class="lg:col-span-5 bg-[#0b0f13] border border-[#1c2731] rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-[#62d4dc]">Mặt Cắt Shop 2D (SVG)</span>
+                <span id="dvd-svg-title" class="font-mono text-slate-400">D1 (220×500)</span>
+              </div>
+              <div class="w-full h-44 flex items-center justify-center">
+                <svg id="dvd-shop-svg" viewBox="0 0 360 200" class="w-full h-full"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- REBAR SCHEDULE TABLE -->
         <div class="bg-[#0f151b] border border-[#1c2731] rounded-xl overflow-hidden">
           <div class="overflow-x-auto">
@@ -3123,7 +3219,134 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       return `rgba(${r},${g},${b},${a})`;
     }
 
-    window.addEventListener("DOMContentLoaded", init);
+    // ==================== DVD REBAR STUDIO INTEGRATION ====================
+    function ensureDvdDb() {
+      if (!state.dvdDb) {
+        state.dvdDb = {
+          beams: [{ name: "D1", b: 220, h: 500, L: 5500, top: "3d18", bot: "3d18+2d16", dai: "d8a150" }],
+          columns: [{ name: "C1", b: 400, h: 400, floor: "Tang_1", main: "8d20", dai: "d8a150" }],
+          footings: [{ name: "M1", B: 1600, L: 2000, H: 500, tx: "d12a150", ty: "d12a150" }]
+        };
+      }
+      return state.dvdDb;
+    }
+
+    function dvdParseSpec(spec) {
+      const out = [];
+      String(spec || "").toLowerCase().split("+").forEach(p => {
+        const m = p.trim().match(/^(\d*)[døΦ](\d+)(?:a(\d+))?$/i);
+        if (m) out.push({ qty: m[1] ? +m[1] : 1, phi: +m[2], spacing: m[3] ? +m[3] : 0 });
+      });
+      return out;
+    }
+
+    function dvdSwitchTab(t) {
+      document.querySelectorAll(".dvd-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`dvd-panel-${t}`)?.classList.remove("hidden");
+      document.querySelectorAll(".dvd-tab").forEach(b => {
+        b.className = "dvd-tab px-2.5 py-1 rounded-lg bg-[#131b23] text-slate-300";
+      });
+      const act = document.getElementById(`dvd-tab-${t}`);
+      if (act) act.className = "dvd-tab px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950";
+    }
+
+    function dvdDrawSvg(title, b, h, topSpec, botSpec, cov = 25) {
+      const tEl = document.getElementById("dvd-svg-title");
+      const svg = document.getElementById("dvd-shop-svg");
+      if (!svg) return;
+      if (tEl) tEl.textContent = title;
+      const sc = 135 / Math.max(b, h, 300);
+      const wP = b * sc, hP = h * sc, x0 = (360 - wP) / 2, y0 = (200 - hP) / 2, cP = Math.max(6, cov * sc);
+      let dots = "";
+      const row = (spec, yP, col) => {
+        const n = dvdParseSpec(spec).reduce((a, x) => a + x.qty, 0);
+        for (let i = 0; i < n; i++) {
+          const cx = n === 1 ? 180 : (x0 + cP + 3) + (i * (wP - 2 * cP - 6)) / (n - 1);
+          dots += `<circle cx="${cx}" cy="${yP}" r="3.5" fill="${col}" />`;
+        }
+      };
+      row(topSpec, y0 + cP + 4, "#38bdf8");
+      row(botSpec, y0 + hP - cP - 4, "#34d399");
+      svg.innerHTML = `<rect x="${x0}" y="${y0}" width="${wP}" height="${hP}" fill="rgba(51,65,85,0.25)" stroke="#cbd5e1" stroke-width="1.8"/><rect x="${x0+cP}" y="${y0+cP}" width="${wP-2*cP}" height="${hP-2*cP}" rx="3" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3 2"/>${dots}<text x="180" y="${y0-8}" text-anchor="middle" fill="#fbbf24" font-size="10" font-family="monospace">${b}x${h}mm</text>`;
+    }
+
+    function dvdRenderLists() {
+      const db = ensureDvdDb();
+      const bEl = document.getElementById("dvd-beam-list");
+      const cEl = document.getElementById("dvd-col-list");
+      const fEl = document.getElementById("dvd-foot-list");
+      if (bEl) bEl.innerHTML = db.beams.map((b, i) => `<div onclick="dvdDrawSvg('Dầm ${b.name} (${b.b}×${b.h})',${b.b},${b.h},'${b.top}','${b.bot}')" class="flex justify-between p-1.5 rounded bg-[#131b23] hover:bg-[#1c2834] cursor-pointer"><span><b class="text-amber-300">${b.name}</b> ${b.b}×${b.h} L=${b.L} | T:${b.top} D:${b.bot} ${b.dai}</span><button onclick="event.stopPropagation();ensureDvdDb().beams.splice(${i},1);saveToStorage();dvdRenderLists();" class="text-rose-400 px-1">×</button></div>`).join("");
+      if (cEl) cEl.innerHTML = db.columns.map((c, i) => `<div onclick="dvdDrawSvg('Cột ${c.name} (${c.b}×${c.h})',${c.b},${c.h},'${c.main}','${c.main}')" class="flex justify-between p-1.5 rounded bg-[#131b23] hover:bg-[#1c2834] cursor-pointer"><span><b class="text-sky-300">${c.name}</b> ${c.b}×${c.h} | ${c.main} ${c.dai}</span><button onclick="event.stopPropagation();ensureDvdDb().columns.splice(${i},1);saveToStorage();dvdRenderLists();" class="text-rose-400 px-1">×</button></div>`).join("");
+      if (fEl) fEl.innerHTML = db.footings.map((f, i) => `<div onclick="dvdDrawSvg('Móng ${f.name} (${f.B}×${f.L})',${f.B},${f.L},'${f.tx}','${f.ty}',50)" class="flex justify-between p-1.5 rounded bg-[#131b23] hover:bg-[#1c2834] cursor-pointer"><span><b class="text-purple-300">${f.name}</b> ${f.B}×${f.L}×${f.H} | X:${f.tx} Y:${f.ty}</span><button onclick="event.stopPropagation();ensureDvdDb().footings.splice(${i},1);saveToStorage();dvdRenderLists();" class="text-rose-400 px-1">×</button></div>`).join("");
+      if (db.beams.length) dvdDrawSvg(`Dầm ${db.beams[0].name} (${db.beams[0].b}×${db.beams[0].h})`, db.beams[0].b, db.beams[0].h, db.beams[0].top, db.beams[0].bot);
+    }
+
+    function dvdAddBeam() {
+      ensureDvdDb().beams.push({ name: document.getElementById("dvd-bName").value || "D1", b: +document.getElementById("dvd-bW").value || 220, h: +document.getElementById("dvd-bH").value || 500, L: +document.getElementById("dvd-bL").value || 5500, top: document.getElementById("dvd-bTop").value || "3d18", bot: document.getElementById("dvd-bBot").value || "3d18", dai: document.getElementById("dvd-bDai").value || "d8a150" });
+      saveToStorage(); dvdRenderLists();
+    }
+    function dvdAddCol() {
+      ensureDvdDb().columns.push({ name: document.getElementById("dvd-cName").value || "C1", b: +document.getElementById("dvd-cW").value || 400, h: +document.getElementById("dvd-cH").value || 400, floor: "Tang_1", main: document.getElementById("dvd-cMain").value || "8d20", dai: document.getElementById("dvd-cDai").value || "d8a150" });
+      saveToStorage(); dvdRenderLists();
+    }
+    function dvdAddFoot() {
+      ensureDvdDb().footings.push({ name: document.getElementById("dvd-fName").value || "M1", B: +document.getElementById("dvd-fB").value || 1600, L: +document.getElementById("dvd-fL").value || 2000, H: 500, tx: document.getElementById("dvd-fX").value || "d12a150", ty: document.getElementById("dvd-fY").value || "d12a150" });
+      saveToStorage(); dvdRenderLists();
+    }
+
+    function dvdSyncToRebarTable() {
+      const db = ensureDvdDb(), list = ensureRebarList();
+      const anc = +(document.getElementById("dvd-cfg-anc")?.value || 35);
+      const lap = +(document.getElementById("dvd-cfg-lap")?.value || 40);
+      const cov = +(document.getElementById("dvd-cfg-cov")?.value || 25);
+      let added = 0;
+      db.beams.forEach(b => {
+        dvdParseSpec(b.top).forEach(r => { list.push({ id: `dvd-${Date.now()}-${added++}`, element: `Dầm ${b.name} (${b.b}x${b.h})`, mark: String(list.length + 1), shape: `Chủ trên ${r.qty}Ø${r.phi}`, dia: r.phi, length: +((b.L + 2 * anc * r.phi) / 1000).toFixed(2), qty: r.qty, count: 1 }); });
+        dvdParseSpec(b.bot).forEach(r => { list.push({ id: `dvd-${Date.now()}-${added++}`, element: `Dầm ${b.name} (${b.b}x${b.h})`, mark: String(list.length + 1), shape: `Chủ dưới ${r.qty}Ø${r.phi}`, dia: r.phi, length: +((b.L + 2 * anc * r.phi) / 1000).toFixed(2), qty: r.qty, count: 1 }); });
+        dvdParseSpec(b.dai).forEach(r => { const n = Math.ceil(b.L / (r.spacing || 150)) + 1; const lDai = (2 * ((b.b - 2 * cov) + (b.h - 2 * cov)) + 20 * r.phi) / 1000; list.push({ id: `dvd-${Date.now()}-${added++}`, element: `Dầm ${b.name} (${b.b}x${b.h})`, mark: String(list.length + 1), shape: `Đai Ø${r.phi}a${r.spacing || 150}`, dia: r.phi, length: +lDai.toFixed(2), qty: n, count: 1 }); });
+      });
+      db.columns.forEach(c => {
+        dvdParseSpec(c.main).forEach(r => { list.push({ id: `dvd-${Date.now()}-${added++}`, element: `Cột ${c.name} (${c.b}x${c.h})`, mark: String(list.length + 1), shape: `Chủ cột ${r.qty}Ø${r.phi}`, dia: r.phi, length: +((3600 + lap * r.phi) / 1000).toFixed(2), qty: r.qty, count: 1 }); });
+      });
+      saveToStorage(); renderRebarTable();
+      alert(`Đã đẩy ${added} dòng thép từ DVD Rebar Studio vào Bảng Thống Kê Thép!`);
+    }
+
+    function dvdExportDxf() {
+      const db = ensureDvdDb(), ents = [];
+      let y = 0;
+      const rect = (x, yy, w, h, lyr, col) => ents.push(`0\nLWPOLYLINE\n8\n${lyr}\n62\n${col}\n90\n4\n70\n1\n10\n${x}\n20\n${yy}\n10\n${x+w}\n20\n${yy}\n10\n${x+w}\n20\n${yy+h}\n10\n${x}\n20\n${yy+h}`);
+      const txt = (x, yy, s, h, lyr, col) => ents.push(`0\nTEXT\n8\n${lyr}\n62\n${col}\n10\n${x}\n20\n${yy}\n40\n${h}\n1\n${s}`);
+      db.beams.forEach(b => { rect(0, y, b.b, b.h, "KC_BETONG", 7); rect(25, y + 25, b.b - 50, b.h - 50, "KC_DAI", 3); txt(0, y - 180, `DAM ${b.name} (${b.b}x${b.h}) T:${b.top} D:${b.bot} ${b.dai}`, 100, "KC_TEXT", 2); y -= (b.h + 700); });
+      db.columns.forEach(c => { rect(1500, y, c.b, c.h, "KC_BETONG", 7); rect(1525, y + 25, c.b - 50, c.h - 50, "KC_DAI", 3); txt(1500, y - 180, `COT ${c.name} (${c.b}x${c.h}) ${c.main} ${c.dai}`, 100, "KC_TEXT", 2); y -= (c.h + 700); });
+      const blob = new Blob([`0\nSECTION\n2\nENTITIES\n${ents.join("\n")}\n0\nENDSEC\n0\nEOF\n`], { type: "application/dxf" });
+      const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = `OpenTakeoff_DVD_Rebar_${Date.now()}.dxf`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500);
+    }
+
+    function dvdExportCsv() {
+      const db = ensureDvdDb(), rows = ["KIND,NAME,PARAM1,PARAM2,PARAM3,PARAM4,PARAM5,PARAM6"];
+      db.beams.forEach(b => rows.push(`BEAM,${b.name},${b.b},${b.h},${b.L},${b.top},${b.bot},${b.dai}`));
+      db.columns.forEach(c => rows.push(`COLUMN,${c.name},${c.b},${c.h},Tang_1,${c.main},${c.dai},`));
+      db.footings.forEach(f => rows.push(`FOOTING,${f.name},${f.B},${f.L},${f.H},${f.tx},${f.ty},`));
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+      const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = "vinh_rebar_db.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500);
+    }
+
+    function dvdImportCsv(ev) {
+      const f = ev.target.files?.[0]; if (!f) return;
+      f.text().then(t => {
+        const db = ensureDvdDb(); db.beams = []; db.columns = []; db.footings = [];
+        t.split(/\r?\n/).slice(1).filter(Boolean).forEach(l => {
+          const p = l.split(","), k = (p[0] || "").trim().toUpperCase();
+          if (k === "BEAM") db.beams.push({ name: p[1], b: +p[2], h: +p[3], L: +p[4], top: p[5], bot: p[6], dai: p[7] });
+          if (k === "COLUMN") db.columns.push({ name: p[1], b: +p[2], h: +p[3], floor: p[4], main: p[5], dai: p[6] });
+          if (k === "FOOTING") db.footings.push({ name: p[1], B: +p[2], L: +p[3], H: +p[4], tx: p[5], ty: p[6] });
+        });
+        saveToStorage(); dvdRenderLists(); alert("Đã nạp thành công dữ liệu vinh_rebar_db.csv!");
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => { init(); dvdRenderLists(); });
   </script>
 </body>
 </html>

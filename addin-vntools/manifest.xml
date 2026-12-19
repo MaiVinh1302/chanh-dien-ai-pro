@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>8f3b2c4e-9d1a-4f7c-b8e2-202612190001</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>VinhMV - ChanhDienAI Pro</ProviderName>
+  <DefaultLocale>vi-VN</DefaultLocale>
+  <DisplayName DefaultValue="VnTools Pro (Office.js)"/>
+  <Description DefaultValue="Add-in tiếng Việt hiện đại thay thế VnTools-Excel: Đọc số thành chữ, chuyển mã TCVN3/VNI sang Unicode, tách họ tên và chuẩn hóa bảng tính."/>
+  <IconUrl DefaultValue="https://img.icons8.com/color/48/microsoft-excel-2019--v1.png"/>
+  <HighResolutionIconUrl DefaultValue="https://img.icons8.com/color/96/microsoft-excel-2019--v1.png"/>
+  <SupportUrl DefaultValue="https://maivinh1302.github.io/chanh-dien-ai-pro/addin-vntools/taskpane.html"/>
+  <AppDomains>
+    <AppDomain>https://maivinh1302.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="ExcelApi" MinVersion="1.8"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://maivinh1302.github.io/chanh-dien-ai-pro/addin-vntools/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <AllFormFactors>
+          <ExtensionPoint xsi:type="CustomFunctions">
+            <Script>
+              <SourceLocation resid="Functions.Script.Url"/>
+            </Script>
+            <Page>
+              <SourceLocation resid="Functions.Page.Url"/>
+            </Page>
+            <Metadata>
+              <SourceLocation resid="Functions.Metadata.Url"/>
+            </Metadata>
+            <Namespace resid="Functions.Namespace"/>
+          </ExtensionPoint>
+        </AllFormFactors>
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="Tab.VnToolsPro">
+              <Group id="Group.VnToolsPro">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
+                <Control xsi:type="Button" id="Btn.OpenTaskpane">
+                  <Label resid="Btn.Label"/>
+                  <Supertip>
+                    <Title resid="Btn.Label"/>
+                    <Description resid="Btn.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16"/>
+                    <bt:Image size="32" resid="Icon.32x32"/>
+                    <bt:Image size="80" resid="Icon.80x80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>VnToolsProPane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Label resid="Tab.Label"/>
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16x16" DefaultValue="https://img.icons8.com/color/48/microsoft-excel-2019--v1.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="https://img.icons8.com/color/48/microsoft-excel-2019--v1.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="https://img.icons8.com/color/96/microsoft-excel-2019--v1.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://maivinh1302.github.io/chanh-dien-ai-pro/addin-vntools/taskpane.html"/>
+        <bt:Url id="Functions.Script.Url" DefaultValue="https://maivinh1302.github.io/chanh-dien-ai-pro/addin-vntools/core.js"/>
+        <bt:Url id="Functions.Page.Url" DefaultValue="https://maivinh1302.github.io/chanh-dien-ai-pro/addin-vntools/functions.html"/>
+        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://maivinh1302.github.io/chanh-dien-ai-pro/addin-vntools/functions.json"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://maivinh1302.github.io/chanh-dien-ai-pro/addin-vntools/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Functions.Namespace" DefaultValue="VNTOOLS"/>
+        <bt:String id="Tab.Label" DefaultValue="VnTools Pro"/>
+        <bt:String id="Group.Label" DefaultValue="Tiện Ích Tiếng Việt"/>
+        <bt:String id="Btn.Label" DefaultValue="Mở VnTools Pro"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Chào mừng đến với VnTools Pro!"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Btn.Tooltip" DefaultValue="Mở bảng điều khiển VnTools Pro (Đọc số, Chuyển mã Unicode, Tách họ tên)."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Add-in Office.js hiện đại thay thế VnTools-Excel & vtool."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

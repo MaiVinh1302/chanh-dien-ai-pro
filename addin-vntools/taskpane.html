@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VnTools Pro - Office.js Add-in</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="core.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans text-xs selection:bg-emerald-500 selection:text-white">
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-emerald-700 via-teal-700 to-slate-900 px-4 py-3 border-b border-slate-800 sticky top-0 z-20">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
+          <i class="fa-solid fa-file-excel text-emerald-300 text-base"></i>
+        </div>
+        <div>
+          <h1 id="brandTitle" class="font-extrabold text-sm text-white leading-tight">VnTools Pro</h1>
+          <p id="brandSubtitle" class="text-[10px] text-emerald-100/80">Office.js Add-in • Tiện Ích Tiếng Việt</p>
+        </div>
+      </div>
+      <span id="hostBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
+        Browser Preview
+      </span>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="grid grid-cols-4 gap-1 p-2 bg-slate-900 border-b border-slate-800">
+    <button onclick="switchTab('docso')" id="tab-docso" class="tab-btn py-2 rounded-lg font-bold bg-emerald-600 text-white">Đọc Số</button>
+    <button onclick="switchTab('text')" id="tab-text" class="tab-btn py-2 rounded-lg font-semibold text-slate-400 hover:bg-slate-800">Văn Bản</button>
+    <button onclick="switchTab('sheet')" id="tab-sheet" class="tab-btn py-2 rounded-lg font-semibold text-slate-400 hover:bg-slate-800">Họ Tên/Ô</button>
+    <button onclick="switchTab('config')" id="tab-config" class="tab-btn py-2 rounded-lg font-semibold text-slate-400 hover:bg-slate-800">Cá Nhân</button>
+  </nav>
+
+  <main class="p-3 space-y-3">
+    <!-- TAB 1: DOC SO -->
+    <section id="panel-docso" class="panel space-y-3">
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
+        <h2 class="font-bold text-emerald-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-money-bill-wave"></i> Đọc Số Thành Chữ (Excel &amp; Xem Nhanh)
+        </h2>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Đơn vị tiền tệ</label>
+            <input id="inpCurrency" type="text" value="đồng" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Hậu tố (khi tròn)</label>
+            <input id="inpSuffix" type="text" value="chẵn" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <button onclick="excelReadNumbersNextCol()" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-arrow-right"></i> Đọc số vùng chọn → Ghi sang cột kế bên
+        </button>
+        <button onclick="excelInsertDocSoFormula()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-bold transition">
+          Chèn hàm sống =VNTOOLS.DOCSO(...)
+        </button>
+      </div>
+
+      <!-- Live Sandbox Tester -->
+      <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+        <label class="text-[10px] font-bold text-slate-400 uppercase">Thử nhanh (không cần mở Excel):</label>
+        <input id="testNumInput" type="text" value="1250450000" oninput="updateLivePreview()" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono text-white" />
+        <div id="testNumOutput" class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-emerald-300 font-medium leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TEXT & FONT CONVERTER -->
+    <section id="panel-text" class="panel hidden space-y-2.5">
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+        <h2 class="font-bold text-sky-300"><i class="fa-solid fa-font mr-1"></i> Đổi Kiểu Chữ Vùng Đang Chọn</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="excelTransformSelection('upper')" class="py-2 rounded-lg bg-slate-800 hover:bg-sky-700 font-bold border border-slate-700">CHỮ HOA</button>
+          <button onclick="excelTransformSelection('lower')" class="py-2 rounded-lg bg-slate-800 hover:bg-sky-700 font-bold border border-slate-700">chữ thường</button>
+          <button onclick="excelTransformSelection('proper')" class="py-2 rounded-lg bg-slate-800 hover:bg-sky-700 font-bold border border-slate-700">Hoa Đầu Từ</button>
+          <button onclick="excelTransformSelection('sentence')" class="py-2 rounded-lg bg-slate-800 hover:bg-sky-700 font-bold border border-slate-700">Hoa đầu câu</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="excelTransformSelection('bodau')" class="py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-white">Bỏ Dấu Tiếng Việt</button>
+          <button onclick="excelTransformSelection('trim')" class="py-2 rounded-lg bg-teal-600 hover:bg-teal-500 font-bold text-white">Xóa Khoảng Trắng Thừa</button>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+        <h2 class="font-bold text-amber-300"><i class="fa-solid fa-language mr-1"></i> Chuyển Mã Font Cũ → Unicode</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="excelTransformSelection('tcvn3')" class="py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold">TCVN3 (ABC) → Unicode</button>
+          <button onclick="excelTransformSelection('vni')" class="py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-bold">VNI-Win → Unicode</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SHEET / NAME TOOLS -->
+    <section id="panel-sheet" class="panel hidden space-y-2.5">
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+        <h2 class="font-bold text-purple-300"><i class="fa-solid fa-users mr-1"></i> Xử Lý Họ Tên &amp; Bảng Tính</h2>
+        <button onclick="excelSplitNames()" class="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold">
+          Tách Họ Đệm &amp; Tên (ra 2 cột bên phải)
+        </button>
+        <div class="flex gap-2">
+          <input id="inpJoinSep" type="text" value=", " placeholder="Dấu nối" class="w-20 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-center font-mono" />
+          <button onclick="excelJoinCells()" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-sky-300">
+            Gộp nhiều ô vào ô đầu (không mất chữ)
+          </button>
+        </div>
+        <button onclick="excelFillSequence()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-emerald-300">
+          Đánh Số Thứ Tự Tự Động (1, 2, 3...)
+        </button>
+        <button onclick="excelPasteValues()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-amber-300">
+          Chuyển Công Thức Thành Giá Trị Cứng
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 4: PERSONALIZATION -->
+    <section id="panel-config" class="panel hidden space-y-2.5">
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
+        <h2 class="font-bold text-rose-300"><i class="fa-solid fa-sliders mr-1"></i> Cá Nhân Hóa Add-in Của Bạn</h2>
+        <div>
+          <label class="text-[10px] text-slate-400">Tên hiển thị / Thương hiệu cá nhân</label>
+          <input id="cfgBrandName" type="text" value="VnTools Pro" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Phụ đề / Bộ phận</label>
+          <input id="cfgBrandSub" type="text" value="Office.js Add-in • Cá nhân hóa bởi Vinh" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <button onclick="savePersonalization()" class="w-full py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">
+          Lưu Cấu Hình Cá Nhân
+        </button>
+      </div>
+    </section>
+
+    <!-- Status Toast -->
+    <div id="statusBar" class="hidden p-2.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono"></div>
+  </main>
+
+  <script>
+    let isOfficeHost = false;
+
+    Office.onReady((info) => {
+      if (info && info.host === Office.HostType.Excel) {
+        isOfficeHost = true;
+        const badge = document.getElementById("hostBadge");
+        badge.innerText = "Excel Connected";
+        badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold";
+      }
+      loadPersonalization();
+      updateLivePreview();
+    });
+
+    function switchTab(id) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`panel-${id}`)?.classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.className = "tab-btn py-2 rounded-lg font-semibold text-slate-400 hover:bg-slate-800";
+      });
+      const act = document.getElementById(`tab-${id}`);
+      if (act) act.className = "tab-btn py-2 rounded-lg font-bold bg-emerald-600 text-white";
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("statusBar");
+      el.classList.remove("hidden", "border-emerald-500/40", "text-emerald-300", "border-rose-500/40", "text-rose-300");
+      el.classList.add(isErr ? "border-rose-500/40" : "border-emerald-500/40", isErr ? "text-rose-300" : "text-emerald-300");
+      el.innerText = msg;
+    }
+
+    function updateLivePreview() {
+      const v = document.getElementById("testNumInput").value;
+      const cur = document.getElementById("inpCurrency").value;
+      const suf = document.getElementById("inpSuffix").value;
+      document.getElementById("testNumOutput").innerText = VnToolsCore.docSo(v, cur, suf) || "(Trống)";
+    }
+
+    function loadPersonalization() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem("vntools_pro_cfg") || "{}");
+        if (cfg.brand) {
+          document.getElementById("brandTitle").innerText = cfg.brand;
+          document.getElementById("cfgBrandName").value = cfg.brand;
+        }
+        if (cfg.sub) {
+          document.getElementById("brandSubtitle").innerText = cfg.sub;
+          document.getElementById("cfgBrandSub").value = cfg.sub;
+        }
+        if (cfg.currency) document.getElementById("inpCurrency").value = cfg.currency;
+        if (cfg.suffix !== undefined) document.getElementById("inpSuffix").value = cfg.suffix;
+      } catch (e) {}
+    }
+
+    function savePersonalization() {
+      const cfg = {
+        brand: document.getElementById("cfgBrandName").value.trim() || "VnTools Pro",
+        sub: document.getElementById("cfgBrandSub").value.trim() || "Office.js Add-in",
+        currency: document.getElementById("inpCurrency").value.trim(),
+        suffix: document.getElementById("inpSuffix").value.trim()
+      };
+      localStorage.setItem("vntools_pro_cfg", JSON.stringify(cfg));
+      loadPersonalization();
+      setStatus("✅ Đã lưu cấu hình cá nhân hóa!");
+    }
+
+    function requireExcel() {
+      if (!isOfficeHost) {
+        setStatus("⚠️ Bạn đang xem bản Preview trình duyệt. Hãy nạp manifest.xml vào Excel để thao tác trực tiếp lên bảng tính!", true);
+        return false;
+      }
+      return true;
+    }
+
+    async function excelReadNumbersNextCol() {
+      if (!requireExcel()) return;
+      const cur = document.getElementById("inpCurrency").value.trim();
+      const suf = document.getElementById("inpSuffix").value.trim();
+      try {
+        await Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load(["values", "rowCount", "columnCount"]);
+          await ctx.sync();
+          const out = range.values.map(row => [VnToolsCore.docSo(row[0], cur, suf)]);
+          const target = range.getOffsetRange(0, range.columnCount).getResizedRange(range.rowCount - 1, 0);
+          target.values = out;
+          await ctx.sync();
+          setStatus(`✅ Đã đọc ${range.rowCount} dòng số thành chữ!`);
+        });
+      } catch (e) { setStatus("❌ Lỗi: " + e.message, true); }
+    }
+
+    async function excelInsertDocSoFormula() {
+      if (!requireExcel()) return;
+      const cur = document.getElementById("inpCurrency").value.trim();
+      try {
+        await Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load(["address", "rowIndex", "columnIndex", "rowCount", "columnCount"]);
+          await ctx.sync();
+          const sheet = ctx.workbook.worksheets.getActiveWorksheet();
+          const formulas = [];
+          for (let r = 0; r < range.rowCount; r++) {
+            const srcCell = sheet.getCell(range.rowIndex + r, range.columnIndex);
+            srcCell.load("address");
+            formulas.push(srcCell);
+          }
+          await ctx.sync();
+          const fVals = formulas.map(c => {
+            const addr = c.address.split("!").pop();
+            return [`=VNTOOLS.DOCSO(${addr}, "${cur}")`];
+          });
+          const target = range.getOffsetRange(0, range.columnCount).getResizedRange(range.rowCount - 1, 0);
+          target.formulas = fVals;
+          await ctx.sync();
+          setStatus(`✅ Đã chèn công thức =VNTOOLS.DOCSO cho ${range.rowCount} dòng!`);
+        });
+      } catch (e) { setStatus("❌ Lỗi: " + e.message, true); }
+    }
+
+    async function excelTransformSelection(mode) {
+      if (!requireExcel()) return;
+      try {
+        await Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load("values");
+          await ctx.sync();
+          range.values = range.values.map(row => row.map(val => {
+            if (typeof val !== "string") return val;
+            if (mode === "upper") return val.toUpperCase();
+            if (mode === "lower") return val.toLowerCase();
+            if (mode === "proper") return VnToolsCore.toProperCase(val);
+            if (mode === "sentence") return VnToolsCore.toSentenceCase(val);
+            if (mode === "bodau") return VnToolsCore.boDau(val);
+            if (mode === "trim") return VnToolsCore.cleanSpaces(val);
+            if (mode === "tcvn3") return VnToolsCore.tcvn3ToUnicode(val);
+            if (mode === "vni") return VnToolsCore.vniToUnicode(val);
+            return val;
+          }));
+          await ctx.sync();
+          setStatus(`✅ Đã chuyển đổi thành công (${mode})!`);
+        });
+      } catch (e) { setStatus("❌ Lỗi: " + e.message, true); }
+    }
+
+    async function excelSplitNames() {
+      if (!requireExcel()) return;
+      try {
+        await Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load(["values", "rowCount", "columnCount"]);
+          await ctx.sync();
+          const out = range.values.map(row => {
+            const { hoDem, ten } = VnToolsCore.tachHoTen(row[0] || "");
+            return [hoDem, ten];
+          });
+          const target = range.getOffsetRange(0, range.columnCount).getResizedRange(range.rowCount - 1, 1);
+          target.values = out;
+          await ctx.sync();
+          setStatus(`✅ Đã tách Họ Đệm & Tên cho ${range.rowCount} dòng!`);
+        });
+      } catch (e) { setStatus("❌ Lỗi: " + e.message, true); }
+    }
+
+    async function excelJoinCells() {
+      if (!requireExcel()) return;
+      const sep = document.getElementById("inpJoinSep").value;
+      try {
+        await Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load("values");
+          await ctx.sync();
+          const items = [];
+          range.values.forEach(r => r.forEach(c => { if (c !== "" && c !== null) items.push(String(c).trim()); }));
+          const cleared = range.values.map(r => r.map(() => ""));
+          if (cleared.length && cleared[0].length) cleared[0][0] = items.join(sep);
+          range.values = cleared;
+          await ctx.sync();
+          setStatus(`✅ Đã gộp ${items.length} ô vào ô đầu tiên!`);
+        });
+      } catch (e) { setStatus("❌ Lỗi: " + e.message, true); }
+    }
+
+    async function excelFillSequence() {
+      if (!requireExcel()) return;
+      try {
+        await Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load(["rowCount", "columnCount"]);
+          await ctx.sync();
+          const vals = [];
+          let n = 1;
+          for (let r = 0; r < range.rowCount; r++) {
+            const row = [];
+            for (let c = 0; c < range.columnCount; c++) row.push(n++);
+            vals.push(row);
+          }
+          range.values = vals;
+          await ctx.sync();
+          setStatus(`✅ Đã đánh STT từ 1 đến ${n - 1}!`);
+        });
+      } catch (e) { setStatus("❌ Lỗi: " + e.message, true); }
+    }
+
+    async function excelPasteValues() {
+      if (!requireExcel()) return;
+      try {
+        await Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load("values");
+          await ctx.sync();
+          range.values = range.values;
+          await ctx.sync();
+          setStatus("✅ Đã chuyển vùng chọn sang giá trị cứng!");
+        });
+      } catch (e) { setStatus("❌ Lỗi: " + e.message, true); }
+    }
+  </script>
+</body>
+</html>
