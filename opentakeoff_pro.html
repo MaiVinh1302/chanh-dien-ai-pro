@@ -4501,18 +4501,22 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     bbsInput: "12-D16-L=4500\n8-D20-L=5850\n24-D8-L=1320\n16ø14 L=3.6m\n6-D22-L=6200",
     cutDemands: "20: 5.85 x 12\n20: 3.60 x 18\n18: 4.40 x 15\n18: 2.80 x 20",
     infra: {
-      mode:"road", // grading | road | culvert | ditch
+      mode:"road", // grading | road | culvert | ditch | water
       cell_size:10, htk:4.5, slope_x:0.3, topsoil:0.2, k_comp:1.15,
       road_len:150, road_w:7.5, sidewalk_w:3.0, btn1_cm:5, btn2_cm:7, cpdd1_cm:18, cpdd2_cm:25, road_slope:2.0,
       dia_mm:600, p_slope:0.5, fill_ratio:0.7, mat:"BTCT", cul_len:120, bury_m:1.6,
-      ditch_b:600, ditch_h:800, ditch_t:150, ditch_len:90, ditch_slope:0.4, ditch_cover:true
+      ditch_b:600, ditch_h:800, ditch_t:150, ditch_len:90, ditch_slope:0.4, ditch_cover:true,
+      w_pop:450, w_norm_l:180, w_net_len:240, w_dn:110, w_hydrant_step:120
     },
     mep: {
-      mode:"pccc", // pccc | hvac | elec | parser
+      mode:"masterplan", // masterplan | pccc | hvac | smoke | elec | substation | lightning | parser
+      viewType:"plan", // plan | schematic
       area_m2:650, hazard:"TB1", pump_h:55, spr_pipe_m:180,
       room_h:3.6, ach:8, hvac_len:45, duct_w:600, duct_h:300,
-      p_kw:48, cos_phi:0.85, lux_req:300, cam_n:12, smoke_n:18, lan_n:24, cable_len:140,
-      tagInput: "Đường BTN C12.5 B=7.5m L=150m\nCống BTCT D600 L=120m\nMương BTCT 600x800 L=90m\nPCCC Sprinkler DN25 L=180m\nPCCC Trục chính DN100 L=45m\nHVAC Ống gió 600x300 L=45m\nĐiện Cáp CVV 4x25+E16 L=140m\nELV Camera IP + Cat6 L=240m"
+      floors:6, corr_area:120, smoke_duct_w:800, smoke_duct_h:400, stair_doors:2,
+      p_kw:320, k_dt:0.75, cos_phi:0.85, lux_req:300, cam_n:12, smoke_n:18, lan_n:24, cable_len:140,
+      l_h_m:24, l_level:2, l_rods:8,
+      tagInput: "Đường BTN C12.5 B=7.5m L=150m\nCống BTCT D600 L=120m\nMương BTCT 600x800 L=90m\nCấp nước HDPE D110 L=240m\nPCCC Sprinkler DN25 L=180m\nHút khói 800x400 EI60 L=60m\nHVAC Ống gió 600x300 L=45m\nTrạm biến áp 400kVA + Cáp 4x70 L=140m\nChống sét ESE R=55m + Tiếp địa 8 cọc\nELV Camera IP + Cat6 L=240m"
     },
     bim: { yaw:35, pitch:26, floors:4, spanX:5.4, spanY:4.8 },
     projectTree: [
@@ -4823,9 +4827,14 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     const dConc = +(((dB + 2*dT)*dT + 2*dH*dT + (inf.ditch_cover?(dB+2*dT)*0.1:0)) * inf.ditch_len).toFixed(2);
     const dForm = +((2*dH + 2*(dH+dT)) * inf.ditch_len).toFixed(1);
     const dSteel = +(dConc * 95).toFixed(1);
+    // Water supply network
+    const wQday = +((inf.w_pop * inf.w_norm_l * 1.3) / 1000).toFixed(1);
+    const wQls = +((wQday * 1000 * 1.5) / 86400).toFixed(2);
+    const wHydrants = Math.max(2, Math.ceil(inf.w_net_len / Math.max(50, inf.w_hydrant_step)) + 1);
+    const wValves = Math.max(2, Math.ceil(inf.w_net_len / 80));
     return { cells, cols, rows, cutVol:+cutVol.toFixed(1), fillVol:+fillVol.toFixed(1), stripVol:+stripVol.toFixed(1), netFill:+netFill.toFixed(1), V:+V.toFixed(2), Q:+Q.toFixed(1), okV: V>=0.7 && V<=4.0,
       areaRoad, areaSidewalk, vBtn1, vBtn2, vCp1, vCp2, curbLen, nPipes, trenchW, excavVol, sandBed, mhCount,
-      dV:+dV.toFixed(2), dQ, dConc, dForm, dSteel };
+      dV:+dV.toFixed(2), dQ, dConc, dForm, dSteel, wQday, wQls, wHydrants, wValves };
   }
 
   function calcMEP(){
@@ -4835,8 +4844,8 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     const qMap = { "Nhe":10, "TB1":20, "TB2":30, "Cao":45 };
     const cov = covMap[m.hazard] || 12;
     const nSpr = Math.max(4, Math.ceil(m.area_m2 / cov));
-    const qDesign = qMap[m.hazard] || 20; // L/s
-    const tankM3 = +((qDesign * 3600 / 1000) * 1.0 + 10 * 3.6).toFixed(1); // 1h sprinkler + 10 L/s vách tường
+    const qDesign = qMap[m.hazard] || 20;
+    const tankM3 = +((qDesign * 3600 / 1000) * 1.0 + 10 * 3.6).toFixed(1);
     const mainDn = qDesign <= 15 ? "DN80" : qDesign <= 30 ? "DN100" : "DN150";
     // HVAC (TCVN 5687:2024)
     const coolKw = +(m.area_m2 * 0.165).toFixed(1);
@@ -4844,11 +4853,26 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     const airFlow = Math.round(m.area_m2 * m.room_h * m.ach);
     const ductAreaM2 = +(2 * (m.duct_w/1000 + m.duct_h/1000) * m.hvac_len * 1.12).toFixed(1);
     const ductV = +((airFlow / 3600) / Math.max((m.duct_w/1000)*(m.duct_h/1000), 0.01)).toFixed(2);
-    // Elec & ELV
-    const iCalc = +((m.p_kw * 1000) / (1.732 * 380 * m.cos_phi)).toFixed(1);
-    const mccb = iCalc <= 50 ? "MCCB 63A" : iCalc <= 80 ? "MCCB 100A" : iCalc <= 125 ? "MCCB 160A" : "MCCB 250A";
-    const cable = iCalc <= 50 ? "CVV 4x16+E10" : iCalc <= 85 ? "CVV 4x25+E16" : iCalc <= 130 ? "CVV 4x50+E25" : "CVV 4x70+E35";
+    // Smoke extraction & Stair pressurization (QCVN 06:2022 SĐ 1:2023)
+    const smokeFlow = Math.round(m.corr_area * 120 + m.floors * 1500); // m3/h
+    const stairFlow = Math.round(m.stair_doors * 18000 + m.floors * 1200); // m3/h
+    const smokeV = +((smokeFlow / 3600) / Math.max((m.smoke_duct_w/1000)*(m.smoke_duct_h/1000), 0.01)).toFixed(2);
+    // Elec, Substation & ELV
+    const pEff = +(m.p_kw * m.k_dt).toFixed(1);
+    const sKva = +(pEff / Math.max(m.cos_phi, 0.5)).toFixed(1);
+    const stdKva = [160, 250, 400, 560, 630, 800, 1000, 1250, 1600].find(x=>x>=sKva) || 1600;
+    const compKvar = Math.max(30, Math.round(pEff * 0.35));
+    const genKva = Math.round(stdKva * 0.65);
+    const iCalc = +((pEff * 1000) / (1.732 * 380 * m.cos_phi)).toFixed(1);
+    const mccb = iCalc <= 100 ? "MCCB 125A" : iCalc <= 250 ? "MCCB 250A" : iCalc <= 400 ? "MCCB 400A" : "ACB 800A";
+    const cable = iCalc <= 85 ? "CVV 4x25+E16" : iCalc <= 150 ? "CVV 4x50+E25" : iCalc <= 250 ? "2x(4x70)+E35" : "2x(4x120)+E70";
     const nLights = Math.ceil((m.area_m2 * m.lux_req) / (3200 * 0.65));
+    // Lightning ESE (TCVN 9385:2012 / NFC 17-102)
+    const dMap = {1:20, 2:30, 3:45, 4:60};
+    const D_ese = dMap[m.l_level] || 30;
+    const h_tip = 5.0; // kim cao 5m trên mái
+    const rpM = +(Math.sqrt(h_tip*(2*D_ese - h_tip) + 45*(2*D_ese + 45)) * 0.72).toFixed(1);
+    const rEarth = +(25 / Math.max(1, m.l_rods) * 1.15).toFixed(2);
     // Tag parser HT & MEP
     const tagRows = [];
     m.tagInput.split(/\r?\n/).forEach((ln, idx) => {
@@ -4858,15 +4882,21 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const len = lm ? parseFloat(lm[1]) : 1;
       let grp = "Khác";
       if(/đường|btn|cpdd/i.test(s)) grp = "Đường GT";
-      else if(/cống|hdpe|btct d/i.test(s)) grp = "Cống";
+      else if(/cống/i.test(s)) grp = "Cống";
       else if(/mương/i.test(s)) grp = "Mương";
+      else if(/cấp nước|hdpe/i.test(s)) grp = "Cấp nước ngoài nhà";
+      else if(/hút khói|tăng áp/i.test(s)) grp = "Hút khói & Tăng áp";
       else if(/pccc|sprinkler/i.test(s)) grp = "PCCC";
       else if(/hvac|ống gió/i.test(s)) grp = "HVAC";
+      else if(/trạm biến áp|mba/i.test(s)) grp = "Trạm biến áp";
+      else if(/chống sét|tiếp địa|ese/i.test(s)) grp = "Chống sét";
       else if(/điện|cáp|cvv/i.test(s)) grp = "Điện";
       else if(/elv|camera|cat6|báo cháy/i.test(s)) grp = "Điện nhẹ (ELV)";
       tagRows.push({ idx:idx+1, grp, raw:s, len });
     });
-    return { nSpr, qDesign, tankM3, mainDn, coolKw, btuH, airFlow, ductAreaM2, ductV, iCalc, mccb, cable, nLights, tagRows };
+    return { nSpr, qDesign, tankM3, mainDn, coolKw, btuH, airFlow, ductAreaM2, ductV,
+      smokeFlow, stairFlow, smokeV, pEff, sKva, stdKva, compKvar, genKva, iCalc, mccb, cable, nLights,
+      rpM, rEarth, tagRows };
   }
 
   // ===== 7. BIM 3D + IFC4 + ETABS + QS =====
@@ -5410,7 +5440,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const r = calcInfra(), im = state.infra.mode, inf = state.infra;
       CT.textContent = "Hạ tầng Kỹ thuật: San nền · Đường GT · Cống · Mương (QCVN 07:2023/BXD)";
       let form = "", svg = "", rightHtml = "";
-      const modeBtns = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">${[["road","Đường GT"],["culvert","Cống"],["ditch","Mương"],["grading","San nền"]].map(([id,lb])=>`<button class="vr-btn-sec ${im===id?'active':''}" onclick="window.VinhRebarSuite.set('infra','mode','${id}')">${lb}</button>`).join("")}</div>`;
+      const modeBtns = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">${[["road","Đường GT"],["culvert","Cống"],["ditch","Mương"],["water","Cấp nước NN"],["grading","San nền"]].map(([id,lb])=>`<button class="vr-btn-sec ${im===id?'active':''}" onclick="window.VinhRebarSuite.set('infra','mode','${id}')">${lb}</button>`).join("")}</div>`;
       if(im === "road"){
         form = `
           <label>Dài tuyến L (m)<input class="vr-inp" type="number" value="${inf.road_len}" onchange="window.VinhRebarSuite.set('infra','road_len',+this.value)"></label>
@@ -5493,6 +5523,31 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
           <div class="vr-kpi"><span>Ván khuôn thành mương</span><strong style="color:#fb923c;">${r.dForm} m²</strong></div>
           <div class="vr-kpi"><span>Cốt thép mương (~95kg/m³)</span><strong style="color:#38bdf8;">${r.dSteel} kg</strong></div>
         `;
+      } else if(im === "water"){
+        form = `
+          <label>Quy mô dân số<input class="vr-inp" type="number" value="${inf.w_pop}" onchange="window.VinhRebarSuite.set('infra','w_pop',+this.value)"></label>
+          <label>Tiêu chuẩn (L/ng)<input class="vr-inp" type="number" value="${inf.w_norm_l}" onchange="window.VinhRebarSuite.set('infra','w_norm_l',+this.value)"></label>
+          <label>Chiều dài mạng (m)<input class="vr-inp" type="number" value="${inf.w_net_len}" onchange="window.VinhRebarSuite.set('infra','w_net_len',+this.value)"></label>
+          <label>ĐK ống HDPE (mm)<input class="vr-inp" type="number" value="${inf.w_dn}" onchange="window.VinhRebarSuite.set('infra','w_dn',+this.value)"></label>
+          <label>KC Trụ CH (m)<input class="vr-inp" type="number" value="${inf.w_hydrant_step}" onchange="window.VinhRebarSuite.set('infra','w_hydrant_step',+this.value)"></label>
+        `;
+        svg = `<svg class="vr-svg" viewBox="0 0 580 340">
+          <rect x="65" y="45" width="450" height="230" fill="none" stroke="#38bdf8" stroke-width="3"/>
+          <rect x="165" y="95" width="250" height="130" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+          <text x="290" y="164" text-anchor="middle" fill="#cbd5e1" font-size="12">KHỐI NHÀ CHÍNH</text>
+          <circle cx="65" cy="45" r="7" fill="#ef4444"/><circle cx="515" cy="45" r="7" fill="#ef4444"/><circle cx="290" cy="275" r="7" fill="#ef4444"/>
+          <rect x="20" y="140" width="32" height="32" fill="#0f172a" stroke="#22c55e"/><text x="36" y="160" text-anchor="middle" fill="#22c55e" font-size="8">ĐH</text>
+          <line x1="52" y1="156" x2="65" y2="156" stroke="#22c55e" stroke-width="3"/>
+          ${svgCallout(65, 45, 110, 26, "1", "Trụ cứu hỏa NN ("+r.wHydrants+" trụ)", "#ef4444")}
+          ${svgCallout(420, 45, 410, 26, "2", "Mạng vòng HDPE D"+inf.w_dn+" (L="+inf.w_net_len+"m)", "#38bdf8")}
+        </svg>`;
+        rightHtml = `
+          <div class="vr-title">Cấp nước Ngoài nhà &amp; Trụ CH</div>
+          <div class="vr-kpi"><span>Lưu lượng ngày Qngđ</span><strong style="color:#38bdf8;">${r.wQday} m³/ngđ (${r.wQls} L/s)</strong></div>
+          <div class="vr-kpi"><span>Mạng ống HDPE D${inf.w_dn}</span><strong>${inf.w_net_len} m</strong></div>
+          <div class="vr-kpi"><span>Trụ cứu hỏa ngoài nhà</span><strong style="color:#f87171;">${r.wHydrants} trụ (KC ≤ ${inf.w_hydrant_step}m)</strong></div>
+          <div class="vr-kpi"><span>Hố van khóa &amp; Đồng hồ</span><strong>${r.wValves} hố van</strong></div>
+        `;
       } else {
         form = `
           <label>Ô lưới (m)<input class="vr-inp" type="number" value="${inf.cell_size}" onchange="window.VinhRebarSuite.set('infra','cell_size',+this.value)"></label>
@@ -5514,22 +5569,59 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       R.innerHTML = rightHtml;
     } else if(state.tab === "mep"){
       const r = calcMEP(), mp = state.mep, mm = mp.mode;
-      CT.textContent = "Hệ thống MEP: PCCC (QCVN 06) · HVAC (TCVN 5687) · Điện & Điện nhẹ (ELV)";
-      const mepBtns = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">${[["pccc","PCCC"],["hvac","HVAC"],["elec","Điện & ELV"],["parser","Quét Tag HT/MEP"]].map(([id,lb])=>`<button class="vr-btn-sec ${mm===id?'active':''}" onclick="window.VinhRebarSuite.set('mep','mode','${id}')">${lb}</button>`).join("")}</div>`;
-      if(mm === "pccc"){
+      CT.textContent = "Hệ thống MEP: Mặt bằng Tổng thể · PCCC · Hút khói · HVAC · Trạm BA · Chống sét · ELV";
+      const mepBtns = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">${[["masterplan","MB Tổng thể"],["pccc","PCCC"],["smoke","Hút khói/Tăng áp"],["hvac","HVAC"],["elec","Điện & ELV"],["substation","Trạm Biến áp"],["lightning","Chống sét"],["parser","Quét Tag HT/MEP"]].map(([id,lb])=>`<button class="vr-btn-sec ${mm===id?'active':''}" onclick="window.VinhRebarSuite.set('mep','mode','${id}')">${lb}</button>`).join("")}</div>`;
+      const vtBar = (mm==="pccc"||mm==="hvac"||mm==="elec") ? `<div style="display:flex;gap:4px;margin-bottom:5px;"><button class="vr-btn-sec ${mp.viewType==='plan'?'active':''}" onclick="window.VinhRebarSuite.set('mep','viewType','plan')">Mặt bằng Bố trí</button><button class="vr-btn-sec ${mp.viewType==='schematic'?'active':''}" onclick="window.VinhRebarSuite.set('mep','viewType','schematic')">Sơ đồ Nguyên lý</button></div>` : "";
+      if(mm === "masterplan"){
+        L.innerHTML = mepBtns + `<div class="vr-title">Tổng hợp Mặt bằng Tổng thể Dự án</div><div style="font-size:11px;color:#cbd5e1;">Hiển thị đồng bộ: Giao thông, Cống/Mương, Mạng Cấp nước &amp; Trụ CH, Trạm Biến áp, Bể PCCC, Vùng bảo vệ Kim thu sét.</div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel Tổng hợp MEP (.xlsx)</button>`;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340">
+          <rect x="20" y="20" width="540" height="300" fill="#060b16" stroke="#334155"/>
+          <rect x="30" y="255" width="520" height="44" fill="#1e293b" stroke="#64748b"/><text x="290" y="281" text-anchor="middle" fill="#94a3b8" font-size="10">ĐƯỜNG GIAO THÔNG NỘI BỘ + CỐNG THOÁT NƯỚC D${state.infra.dia_mm}</text>
+          <rect x="135" y="70" width="280" height="150" fill="#111827" stroke="#38bdf8" stroke-width="2"/><text x="275" y="148" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">KHỐI NHÀ CHÍNH (${mp.floors} TẦNG)</text>
+          <circle cx="275" cy="145" r="115" fill="rgba(250,204,21,0.06)" stroke="#facc15" stroke-dasharray="6 3"/>
+          <rect x="445" y="65" width="85" height="55" fill="#1e293b" stroke="#f97316" stroke-width="2"/><text x="487" y="96" text-anchor="middle" fill="#f97316" font-size="9.5" font-weight="700">TRẠM BA ${r.stdKva}kVA</text>
+          <rect x="45" y="165" width="70" height="55" fill="#1e293b" stroke="#ef4444" stroke-width="2"/><text x="80" y="196" text-anchor="middle" fill="#ef4444" font-size="9.5" font-weight="700">BỂ PCCC ${r.tankM3}m³</text>
+          <rect x="95" y="45" width="350" height="195" fill="none" stroke="#38bdf8" stroke-dasharray="4 2"/>
+          <circle cx="95" cy="45" r="5" fill="#ef4444"/><circle cx="445" cy="45" r="5" fill="#ef4444"/><circle cx="95" cy="240" r="5" fill="#ef4444"/><circle cx="445" cy="240" r="5" fill="#ef4444"/>
+          <line x1="445" y1="95" x2="415" y2="95" stroke="#f97316" stroke-width="2.5"/><line x1="115" y1="192" x2="135" y2="192" stroke="#ef4444" stroke-width="2.5"/>
+          <text x="290" y="36" text-anchor="middle" fill="#38bdf8" font-size="9.5">MẠNG VÒNG CẤP NƯỚC &amp; TRỤ CỨU HỎA NGOÀI NHÀ</text>
+        </svg>`;
+        R.innerHTML = `<div class="vr-title">Chỉ tiêu Tổng thể MEP &amp; PCCC</div><div class="vr-kpi"><span>Trạm biến áp &amp; Cáp</span><strong style="color:#f97316;">${r.stdKva} kVA | ${r.cable}</strong></div><div class="vr-kpi"><span>PCCC Sprinkler &amp; Bể</span><strong style="color:#ef4444;">${r.nSpr} đầu | ${r.tankM3} m³</strong></div><div class="vr-kpi"><span>Hút khói / Tăng áp</span><strong style="color:#38bdf8;">${r.smokeFlow.toLocaleString()} / ${r.stairFlow.toLocaleString()} m³/h</strong></div><div class="vr-kpi"><span>Chống sét ESE (Cấp ${mp.l_level})</span><strong style="color:#facc15;">Rp=${r.rpM}m | Rđ=${r.rEarth}Ω</strong></div>`;
+      } else if(mm === "pccc"){
         L.innerHTML = mepBtns + `<div class="vr-grid">
           <label>Diện tích sàn (m²)<input class="vr-inp" type="number" value="${mp.area_m2}" onchange="window.VinhRebarSuite.set('mep','area_m2',+this.value)"></label>
           <label>Nhóm nguy hiểm<select class="vr-inp" onchange="window.VinhRebarSuite.set('mep','hazard',this.value)">${[["Nhe","Nguy cơ thấp"],["TB1","Trung bình I"],["TB2","Trung bình II"],["Cao","Nguy cơ cao"]].map(([v,l])=>`<option value="${v}" ${mp.hazard===v?'selected':''}>${l}</option>`).join("")}</select></label>
           <label>Cột áp bơm (m)<input class="vr-inp" type="number" value="${mp.pump_h}" onchange="window.VinhRebarSuite.set('mep','pump_h',+this.value)"></label>
           <label>Dài ống nhánh (m)<input class="vr-inp" type="number" value="${mp.spr_pipe_m}" onchange="window.VinhRebarSuite.set('mep','spr_pipe_m',+this.value)"></label>
         </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
-        let heads = "";
-        for(let y=85;y<=235;y+=50){
-          heads += `<line x1="90" y1="${y}" x2="480" y2="${y}" stroke="#ef4444" stroke-width="2"/>`;
-          for(let x=120;x<=450;x+=66) heads += `<circle cx="${x}" cy="${y}" r="4.5" fill="#facc15"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#facc15" stroke-dasharray="2 2" opacity="0.4"/>`;
+        if(mp.viewType === "schematic"){
+          C.innerHTML = vtBar + `<svg class="vr-svg" viewBox="0 0 580 310"><rect x="30" y="210" width="90" height="65" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="75" y="246" text-anchor="middle" fill="#38bdf8" font-size="10">BỂ PCCC ${r.tankM3}m³</text><rect x="155" y="215" width="75" height="50" fill="#0f172a" stroke="#ef4444" stroke-width="2"/><text x="192" y="244" text-anchor="middle" fill="#ef4444" font-size="9.5">BƠM ${r.qDesign}L/s</text><line x1="120" y1="240" x2="155" y2="240" stroke="#38bdf8" stroke-width="3"/><line x1="230" y1="240" x2="275" y2="240" stroke="#ef4444" stroke-width="3"/><line x1="275" y1="45" x2="275" y2="255" stroke="#ef4444" stroke-width="4"/>${[65,115,165].map((y,i)=>`<line x1="275" y1="${y}" x2="500" y2="${y}" stroke="#ef4444" stroke-width="2"/><text x="510" y="${y+4}" fill="#cbd5e1" font-size="9.5">Tầng ${3-i}</text>`).join("")}<text x="290" y="25" text-anchor="middle" fill="#facc15" font-size="11">SƠ ĐỒ NGUYÊN LÝ HỆ THỐNG CHỮA CHÁY SPRINKLER &amp; VÁCH TƯỜNG</text></svg>`;
+        } else {
+          let heads = "";
+          for(let y=85;y<=235;y+=50){
+            heads += `<line x1="90" y1="${y}" x2="480" y2="${y}" stroke="#ef4444" stroke-width="2"/>`;
+            for(let x=120;x<=450;x+=66) heads += `<circle cx="${x}" cy="${y}" r="4.5" fill="#facc15"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#facc15" stroke-dasharray="2 2" opacity="0.4"/>`;
+          }
+          C.innerHTML = vtBar + `<svg class="vr-svg" viewBox="0 0 580 310"><rect x="60" y="45" width="460" height="230" fill="#0b1120" stroke="#475569" stroke-width="2"/><line x1="90" y1="65" x2="90" y2="255" stroke="#ef4444" stroke-width="4"/>${heads}<rect x="40" y="245" width="60" height="30" fill="#1e293b" stroke="#38bdf8"/><text x="46" y="264" fill="#38bdf8" font-size="9.5">BỂ PCCC</text>${svgCallout(90, 110, 140, 32, "1", "Trục chính "+r.mainDn, "#ef4444")}${svgCallout(252, 135, 340, 32, "2", r.nSpr+" đầu Sprinkler", "#facc15")}</svg>`;
         }
-        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340"><rect x="60" y="45" width="460" height="230" fill="#0b1120" stroke="#475569" stroke-width="2"/><line x1="90" y1="65" x2="90" y2="255" stroke="#ef4444" stroke-width="4"/>${heads}<rect x="40" y="245" width="60" height="30" fill="#1e293b" stroke="#38bdf8"/><text x="46" y="264" fill="#38bdf8" font-size="9.5">BỂ PCCC</text>${svgCallout(90, 110, 140, 32, "1", "Trục chính "+r.mainDn, "#ef4444")}${svgCallout(252, 135, 340, 32, "2", r.nSpr+" đầu Sprinkler", "#facc15")}</svg>`;
         R.innerHTML = `<div class="vr-title">Thông số PCCC (QCVN 06 &amp; TCVN 7336)</div><div class="vr-kpi"><span>Số đầu phun Sprinkler</span><strong style="color:#facc15;">${r.nSpr} đầu phun</strong></div><div class="vr-kpi"><span>Lưu lượng thiết kế</span><strong>${r.qDesign} L/s (${r.mainDn})</strong></div><div class="vr-kpi"><span>Bể nước chữa cháy</span><strong style="color:#38bdf8;">${r.tankM3} m³</strong></div><div class="vr-kpi"><span>Bơm chữa cháy</span><strong>Q=${r.qDesign} L/s | H=${mp.pump_h} m</strong></div>`;
+      } else if(mm === "smoke"){
+        L.innerHTML = mepBtns + `<div class="vr-grid">
+          <label>Số tầng<input class="vr-inp" type="number" value="${mp.floors}" onchange="window.VinhRebarSuite.set('mep','floors',+this.value)"></label>
+          <label>DT Hành lang (m²)<input class="vr-inp" type="number" value="${mp.corr_area}" onchange="window.VinhRebarSuite.set('mep','corr_area',+this.value)"></label>
+          <label>Rộng ống khói (mm)<input class="vr-inp" type="number" value="${mp.smoke_duct_w}" onchange="window.VinhRebarSuite.set('mep','smoke_duct_w',+this.value)"></label>
+          <label>Cao ống khói (mm)<input class="vr-inp" type="number" value="${mp.smoke_duct_h}" onchange="window.VinhRebarSuite.set('mep','smoke_duct_h',+this.value)"></label>
+          <label>Số cửa buồng thang<input class="vr-inp" type="number" value="${mp.stair_doors}" onchange="window.VinhRebarSuite.set('mep','stair_doors',+this.value)"></label>
+        </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340">
+          <rect x="85" y="40" width="90" height="36" fill="#1e293b" stroke="#ef4444" stroke-width="2"/><text x="130" y="62" text-anchor="middle" fill="#ef4444" font-size="9.5" font-weight="700">QUẠT HÚT KHÓI</text>
+          <rect x="375" y="40" width="110" height="36" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="430" y="62" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-weight="700">QUẠT TĂNG ÁP</text>
+          <rect x="115" y="76" width="30" height="220" fill="#0f172a" stroke="#ef4444" stroke-width="2"/>
+          <rect x="415" y="76" width="30" height="220" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          ${[110,165,220,275].map((y,i)=>`<line x1="145" y1="${y}" x2="310" y2="${y}" stroke="#ef4444" stroke-width="2"/><rect x="155" y="${y-8}" width="16" height="16" fill="#f97316"/><text x="163" y="${y+3}" text-anchor="middle" fill="#fff" font-size="7">FD</text><line x1="330" y1="${y}" x2="415" y2="${y}" stroke="#38bdf8" stroke-width="2"/><text x="320" y="${y+4}" text-anchor="middle" fill="#cbd5e1" font-size="9">T${4-i}</text>`).join("")}
+          <text x="290" y="24" text-anchor="middle" fill="#facc15" font-size="11">SƠ ĐỒ NGUYÊN LÝ HÚT KHÓI HÀNH LANG &amp; TĂNG ÁP BUỒNG THANG (QCVN 06)</text>
+        </svg>`;
+        R.innerHTML = `<div class="vr-title">Hút khói &amp; Tăng áp (QCVN 06:2022 SĐ 1:2023)</div><div class="vr-kpi"><span>Quạt hút khói hành lang</span><strong style="color:#ef4444;">${r.smokeFlow.toLocaleString()} m³/h</strong></div><div class="vr-kpi"><span>Ống gió chống cháy EI60</span><strong>${mp.smoke_duct_w}×${mp.smoke_duct_h} (V=${r.smokeV}m/s)</strong></div><div class="vr-kpi"><span>Quạt tăng áp cầu thang</span><strong style="color:#38bdf8;">${r.stairFlow.toLocaleString()} m³/h (20–50Pa)</strong></div><div class="vr-kpi"><span>Van chặn lửa / Khói (FD/MDF)</span><strong>${mp.floors*2} van</strong></div>`;
       } else if(mm === "hvac"){
         L.innerHTML = mepBtns + `<div class="vr-grid">
           <label>Diện tích sàn (m²)<input class="vr-inp" type="number" value="${mp.area_m2}" onchange="window.VinhRebarSuite.set('mep','area_m2',+this.value)"></label>
@@ -5539,18 +5631,55 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
           <label>Rộng ống W (mm)<input class="vr-inp" type="number" value="${mp.duct_w}" onchange="window.VinhRebarSuite.set('mep','duct_w',+this.value)"></label>
           <label>Cao ống H (mm)<input class="vr-inp" type="number" value="${mp.duct_h}" onchange="window.VinhRebarSuite.set('mep','duct_h',+this.value)"></label>
         </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
-        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340"><rect x="70" y="90" width="90" height="75" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="95" y="132" fill="#38bdf8" font-size="12" font-weight="700">AHU</text><rect x="160" y="110" width="330" height="36" fill="#0f172a" stroke="#22c55e" stroke-width="2"/><rect x="405" y="210" width="110" height="65" fill="#1e293b" stroke="#facc15" stroke-width="2"/><line x1="405" y1="210" x2="515" y2="275" stroke="#475569"/><line x1="515" y1="210" x2="405" y2="275" stroke="#475569"/>${svgDimH(405, 515, 290, "W="+mp.duct_w+"mm")}${svgDimV(395, 210, 275, "H="+mp.duct_h)}${svgCallout(300, 128, 300, 62, "1", "Ống gió "+mp.duct_w+"x"+mp.duct_h+" (V="+r.ductV+"m/s)", "#22c55e")}</svg>`;
+        C.innerHTML = vtBar + `<svg class="vr-svg" viewBox="0 0 580 310"><rect x="70" y="90" width="90" height="75" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="95" y="132" fill="#38bdf8" font-size="12" font-weight="700">AHU</text><rect x="160" y="110" width="330" height="36" fill="#0f172a" stroke="#22c55e" stroke-width="2"/><rect x="405" y="195" width="110" height="65" fill="#1e293b" stroke="#facc15" stroke-width="2"/><line x1="405" y1="195" x2="515" y2="260" stroke="#475569"/><line x1="515" y1="195" x2="405" y2="260" stroke="#475569"/>${svgDimH(405, 515, 275, "W="+mp.duct_w+"mm")}${svgDimV(395, 195, 260, "H="+mp.duct_h)}${svgCallout(300, 128, 300, 62, "1", "Ống gió "+mp.duct_w+"x"+mp.duct_h+" (V="+r.ductV+"m/s)", "#22c55e")}</svg>`;
         R.innerHTML = `<div class="vr-title">Thông số HVAC (TCVN 5687:2024)</div><div class="vr-kpi"><span>Công suất lạnh</span><strong style="color:#38bdf8;">${r.coolKw} kW (${r.btuH.toLocaleString()} BTU/h)</strong></div><div class="vr-kpi"><span>Lưu lượng gió (${mp.ach} ACH)</span><strong>${r.airFlow.toLocaleString()} m³/h</strong></div><div class="vr-kpi"><span>Vận tốc trong ống</span><strong style="color:${r.ductV<=8?'#4ade80':'#f87171'};">${r.ductV} m/s</strong></div><div class="vr-kpi"><span>Diện tích tôn ống gió (+12%)</span><strong style="color:#facc15;">${r.ductAreaM2} m²</strong></div>`;
+      } else if(mm === "substation"){
+        L.innerHTML = mepBtns + `<div class="vr-grid">
+          <label>Tổng Pđặt (kW)<input class="vr-inp" type="number" value="${mp.p_kw}" onchange="window.VinhRebarSuite.set('mep','p_kw',+this.value)"></label>
+          <label>Hệ số Kđt<input class="vr-inp" type="number" step="0.05" value="${mp.k_dt}" onchange="window.VinhRebarSuite.set('mep','k_dt',+this.value)"></label>
+          <label>Cos φ<input class="vr-inp" type="number" step="0.05" value="${mp.cos_phi}" onchange="window.VinhRebarSuite.set('mep','cos_phi',+this.value)"></label>
+        </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340">
+          <rect x="235" y="25" width="110" height="36" fill="#1e293b" stroke="#f97316" stroke-width="2"/><text x="290" y="47" text-anchor="middle" fill="#f97316" font-size="10" font-weight="700">LƯỚI 22kV (RMU)</text>
+          <line x1="290" y1="61" x2="290" y2="90" stroke="#f97316" stroke-width="2"/>
+          <circle cx="290" cy="108" r="18" fill="none" stroke="#facc15" stroke-width="2"/><circle cx="290" cy="130" r="18" fill="none" stroke="#38bdf8" stroke-width="2"/><text x="320" y="122" fill="#facc15" font-size="10">MBA ${r.stdKva} kVA</text>
+          <line x1="290" y1="148" x2="290" y2="180" stroke="#38bdf8" stroke-width="2"/>
+          <rect x="85" y="150" width="95" height="40" fill="#1e293b" stroke="#ef4444"/><text x="132" y="174" text-anchor="middle" fill="#ef4444" font-size="9.5">MÁY PHÁT ${r.genKva}kVA</text>
+          <line x1="180" y1="170" x2="245" y2="170" stroke="#ef4444" stroke-width="2"/>
+          <rect x="245" y="180" width="90" height="34" fill="#0f172a" stroke="#22c55e" stroke-width="2"/><text x="290" y="201" text-anchor="middle" fill="#22c55e" font-size="10" font-weight="700">TỦ ATS / MSB</text>
+          <line x1="290" y1="214" x2="290" y2="240" stroke="#38bdf8" stroke-width="2"/><line x1="140" y1="240" x2="440" y2="240" stroke="#38bdf8" stroke-width="2"/>
+          <rect x="115" y="255" width="95" height="34" fill="#1e293b" stroke="#facc15"/><text x="162" y="276" text-anchor="middle" fill="#facc15" font-size="9.5">TỦ BÙ ${r.compKvar}kVAr</text>
+          <rect x="370" y="255" width="95" height="34" fill="#1e293b" stroke="#38bdf8"/><text x="417" y="276" text-anchor="middle" fill="#38bdf8" font-size="9.5">CÁC TỦ TẦNG DB</text>
+          <line x1="162" y1="240" x2="162" y2="255" stroke="#38bdf8"/><line x1="417" y1="240" x2="417" y2="255" stroke="#38bdf8"/>
+          <text x="290" y="318" text-anchor="middle" fill="#94a3b8" font-size="10">SƠ ĐỒ NGUYÊN LÝ 1 SỢI TRẠM BIẾN ÁP 22/0.4kV – ATS – MÁY PHÁT</text>
+        </svg>`;
+        R.innerHTML = `<div class="vr-title">Trạm Biến áp &amp; Hạ thế</div><div class="vr-kpi"><span>Công suất tính toán Stt</span><strong>${r.sKva} kVA (Ptt=${r.pEff}kW)</strong></div><div class="vr-kpi"><span>Chọn Máy biến áp 22/0.4kV</span><strong style="color:#facc15;">${r.stdKva} kVA</strong></div><div class="vr-kpi"><span>Máy phát dự phòng / Tủ bù</span><strong style="color:#4ade80;">${r.genKva} kVA | ${r.compKvar} kVAr</strong></div><div class="vr-kpi"><span>Aptomat tổng &amp; Cáp hạ thế</span><strong>${r.mccb} | ${r.cable}</strong></div>`;
+      } else if(mm === "lightning"){
+        L.innerHTML = mepBtns + `<div class="vr-grid">
+          <label>Cao công trình (m)<input class="vr-inp" type="number" value="${mp.l_h_m}" onchange="window.VinhRebarSuite.set('mep','l_h_m',+this.value)"></label>
+          <label>Cấp bảo vệ ESE<select class="vr-inp" onchange="window.VinhRebarSuite.set('mep','l_level',+this.value)"><option value="1" ${mp.l_level===1?'selected':''}>Cấp I (Rp cao)</option><option value="2" ${mp.l_level===2?'selected':''}>Cấp II</option><option value="3" ${mp.l_level===3?'selected':''}>Cấp III</option></select></label>
+          <label>Số cọc tiếp địa<input class="vr-inp" type="number" value="${mp.l_rods}" onchange="window.VinhRebarSuite.set('mep','l_rods',+this.value)"></label>
+        </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340">
+          <polygon points="290,48 80,255 500,255" fill="rgba(250,204,21,0.08)" stroke="#facc15" stroke-dasharray="5 3" stroke-width="1.5"/>
+          <line x1="290" y1="48" x2="290" y2="95" stroke="#ef4444" stroke-width="3"/><circle cx="290" cy="46" r="5" fill="#ef4444"/>
+          <rect x="200" y="95" width="180" height="160" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="290" y="178" text-anchor="middle" fill="#cbd5e1" font-size="11">CÔNG TRÌNH H=${mp.l_h_m}m</text>
+          <line x1="200" y1="95" x2="200" y2="275" stroke="#f97316" stroke-width="2"/>
+          <line x1="120" y1="275" x2="460" y2="275" stroke="#22c55e" stroke-width="2"/>
+          ${[160,220,360,420].map(x=>`<line x1="${x}" y1="275" x2="${x}" y2="305" stroke="#22c55e" stroke-width="3"/>`).join("")}
+          ${svgDimH(80, 290, 260, "Rp="+r.rpM+"m")}${svgCallout(290, 48, 365, 38, "1", "Kim thu sét ESE (Cấp "+mp.l_level+")", "#ef4444")}${svgCallout(360, 290, 420, 318, "2", mp.l_rods+" Cọc tiếp địa D16 L=2.4m (R="+r.rEarth+"Ω)", "#22c55e")}
+        </svg>`;
+        R.innerHTML = `<div class="vr-title">Chống sét &amp; Tiếp địa (TCVN 9385:2012)</div><div class="vr-kpi"><span>Bán kính bảo vệ Rp</span><strong style="color:#facc15;">${r.rpM} m</strong></div><div class="vr-kpi"><span>Điện trở nối đất Rđ</span><strong style="color:${r.rEarth<=10?'#4ade80':'#f87171'};">${r.rEarth} Ω (Yêu cầu ≤ 10Ω)</strong></div><div class="vr-kpi"><span>Dây thoát sét &amp; Cọc</span><strong>Cu/PVC 50mm² | ${mp.l_rods} cọc D16</strong></div>`;
       } else if(mm === "elec"){
         L.innerHTML = mepBtns + `<div class="vr-grid">
-          <label>Công suất Ptt (kW)<input class="vr-inp" type="number" value="${mp.p_kw}" onchange="window.VinhRebarSuite.set('mep','p_kw',+this.value)"></label>
+          <label>Công suất Pđặt (kW)<input class="vr-inp" type="number" value="${mp.p_kw}" onchange="window.VinhRebarSuite.set('mep','p_kw',+this.value)"></label>
           <label>Cos φ<input class="vr-inp" type="number" step="0.05" value="${mp.cos_phi}" onchange="window.VinhRebarSuite.set('mep','cos_phi',+this.value)"></label>
           <label>Độ rọi (Lux)<input class="vr-inp" type="number" value="${mp.lux_req}" onchange="window.VinhRebarSuite.set('mep','lux_req',+this.value)"></label>
           <label>Camera IP<input class="vr-inp" type="number" value="${mp.cam_n}" onchange="window.VinhRebarSuite.set('mep','cam_n',+this.value)"></label>
           <label>Đầu báo khói<input class="vr-inp" type="number" value="${mp.smoke_n}" onchange="window.VinhRebarSuite.set('mep','smoke_n',+this.value)"></label>
           <label>Nút mạng LAN<input class="vr-inp" type="number" value="${mp.lan_n}" onchange="window.VinhRebarSuite.set('mep','lan_n',+this.value)"></label>
         </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
-        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340"><rect x="235" y="30" width="110" height="44" fill="#1e293b" stroke="#facc15" stroke-width="2"/><text x="290" y="56" text-anchor="middle" fill="#facc15" font-size="11" font-weight="700">TỦ MSB (${r.mccb})</text><line x1="290" y1="74" x2="290" y2="120" stroke="#facc15" stroke-width="2"/><line x1="110" y1="120" x2="470" y2="120" stroke="#38bdf8" stroke-width="2"/><rect x="65" y="150" width="110" height="55" fill="#0f172a" stroke="#22c55e"/><text x="120" y="182" text-anchor="middle" fill="#22c55e" font-size="10">CHIẾU SÁNG (${r.nLights} đèn)</text><rect x="235" y="150" width="110" height="55" fill="#0f172a" stroke="#38bdf8"/><text x="290" y="182" text-anchor="middle" fill="#38bdf8" font-size="10">CÁP ${r.cable}</text><rect x="405" y="150" width="110" height="55" fill="#0f172a" stroke="#f97316"/><text x="460" y="176" text-anchor="middle" fill="#f97316" font-size="10">ELV: ${mp.cam_n} Cam</text><text x="460" y="192" text-anchor="middle" fill="#f97316" font-size="10">${mp.smoke_n} Khói · ${mp.lan_n} LAN</text><line x1="120" y1="120" x2="120" y2="150" stroke="#38bdf8"/><line x1="290" y1="120" x2="290" y2="150" stroke="#38bdf8"/><line x1="460" y1="120" x2="460" y2="150" stroke="#38bdf8"/></svg>`;
+        C.innerHTML = vtBar + `<svg class="vr-svg" viewBox="0 0 580 310"><rect x="235" y="30" width="110" height="44" fill="#1e293b" stroke="#facc15" stroke-width="2"/><text x="290" y="56" text-anchor="middle" fill="#facc15" font-size="11" font-weight="700">TỦ MSB (${r.mccb})</text><line x1="290" y1="74" x2="290" y2="120" stroke="#facc15" stroke-width="2"/><line x1="110" y1="120" x2="470" y2="120" stroke="#38bdf8" stroke-width="2"/><rect x="65" y="150" width="110" height="55" fill="#0f172a" stroke="#22c55e"/><text x="120" y="182" text-anchor="middle" fill="#22c55e" font-size="10">CHIẾU SÁNG (${r.nLights} đèn)</text><rect x="235" y="150" width="110" height="55" fill="#0f172a" stroke="#38bdf8"/><text x="290" y="182" text-anchor="middle" fill="#38bdf8" font-size="10">CÁP ${r.cable}</text><rect x="405" y="150" width="110" height="55" fill="#0f172a" stroke="#f97316"/><text x="460" y="176" text-anchor="middle" fill="#f97316" font-size="10">ELV: ${mp.cam_n} Cam</text><text x="460" y="192" text-anchor="middle" fill="#f97316" font-size="10">${mp.smoke_n} Khói · ${mp.lan_n} LAN</text><line x1="120" y1="120" x2="120" y2="150" stroke="#38bdf8"/><line x1="290" y1="120" x2="290" y2="150" stroke="#38bdf8"/><line x1="460" y1="120" x2="460" y2="150" stroke="#38bdf8"/></svg>`;
         R.innerHTML = `<div class="vr-title">Điện Động lực, Chiếu sáng &amp; ELV</div><div class="vr-kpi"><span>Dòng điện tính toán Itt</span><strong style="color:#facc15;">${r.iCalc} A</strong></div><div class="vr-kpi"><span>Chọn Aptomat &amp; Cáp nguồn</span><strong style="color:#4ade80;">${r.mccb} | ${r.cable}</strong></div><div class="vr-kpi"><span>Đèn chiếu sáng (${mp.lux_req} Lux)</span><strong>${r.nLights} bộ đèn LED</strong></div><div class="vr-kpi"><span>Điện nhẹ (ELV)</span><strong>${mp.cam_n} Cam | ${mp.smoke_n} Báo cháy | ${mp.lan_n} LAN</strong></div>`;
       } else {
         L.innerHTML = mepBtns + `<div class="vr-title">Dán ký hiệu bản vẽ HT &amp; MEP</div><textarea class="vr-inp" rows="9" style="font-family:Consolas,monospace;" onchange="window.VinhRebarSuite.set('mep','tagInput',this.value)">${mp.tagInput}</textarea><button class="vr-btn" onclick="window.VinhRebarSuite.exportTagMEPExcel()">Xuất Excel Bóc tách HT/MEP</button>`;
