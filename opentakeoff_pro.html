@@ -4537,7 +4537,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     cutDemands: "20: 5.85 x 12\n20: 3.60 x 18\n18: 4.40 x 15\n18: 2.80 x 20",
     infra: {
       mode:"road", // grading | road | culvert | ditch | water
-      cell_size:10, htk:4.5, slope_x:0.3, topsoil:0.2, k_comp:1.15,
+      cell_size:10, htk:4.5, slope_x:0.3, topsoil:0.2, k_comp:1.15, k_loose:1.20, m_cut:0.75, m_fill:1.5, comp_layer:0.25,
       road_len:150, road_w:7.5, sidewalk_w:3.0, btn1_cm:5, btn2_cm:7, cpdd1_cm:18, cpdd2_cm:25, road_slope:2.0,
       dia_mm:600, p_slope:0.5, fill_ratio:0.7, mat:"BTCT", cul_len:120, bury_m:1.6,
       ditch_b:600, ditch_h:800, ditch_t:150, ditch_len:90, ditch_slope:0.4, ditch_cover:true,
@@ -5746,15 +5746,37 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
           <label>Ô lưới (m)<input class="vr-inp" type="number" value="${inf.cell_size}" onchange="window.VinhRebarSuite.set('infra','cell_size',+this.value)"></label>
           <label>Cao độ TK (m)<input class="vr-inp" type="number" step="0.1" value="${inf.htk}" onchange="window.VinhRebarSuite.set('infra','htk',+this.value)"></label>
           <label>Độ dốc san (%)<input class="vr-inp" type="number" step="0.1" value="${inf.slope_x}" onchange="window.VinhRebarSuite.set('infra','slope_x',+this.value)"></label>
+          <label>Bóc hữu cơ (m)<input class="vr-inp" type="number" step="0.05" value="${inf.topsoil}" onchange="window.VinhRebarSuite.set('infra','topsoil',+this.value)"></label>
           <label>Hệ số đầm K<input class="vr-inp" type="number" step="0.05" value="${inf.k_comp}" onchange="window.VinhRebarSuite.set('infra','k_comp',+this.value)"></label>
+          <label>Hệ số tơi đất<input class="vr-inp" type="number" step="0.05" value="${inf.k_loose}" onchange="window.VinhRebarSuite.set('infra','k_loose',+this.value)"></label>
+          <label>Taluy Đào 1:m<input class="vr-inp" type="number" step="0.25" value="${inf.m_cut}" onchange="window.VinhRebarSuite.set('infra','m_cut',+this.value)"></label>
+          <label>Taluy Đắp 1:m<input class="vr-inp" type="number" step="0.25" value="${inf.m_fill}" onchange="window.VinhRebarSuite.set('infra','m_fill',+this.value)"></label>
         `;
-        const svgCells = r.cells.map(c=>`<g><rect x="${60+c.c*110}" y="${30+c.r*60}" width="106" height="55" fill="${c.dh>=0?'rgba(239,68,68,0.25)':'rgba(56,189,248,0.25)'}" stroke="#475569"/><text x="${78+c.c*110}" y="${62+c.r*60}" fill="#f8fafc" font-size="11">${c.dh>=0?'Đắp +':'Đào '}${c.dh}m</text></g>`).join("");
-        svg = `<svg class="vr-svg" viewBox="0 0 580 340">${svgCells}</svg>`;
+        const svgCells = r.cells.map(c=>`<g><rect x="${20+c.c*62}" y="${28+c.r*42}" width="58" height="38" fill="${c.dh>=0?'rgba(239,68,68,0.28)':'rgba(56,189,248,0.28)'}" stroke="#475569"/><text x="${49+c.c*62}" y="${50+c.r*42}" text-anchor="middle" fill="#f8fafc" font-size="8.5">${c.dh>=0?'Đắp +':'Đào '}${c.dh}</text></g>`).join("") + `<line x1="20" y1="112" x2="266" y2="112" stroke="#facc15" stroke-width="1.5" stroke-dasharray="4 2"/><text x="145" y="206" text-anchor="middle" fill="#facc15" font-size="8.5">Ranh giới Đào / Đắp (Δh=0.00m)</text>`;
+        const secEarth = `
+          <polygon points="35,105 145,105 120,145 35,145" fill="rgba(56,189,248,0.22)"/>
+          <polygon points="145,105 255,68 255,105" fill="rgba(239,68,68,0.25)"/>
+          <line x1="145" y1="105" x2="255" y2="105" stroke="#facc15" stroke-width="2"/>
+          <line x1="35" y1="105" x2="145" y2="105" stroke="#facc15" stroke-width="2"/>
+          <path d="M20 145 L35 145 L50 105 L145 105 L215 80 L255 68 L272 68" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-dasharray="5 2"/>
+          <line x1="150" y1="95" x2="255" y2="95" stroke="#f97316" stroke-width="1" stroke-dasharray="3 2"/>
+          <line x1="175" y1="86" x2="255" y2="86" stroke="#f97316" stroke-width="1" stroke-dasharray="3 2"/>
+          <rect x="28" y="145" width="12" height="10" fill="none" stroke="#38bdf8" stroke-width="1.4"/>
+          ${svgDimH(35, 255, 174, "B="+(inf.cell_size*4)+"m")}
+          ${svgCallout(90, 125, 70, 50, "1", "Vùng ĐÀO (Taluy 1:"+inf.m_cut+")", "#38bdf8")}
+          ${svgCallout(215, 90, 210, 42, "2", "ĐẮP K95/K98 (1:"+inf.m_fill+")", "#f97316")}
+          ${svgCallout(34, 150, 85, 195, "3", "Rãnh thu nước + Bóc HC "+inf.topsoil+"m", "#22c55e")}
+        `;
+        svg = `<div class="vr-quad" style="grid-template-columns:1fr 1fr;"><div class="vr-vbox"><div class="vr-vbox-hd"><span>1. MẶT BẰNG LƯỚI Ô VUÔNG</span><span>${inf.cell_size}×${inf.cell_size}m</span></div><svg viewBox="0 0 290 220">${svgCells}</svg></div><div class="vr-vbox"><div class="vr-vbox-hd"><span>2. MẶT CẮT ĐÀO / ĐẮP ĐẤT &amp; TALUY</span><span>TCVN 4447</span></div><svg viewBox="0 0 290 220">${secEarth}</svg></div></div>`;
+        const cutLoose = +(r.cutVol * inf.k_loose).toFixed(1);
+        const fillCompact = +(r.fillVol * inf.k_comp).toFixed(1);
         rightHtml = `
-          <div class="vr-title">Kết quả San nền</div>
-          <div class="vr-kpi"><span>Khối lượng Đắp</span><strong style="color:#f87171;">${r.fillVol} m³</strong></div>
-          <div class="vr-kpi"><span>Khối lượng Đào</span><strong style="color:#38bdf8;">${r.cutVol} m³</strong></div>
-          <div class="vr-kpi"><span>Cần mua thêm (K=${inf.k_comp})</span><strong>${r.netFill} m³</strong></div>
+          <div class="vr-title">Bóc tách Thi công Đất (TCVN 4447:2012)</div>
+          <div class="vr-kpi"><span>Bóc đất hữu cơ (${inf.topsoil}m)</span><strong style="color:#22c55e;">${r.stripVol} m³</strong></div>
+          <div class="vr-kpi"><span>Đào nguyên thổ / Tơi xốp (K=${inf.k_loose})</span><strong style="color:#38bdf8;">${r.cutVol} m³ / ${cutLoose} m³</strong></div>
+          <div class="vr-kpi"><span>Đắp hình học / Đầm chặt (K=${inf.k_comp})</span><strong style="color:#f87171;">${r.fillVol} m³ / ${fillCompact} m³</strong></div>
+          <div class="vr-kpi"><span>Điều phối đất (Cần mua / Đổ thải)</span><strong style="color:#facc15;">${r.netFill>=0?'Cần mua thêm '+r.netFill+' m³':'Thừa đổ thải '+Math.abs(r.netFill)+' m³'}</strong></div>
+          <div style="font-size:10px;color:#cbd5e1;">Taluy Đào 1:${inf.m_cut} | Taluy Đắp 1:${inf.m_fill} | Đầm lớp ${inf.comp_layer}m (K95/K98)</div>
         `;
       }
       L.innerHTML = modeBtns + `<div class="vr-grid">${form}</div><button class="vr-btn" onclick="window.VinhRebarSuite.exportInfraExcel()">Xuất Excel Hạ tầng (.xlsx)</button>`;
@@ -6203,7 +6225,11 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
         {"Hạng mục":"Cống "+inf.mat+" D"+inf.dia_mm,"Khối lượng":inf.cul_len,"Đơn vị":"m"},
         {"Hạng mục":"Đào rãnh & Đệm cát cống","Khối lượng":r.excavVol,"Đơn vị":"m3"},
         {"Hạng mục":"Mương BTCT "+inf.ditch_b+"x"+inf.ditch_h,"Khối lượng":r.dConc,"Đơn vị":"m3"},
-        {"Hạng mục":"San nền Đào / Đắp","Khối lượng":r.fillVol,"Đơn vị":"m3"}
+        {"Hạng mục":"Thi công đất - Bóc hữu cơ ("+inf.topsoil+"m)","Khối lượng":r.stripVol,"Đơn vị":"m3"},
+        {"Hạng mục":"Thi công đất - Đào nguyên thổ","Khối lượng":r.cutVol,"Đơn vị":"m3"},
+        {"Hạng mục":"Thi công đất - Đào tơi vận chuyển (K="+inf.k_loose+")","Khối lượng":+(r.cutVol*inf.k_loose).toFixed(1),"Đơn vị":"m3"},
+        {"Hạng mục":"Thi công đất - Đắp đầm chặt (K="+inf.k_comp+")","Khối lượng":+(r.fillVol*inf.k_comp).toFixed(1),"Đơn vị":"m3"},
+        {"Hạng mục":"Điều phối đất (Mua thêm / Đổ thải)","Khối lượng":r.netFill,"Đơn vị":"m3"}
       ]);
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "HaTang_KyThuat");
       XLSX.writeFile(wb, "Khoi_Luong_Ha_Tang_VinhRebar.xlsx");
