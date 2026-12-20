@@ -4375,6 +4375,11 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
   .vr-tbl th, .vr-tbl td { border-bottom: 1px solid #334155; padding: 5px 4px; text-align: right; }
   .vr-tbl th:nth-child(2), .vr-tbl td:nth-child(2) { text-align: left; }
   .vr-tbl th { color: #38bdf8; }
+  #vr-modal svg { shape-rendering: geometricPrecision; }
+  #vr-modal svg line, #vr-modal svg rect, #vr-modal svg path, #vr-modal svg circle, #vr-modal svg polygon { vector-effect: non-scaling-stroke; }
+  .vr-group-bar { display: flex; gap: 5px; padding: 5px 12px; background: #070c18; border-bottom: 1px solid #1e293b; overflow-x: auto; align-items: center; }
+  .vr-gbtn { background: #111827; color: #94a3b8; border: 1px solid #334155; border-radius: 999px; padding: 3px 10px; font-size: 10.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .vr-gbtn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
 </style>
 
 <button id="vr-launch-btn" onclick="window.VinhRebarSuite.open()">
@@ -4396,22 +4401,32 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
 
     <div class="vr-ribbon-bar" id="vr-ribbon"></div>
 
+    <div class="vr-group-bar" id="vr-groups">
+      <span style="color:#64748b;font-size:10px;font-weight:700;">CHUYÊN NGÀNH:</span>
+      <button class="vr-gbtn active" data-vrgrp="all" onclick="window.VinhRebarSuite.filterGroup('all')">Tất cả (15)</button>
+      <button class="vr-gbtn" data-vrgrp="struct" onclick="window.VinhRebarSuite.filterGroup('struct')">I. Kết cấu &amp; Thép</button>
+      <button class="vr-gbtn" data-vrgrp="arch3d" onclick="window.VinhRebarSuite.filterGroup('arch3d')">II. Kiến trúc · 3D · Coohom · YQArch</button>
+      <button class="vr-gbtn" data-vrgrp="inframep" onclick="window.VinhRebarSuite.filterGroup('inframep')">III. Hạ tầng &amp; MEP</button>
+      <button class="vr-gbtn" data-vrgrp="bptcqs" onclick="window.VinhRebarSuite.filterGroup('bptcqs')">IV. Thi công BPTC &amp; Thanh toán</button>
+      <button class="vr-gbtn" data-vrgrp="cadai" onclick="window.VinhRebarSuite.filterGroup('cadai')">V. AutoCAD · MCP · AI</button>
+    </div>
+
     <div class="vr-tabs">
-      <button class="vr-tab active" data-vrtab="member" onclick="window.VinhRebarSuite.switchTab('member')">1. Cấu kiện &amp; Neo/Nối</button>
-      <button class="vr-tab" data-vrtab="kcs" onclick="window.VinhRebarSuite.switchTab('kcs')">2. KCS Dầm &amp; Cột</button>
-      <button class="vr-tab" data-vrtab="kata" onclick="window.VinhRebarSuite.switchTab('kata')">3. Kata Dầm nhiều nhịp</button>
-      <button class="vr-tab" data-vrtab="bbs" onclick="window.VinhRebarSuite.switchTab('bbs')">4. Quét Tag &amp; BBS Excel</button>
-      <button class="vr-tab" data-vrtab="cut1d" onclick="window.VinhRebarSuite.switchTab('cut1d')">5. Cắt thép 11.7m</button>
-      <button class="vr-tab" data-vrtab="infra" onclick="window.VinhRebarSuite.switchTab('infra')">6. Hạ tầng: Đường, Cống, Mương</button>
-      <button class="vr-tab" data-vrtab="mep" onclick="window.VinhRebarSuite.switchTab('mep')">7. MEP: PCCC, HVAC, Điện &amp; ELV</button>
-      <button class="vr-tab" data-vrtab="bim3d" onclick="window.VinhRebarSuite.switchTab('bim3d')">8. BIM 3D, Cây DA &amp; IFC/E2K</button>
-      <button class="vr-tab" data-vrtab="pay03a" onclick="window.VinhRebarSuite.switchTab('pay03a')">9. Mẫu 03.a/TT</button>
-      <button class="vr-tab" data-vrtab="catalog" onclick="window.VinhRebarSuite.switchTab('catalog')">10. 337 Lệnh &amp; 60 MCP</button>
-      <button class="vr-tab" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">11. Dịch DVDTRA</button>
-      <button class="vr-tab" data-vrtab="auto3d" onclick="window.VinhRebarSuite.switchTab('auto3d')" style="color:#4ade80;">12. Auto 3D từ PDF/CAD</button>
-      <button class="vr-tab" data-vrtab="coohom" onclick="window.VinhRebarSuite.switchTab('coohom')" style="color:#facc15;">13. Coohom Nội/Ngoại thất &amp; HT</button>
-      <button class="vr-tab" data-vrtab="yqarch" onclick="window.VinhRebarSuite.switchTab('yqarch')" style="color:#38bdf8;">14. YQArch Kiến trúc &amp; Block</button>
-      <button class="vr-tab" data-vrtab="bptc" onclick="window.VinhRebarSuite.switchTab('bptc')" style="color:#fb923c;">15. Lập &amp; Vẽ BPTC (555 TL)</button>
+      <button class="vr-tab active" data-vrgrp="struct" data-vrtab="member" onclick="window.VinhRebarSuite.switchTab('member')">1. Cấu kiện &amp; Neo/Nối</button>
+      <button class="vr-tab" data-vrgrp="struct" data-vrtab="kcs" onclick="window.VinhRebarSuite.switchTab('kcs')">2. KCS Dầm &amp; Cột</button>
+      <button class="vr-tab" data-vrgrp="struct" data-vrtab="kata" onclick="window.VinhRebarSuite.switchTab('kata')">3. Kata Dầm nhiều nhịp</button>
+      <button class="vr-tab" data-vrgrp="struct" data-vrtab="bbs" onclick="window.VinhRebarSuite.switchTab('bbs')">4. Quét Tag &amp; BBS Excel</button>
+      <button class="vr-tab" data-vrgrp="struct" data-vrtab="cut1d" onclick="window.VinhRebarSuite.switchTab('cut1d')">5. Cắt thép 11.7m</button>
+      <button class="vr-tab" data-vrgrp="arch3d" data-vrtab="bim3d" onclick="window.VinhRebarSuite.switchTab('bim3d')">6. BIM 3D &amp; MB Tổng thể</button>
+      <button class="vr-tab" data-vrgrp="arch3d" data-vrtab="auto3d" onclick="window.VinhRebarSuite.switchTab('auto3d')" style="color:#4ade80;">7. Auto 3D từ PDF/CAD</button>
+      <button class="vr-tab" data-vrgrp="arch3d" data-vrtab="coohom" onclick="window.VinhRebarSuite.switchTab('coohom')" style="color:#facc15;">8. Coohom Nội/Ngoại thất</button>
+      <button class="vr-tab" data-vrgrp="arch3d" data-vrtab="yqarch" onclick="window.VinhRebarSuite.switchTab('yqarch')" style="color:#38bdf8;">9. YQArch Kiến trúc</button>
+      <button class="vr-tab" data-vrgrp="inframep" data-vrtab="infra" onclick="window.VinhRebarSuite.switchTab('infra')">10. Hạ tầng (Đất/Đường/Cống/Nước)</button>
+      <button class="vr-tab" data-vrgrp="inframep" data-vrtab="mep" onclick="window.VinhRebarSuite.switchTab('mep')">11. MEP (PCCC/HVAC/Nước/Điện)</button>
+      <button class="vr-tab" data-vrgrp="bptcqs" data-vrtab="bptc" onclick="window.VinhRebarSuite.switchTab('bptc')" style="color:#fb923c;">12. Lập &amp; Vẽ BPTC (555 TL)</button>
+      <button class="vr-tab" data-vrgrp="bptcqs" data-vrtab="pay03a" onclick="window.VinhRebarSuite.switchTab('pay03a')">13. Mẫu 03.a/TT (NĐ 254)</button>
+      <button class="vr-tab" data-vrgrp="cadai" data-vrtab="catalog" onclick="window.VinhRebarSuite.switchTab('catalog')">14. 337 Lệnh &amp; 60 MCP</button>
+      <button class="vr-tab" data-vrgrp="cadai" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">15. Dịch DVDTRA</button>
     </div>
 
     <div class="vr-body">
@@ -5093,12 +5108,12 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
 
   function svgDimH(x1, x2, y, label){
     if(!state.layers.dim) return "";
-    return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#facc15" stroke-width="1"/><line x1="${x1}" y1="${y-5}" x2="${x1}" y2="${y+5}" stroke="#facc15" stroke-width="1"/><line x1="${x2}" y1="${y-5}" x2="${x2}" y2="${y+5}" stroke="#facc15" stroke-width="1"/><line x1="${x1-3}" y1="${y+3}" x2="${x1+3}" y2="${y-3}" stroke="#facc15" stroke-width="1.3"/><line x1="${x2-3}" y1="${y+3}" x2="${x2+3}" y2="${y-3}" stroke="#facc15" stroke-width="1.3"/><text x="${(x1+x2)/2}" y="${y+11}" text-anchor="middle" fill="#facc15" font-size="9.5" font-weight="600">${label}</text>`;
+    return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#facc15" stroke-width="0.75"/><line x1="${x1}" y1="${y-5}" x2="${x1}" y2="${y+4}" stroke="#facc15" stroke-width="0.65"/><line x1="${x2}" y1="${y-5}" x2="${x2}" y2="${y+4}" stroke="#facc15" stroke-width="0.65"/><line x1="${x1-3}" y1="${y+3}" x2="${x1+3}" y2="${y-3}" stroke="#facc15" stroke-width="1.6"/><line x1="${x2-3}" y1="${y+3}" x2="${x2+3}" y2="${y-3}" stroke="#facc15" stroke-width="1.6"/><text x="${(x1+x2)/2}" y="${y+11}" text-anchor="middle" fill="#facc15" font-size="9" font-weight="600">${label}</text>`;
   }
 
   function svgDimV(x, y1, y2, label){
     if(!state.layers.dim) return "";
-    return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#facc15" stroke-width="1"/><line x1="${x-5}" y1="${y1}" x2="${x+5}" y2="${y1}" stroke="#facc15" stroke-width="1"/><line x1="${x-5}" y1="${y2}" x2="${x+5}" y2="${y2}" stroke="#facc15" stroke-width="1"/><line x1="${x-3}" y1="${y1+3}" x2="${x+3}" y2="${y1-3}" stroke="#facc15" stroke-width="1.3"/><line x1="${x-3}" y1="${y2+3}" x2="${x+3}" y2="${y2-3}" stroke="#facc15" stroke-width="1.3"/><text x="${x-5}" y="${(y1+y2)/2+3}" text-anchor="end" fill="#facc15" font-size="9.5" font-weight="600">${label}</text>`;
+    return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#facc15" stroke-width="0.75"/><line x1="${x-5}" y1="${y1}" x2="${x+4}" y2="${y1}" stroke="#facc15" stroke-width="0.65"/><line x1="${x-5}" y1="${y2}" x2="${x+4}" y2="${y2}" stroke="#facc15" stroke-width="0.65"/><line x1="${x-3}" y1="${y1+3}" x2="${x+3}" y2="${y1-3}" stroke="#facc15" stroke-width="1.6"/><line x1="${x-3}" y1="${y2+3}" x2="${x+3}" y2="${y2-3}" stroke="#facc15" stroke-width="1.6"/><text x="${x-5}" y="${(y1+y2)/2+3}" text-anchor="end" fill="#facc15" font-size="9" font-weight="600">${label}</text>`;
   }
 
   function svgCallout(tx, ty, lx, ly, num, text, color){
@@ -6519,6 +6534,16 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     open(){ document.getElementById("vr-modal").classList.add("open"); render(); addLog("Đã mở VinhRebar & DVD Rebar Pro v3.0."); },
     close(){ document.getElementById("vr-modal").classList.remove("open"); },
     switchTab(t){ state.tab = t; render(); },
+    filterGroup(g){
+      document.querySelectorAll(".vr-gbtn").forEach(b=>b.classList.toggle("active", b.dataset.vrgrp===g));
+      let firstTab = null;
+      document.querySelectorAll(".vr-tab").forEach(b=>{
+        const show = g==="all" || b.dataset.vrgrp===g;
+        b.style.display = show ? "inline-block" : "none";
+        if(show && !firstTab) firstTab = b.dataset.vrtab;
+      });
+      if(g!=="all" && firstTab){ state.tab = firstTab; render(); }
+    },
     selectRibbon(rid){ state.ribbonId = rid; const r = RIBBON_TABS.find(x=>x.id===rid); if(r && r.targetTab) state.tab = r.targetTab; if(r && r.memberMode) state.memberMode = r.memberMode; render(); },
     runRibbonBtn(cmd, tab, mode, kcsMode){
       if(tab) state.tab = tab;
