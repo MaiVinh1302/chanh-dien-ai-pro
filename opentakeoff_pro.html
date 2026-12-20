@@ -4420,10 +4420,14 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
             <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setAngle(0,85)">Top</button>
             <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setAngle(0,4)">Front</button>
             <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setAngle(-40,32)">Iso</button>
+            <button class="vr-btn-sec" style="color:#4ade80;" onclick="window.VinhRebarSuite.exportDXF()">📐 Xuất .DXF</button>
+            <button class="vr-btn-sec" style="color:#facc15;" onclick="window.VinhRebarSuite.exportLisp()">⚙ Xuất .LSP</button>
           </div>
         </div>
+        <div id="vr-cad-toolbar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:10.5px;background:#0b1120;padding:4px 8px;border:1px solid #1e293b;border-radius:5px;"></div>
         <div id="vr-canvas-wrap"></div>
-        <div id="vr-log" style="background:#070c18;border:1px solid #334155;border-radius:6px;padding:8px;font-family:Consolas,monospace;font-size:11px;color:#a5f3fc;height:110px;overflow:auto;"></div>
+        <div id="vr-acad-status" style="display:flex;gap:6px;align-items:center;font-size:10px;font-family:Consolas,monospace;background:#090e1a;border:1px solid #1e293b;border-radius:5px;padding:3px 8px;color:#94a3b8;"></div>
+        <div id="vr-log" style="background:#070c18;border:1px solid #334155;border-radius:6px;padding:8px;font-family:Consolas,monospace;font-size:11px;color:#a5f3fc;height:95px;overflow:auto;"></div>
       </div>
       <div class="vr-card" id="vr-right"></div>
     </div>
@@ -4481,12 +4485,41 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     "lớp bảo vệ": "concrete cover"
   };
 
+  const CAD_FONTS = {
+    "simplex": { name:"Simplex.shx (AutoCAD)", family:"'Courier New', Consolas, monospace" },
+    "vnsimple": { name:"VNSimple.shx (TCVN3)", family:"'Segoe UI', Tahoma, sans-serif" },
+    "arialn": { name:"Arial Narrow (ISO/TCVN)", family:"'Arial Narrow', Arial, sans-serif" },
+    "consolas": { name:"Consolas Mono (Kỹ thuật)", family:"Consolas, monospace" }
+  };
+
+  const CAD_LAYERS = [
+    { id:"KC_TRUC", name:"Lưới trục & Tim", aci:1, color:"#ef4444", ltype:"DASHDOT", on:true },
+    { id:"KC_COT", name:"Cột BTCT", aci:3, color:"#22c55e", ltype:"CONTINUOUS", on:true },
+    { id:"KC_DAM", name:"Dầm BTCT", aci:4, color:"#38bdf8", ltype:"CONTINUOUS", on:true },
+    { id:"KC_SAN", name:"Bản sàn & Thang", aci:7, color:"#cbd5e1", ltype:"CONTINUOUS", on:true },
+    { id:"KC_MONG_COC", name:"Móng & Cọc ép", aci:30, color:"#f97316", ltype:"DASHED", on:true },
+    { id:"KC_THEP_CHU", name:"Cốt thép chủ", aci:1, color:"#ef4444", ltype:"CONTINUOUS", on:true },
+    { id:"KC_THEP_DAI", name:"Cốt thép đai", aci:4, color:"#38bdf8", ltype:"CONTINUOUS", on:true },
+    { id:"KC_VANKHUON", name:"Ván khuôn", aci:30, color:"#f97316", ltype:"DASHED", on:true },
+    { id:"KC_DIM", name:"Đường Dim kích thước", aci:2, color:"#facc15", ltype:"CONTINUOUS", on:true },
+    { id:"KC_TEXT", name:"Ghi chú & Số hiệu", aci:2, color:"#f8fafc", ltype:"CONTINUOUS", on:true },
+    { id:"HT_MEP", name:"PCCC / HVAC / Điện / Nước", aci:6, color:"#e879f9", ltype:"CONTINUOUS", on:true },
+    { id:"HT_GIAOTHONG", name:"Đường / Cống / Mương", aci:8, color:"#64748b", ltype:"CONTINUOUS", on:true }
+  ];
+
+  const CAD_BLOCKS = [
+    "COT_VUONG_350", "COC_EP_200", "DAI_4_COC", "THANG_BO_2VE",
+    "LO_MO_45DEG", "SPRINKLER_D15", "TRU_CUU_HOA", "TU_MSB_400A",
+    "TRAM_BA_400KVA", "KIM_CHONG_SET_ESE", "HO_GA_THU_NUOC", "BO_VIA_BT"
+  ];
+
   const state = {
     tab: "member",
     ribbonId: "beam_slab",
     memberMode: "beam", // beam | column | slab | footing | stair
     memberView: "quad", // quad | cross | long | plan | 3d
     layers: { conc:true, rebar:true, form:true, dim:true },
+    cad: { font:"simplex", style3d:"shaded", grid:true, ortho:true, osnap:true, lwt:true, curLayer:"KC_DAM", cadLayers: CAD_LAYERS },
     beam: { b:220, h:500, length_m:5.4, top_count:3, top_dia:18, bot_count:4, bot_dia:20, stir_dia:8, stir_step:150, cover:25, concrete:"B25", steel:"CB400-V" },
     column: { b:350, h:350, height_m:3.6, main_count:8, main_dia:20, stir_dia:8, stir_step:150, cover:30, concrete:"B25", steel:"CB400-V" },
     slab: { lx_m:4.2, ly_m:5.6, thick_mm:120, dia:10, step:150, layers:2, concrete:"B25", steel:"CB300-V" },
@@ -5131,47 +5164,70 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     return [cx + x1*sc, cy - y2*sc];
   }
 
+  function cadLayerOn(id){
+    const l = state.cad.cadLayers.find(x=>x.id===id);
+    return l ? l.on : true;
+  }
+
+  function svgCadGrid(W, H){
+    if(!state.cad.grid) return "";
+    let g = "";
+    for(let x=20;x<W;x+=20) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#0f172a" stroke-width="0.7"/>`;
+    for(let y=20;y<H;y+=20) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#0f172a" stroke-width="0.7"/>`;
+    return g;
+  }
+
   function drawProjectPlan(W, H){
     const {nx, ny, spanX, spanY, showFound, showStair, showInfra} = state.bim;
     const totX = nx * spanX, totY = ny * spanY;
     const padX = 72, padY = 48;
     const sc = Math.min((W - 2*padX)/Math.max(totX,1), (H - 2*padY)/Math.max(totY,1));
     const ox = (W - totX*sc)/2, oy = (H - totY*sc)/2;
-    let s = "";
-    if(showInfra){
+    const fFam = (CAD_FONTS[state.cad.font]||CAD_FONTS.simplex).family;
+    const lwMul = state.cad.lwt ? 1.35 : 0.85;
+    let s = svgCadGrid(W, H);
+    if(showInfra && cadLayerOn("HT_GIAOTHONG")){
       s += `<rect x="12" y="${oy+totY*sc+14}" width="${W-24}" height="24" fill="#1e293b" stroke="#64748b"/><text x="${W/2}" y="${oy+totY*sc+30}" text-anchor="middle" fill="#94a3b8" font-size="8.5">ĐƯỜNG GIAO THÔNG &amp; CỐNG D${state.infra.dia_mm}</text>`;
+    }
+    if(showInfra && cadLayerOn("HT_MEP")){
       s += `<rect x="14" y="${oy}" width="32" height="28" fill="#1e293b" stroke="#ef4444"/><text x="30" y="${oy+17}" text-anchor="middle" fill="#ef4444" font-size="7.5">BỂ PCCC</text>`;
       s += `<rect x="${W-46}" y="${oy}" width="34" height="28" fill="#1e293b" stroke="#f97316"/><text x="${W-29}" y="${oy+17}" text-anchor="middle" fill="#f97316" font-size="7.5">TRẠM BA</text>`;
     }
-    // Slabs & Grid
+    // Slabs & Beams
     for(let i=0;i<nx;i++) for(let j=0;j<ny;j++){
       const sx = ox + i*spanX*sc, sy = oy + j*spanY*sc, sw = spanX*sc, sh = spanY*sc;
       const isStair = showStair && i===Math.floor(nx/2) && j===0;
-      s += `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="${isStair?'rgba(250,204,21,0.14)':'rgba(56,189,248,0.08)'}" stroke="#38bdf8" stroke-width="1.5"/>`;
-      s += `<text x="${sx+sw/2}" y="${sy+sh/2+3}" text-anchor="middle" fill="${isStair?'#facc15':'#94a3b8'}" font-size="8.5">${isStair?'TH1 (Thang)':'S'+(j*nx+i+1)+' h=120'}</text>`;
+      if(cadLayerOn("KC_SAN")){
+        s += `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="${isStair?'rgba(250,204,21,0.14)':'rgba(56,189,248,0.08)'}" stroke="${cadLayerOn("KC_DAM")?'#38bdf8':'#334155'}" stroke-width="${1.2*lwMul}"/>`;
+        if(cadLayerOn("KC_TEXT")) s += `<text x="${sx+sw/2}" y="${sy+sh/2+3}" text-anchor="middle" fill="${isStair?'#facc15':'#cbd5e1'}" font-size="8.5">${isStair?'TH1 (Thang)':'S'+(j*nx+i+1)+' h=120'}</text>`;
+      }
     }
-    // Axes & Beams
+    // Axes
     for(let i=0;i<=nx;i++){
       const x = ox + i*spanX*sc;
-      s += `<line x1="${x}" y1="${oy-16}" x2="${x}" y2="${oy+totY*sc+10}" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="4 2"/>`;
-      s += `<circle cx="${x}" cy="${oy-20}" r="7" fill="#0b1120" stroke="#facc15"/><text x="${x}" y="${oy-17}" text-anchor="middle" fill="#facc15" font-size="8">${String.fromCharCode(65+i)}</text>`;
-      if(i<nx) s += svgDimH(x, x+spanX*sc, oy+totY*sc+6, spanX+"m");
+      if(cadLayerOn("KC_TRUC")){
+        s += `<line x1="${x}" y1="${oy-16}" x2="${x}" y2="${oy+totY*sc+10}" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="6 2 1 2"/>`;
+        s += `<circle cx="${x}" cy="${oy-20}" r="7" fill="#0b1120" stroke="#facc15"/><text x="${x}" y="${oy-17}" text-anchor="middle" fill="#facc15" font-size="8">${String.fromCharCode(65+i)}</text>`;
+      }
+      if(i<nx && cadLayerOn("KC_DIM")) s += svgDimH(x, x+spanX*sc, oy+totY*sc+6, spanX+"m");
     }
     for(let j=0;j<=ny;j++){
       const y = oy + j*spanY*sc;
-      s += `<line x1="${ox-16}" y1="${y}" x2="${ox+totX*sc+10}" y2="${y}" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="4 2"/>`;
-      s += `<circle cx="${ox-22}" cy="${y}" r="7" fill="#0b1120" stroke="#facc15"/><text x="${ox-22}" y="${y+3}" text-anchor="middle" fill="#facc15" font-size="8">${j+1}</text>`;
+      if(cadLayerOn("KC_TRUC")){
+        s += `<line x1="${ox-16}" y1="${y}" x2="${ox+totX*sc+10}" y2="${y}" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="6 2 1 2"/>`;
+        s += `<circle cx="${ox-22}" cy="${y}" r="7" fill="#0b1120" stroke="#facc15"/><text x="${ox-22}" y="${y+3}" text-anchor="middle" fill="#facc15" font-size="8">${j+1}</text>`;
+      }
     }
     // Footings & Columns at intersections
     for(let i=0;i<=nx;i++) for(let j=0;j<=ny;j++){
       const cx = ox + i*spanX*sc, cy = oy + j*spanY*sc;
-      if(showFound){
-        s += `<rect x="${cx-9}" y="${cy-9}" width="18" height="18" fill="none" stroke="#f97316" stroke-width="1.2" stroke-dasharray="2 1"/>`;
+      if(showFound && cadLayerOn("KC_MONG_COC")){
+        s += `<rect x="${cx-9}" y="${cy-9}" width="18" height="18" fill="none" stroke="#f97316" stroke-width="${1.1*lwMul}" stroke-dasharray="2 1"/>`;
         s += `<circle cx="${cx-5}" cy="${cy-5}" r="1.8" fill="#f97316"/><circle cx="${cx+5}" cy="${cy-5}" r="1.8" fill="#f97316"/><circle cx="${cx-5}" cy="${cy+5}" r="1.8" fill="#f97316"/><circle cx="${cx+5}" cy="${cy+5}" r="1.8" fill="#f97316"/>`;
       }
-      s += `<rect x="${cx-4}" y="${cy-4}" width="8" height="8" fill="#22c55e" stroke="#f8fafc" stroke-width="0.8"/>`;
+      if(cadLayerOn("KC_COT")) s += `<rect x="${cx-4}" y="${cy-4}" width="8" height="8" fill="#22c55e" stroke="#f8fafc" stroke-width="0.8"/>`;
     }
-    return `<svg viewBox="0 0 ${W} ${H}">${s}<text x="10" y="13" fill="#38bdf8" font-size="9.5">MẶT BẰNG TỔNG THỂ CẤU KIỆN (${nx}×${ny} nhịp | ${(totX).toFixed(1)}×${(totY).toFixed(1)}m)</text></svg>`;
+    return `<svg style="font-family:${fFam};" viewBox="0 0 ${W} ${H}">${s}<text x="10" y="13" fill="#38bdf8" font-size="9.5">AUTOCAD PLAN (${nx}×${ny} | ${(totX).toFixed(1)}×${(totY).toFixed(1)}m | Font: ${state.cad.font})</text></svg>`;
   }
 
   function drawFullProject3D(W, H){
@@ -5179,16 +5235,20 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     const hFl = 3.3, cx = W/2, cy = H*0.72;
     const totX = nx*spanX, totZ = ny*spanY, totH = floors*hFl;
     const sc = Math.min((W*0.58)/Math.max(totX+totZ, 8), (H*0.55)/Math.max(totH+3, 6));
-    let lines = "";
+    const st3d = state.cad.style3d;
+    const fFam = (CAD_FONTS[state.cad.font]||CAD_FONTS.simplex).family;
+    let lines = svgCadGrid(W, H);
     const xs = [], zs = [];
     for(let i=0;i<=nx;i++) xs.push(-totX/2 + i*spanX);
     for(let j=0;j<=ny;j++) zs.push(-totZ/2 + j*spanY);
-    if(showInfra){
+    if(showInfra && cadLayerOn("HT_GIAOTHONG")){
       lines += box3DLines(-totX/2-3, -0.3, totZ/2+1.2, totX/2+3, 0, totZ/2+4.2, cx, cy, sc, "#64748b", 1.2);
+    }
+    if(showInfra && cadLayerOn("HT_MEP")){
       lines += box3DLines(-totX/2-3.5, 0, -totZ/2, -totX/2-1.2, 2.2, -totZ/2+2.4, cx, cy, sc, "#ef4444", 1.3);
       lines += box3DLines(totX/2+1.2, 0, -totZ/2, totX/2+3.5, 2.4, -totZ/2+2.4, cx, cy, sc, "#f97316", 1.3);
     }
-    if(showFound){
+    if(showFound && cadLayerOn("KC_MONG_COC")){
       for(const x of xs) for(const z of zs){
         lines += box3DLines(x-0.7, -0.8, z-0.7, x+0.7, 0, z+0.7, cx, cy, sc, "#f97316", 1.2);
         const p1 = proj3D(x,-0.8,z,cx,cy,sc), p2 = proj3D(x,-2.2,z,cx,cy,sc);
@@ -5197,20 +5257,32 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     }
     for(let f=0; f<=floors; f++){
       const y = f * hFl;
-      for(const x of xs){
-        const p1 = proj3D(x,y,zs[0],cx,cy,sc), p2 = proj3D(x,y,zs[zs.length-1],cx,cy,sc);
-        lines += `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#38bdf8" stroke-width="1.3"/>`;
+      if(cadLayerOn("KC_SAN") && st3d !== "wireframe"){
+        const c4 = [
+          proj3D(xs[0],y,zs[0],cx,cy,sc), proj3D(xs[xs.length-1],y,zs[0],cx,cy,sc),
+          proj3D(xs[xs.length-1],y,zs[zs.length-1],cx,cy,sc), proj3D(xs[0],y,zs[zs.length-1],cx,cy,sc)
+        ].map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+        const fillOp = st3d === "shaded" ? "0.22" : "0.08";
+        lines += `<polygon points="${c4}" fill="rgba(56,189,248,${fillOp})" stroke="#38bdf8" stroke-width="1"/>`;
       }
-      for(const z of zs){
-        const p1 = proj3D(xs[0],y,z,cx,cy,sc), p2 = proj3D(xs[xs.length-1],y,z,cx,cy,sc);
-        lines += `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#38bdf8" stroke-width="1.3"/>`;
+      if(cadLayerOn("KC_DAM")){
+        for(const x of xs){
+          const p1 = proj3D(x,y,zs[0],cx,cy,sc), p2 = proj3D(x,y,zs[zs.length-1],cx,cy,sc);
+          lines += `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#38bdf8" stroke-width="1.3"/>`;
+        }
+        for(const z of zs){
+          const p1 = proj3D(xs[0],y,z,cx,cy,sc), p2 = proj3D(xs[xs.length-1],y,z,cx,cy,sc);
+          lines += `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#38bdf8" stroke-width="1.3"/>`;
+        }
       }
       if(f < floors){
-        for(const x of xs) for(const z of zs){
-          const p1 = proj3D(x,y,z,cx,cy,sc), p2 = proj3D(x,y+hFl,z,cx,cy,sc);
-          lines += `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#22c55e" stroke-width="2"/>`;
+        if(cadLayerOn("KC_COT")){
+          for(const x of xs) for(const z of zs){
+            const p1 = proj3D(x,y,z,cx,cy,sc), p2 = proj3D(x,y+hFl,z,cx,cy,sc);
+            lines += `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#22c55e" stroke-width="${st3d==='shaded'?2.6:1.8}"/>`;
+          }
         }
-        if(showStair){
+        if(showStair && cadLayerOn("KC_SAN")){
           const sx = xs[Math.floor(nx/2)], sz = zs[0]+1.0;
           const s1 = proj3D(sx,y,sz,cx,cy,sc), s2 = proj3D(sx+spanX*0.7,y+hFl,sz,cx,cy,sc);
           lines += `<line x1="${s1[0].toFixed(1)}" y1="${s1[1].toFixed(1)}" x2="${s2[0].toFixed(1)}" y2="${s2[1].toFixed(1)}" stroke="#facc15" stroke-width="2.2"/>`;
@@ -5219,7 +5291,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     }
     const tp1 = proj3D(0, floors*hFl, 0, cx, cy, sc), tp2 = proj3D(0, floors*hFl+3.2, 0, cx, cy, sc);
     lines += `<line x1="${tp1[0].toFixed(1)}" y1="${tp1[1].toFixed(1)}" x2="${tp2[0].toFixed(1)}" y2="${tp2[1].toFixed(1)}" stroke="#ef4444" stroke-width="2"/>`;
-    return `<svg viewBox="0 0 ${W} ${H}">${lines}<text x="10" y="14" fill="#94a3b8" font-size="9.5">3D TOÀN DỰ ÁN: ${floors} Tầng · ${nx}×${ny} Nhịp (Yaw=${state.bim.yaw}° Pitch=${state.bim.pitch}°)</text></svg>`;
+    return `<svg style="font-family:${fFam};" viewBox="0 0 ${W} ${H}">${lines}<text x="10" y="14" fill="#94a3b8" font-size="9.5">3D [${st3d.toUpperCase()}]: ${floors} Tầng · ${nx}×${ny} Nhịp (Yaw=${state.bim.yaw}° Pitch=${state.bim.pitch}°)</text></svg>`;
   }
 
   // ===== 8. DOC SO TIEN TIENG VIET =====
@@ -5261,9 +5333,41 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     `;
   }
 
+  function renderCadBars(){
+    const tb = document.getElementById("vr-cad-toolbar");
+    const sb = document.getElementById("vr-acad-status");
+    if(tb){
+      tb.innerHTML = `
+        <span style="color:#38bdf8;font-weight:700;">Layer:</span>
+        <select class="vr-inp" style="width:145px;padding:2px 5px;font-size:10.5px;" onchange="window.VinhRebarSuite.set('cad','curLayer',this.value)">
+          ${state.cad.cadLayers.map(l=>`<option value="${l.id}" ${l.id===state.cad.curLayer?'selected':''}>${l.id} (ACI ${l.aci})</option>`).join("")}
+        </select>
+        <span style="color:#38bdf8;font-weight:700;">Font:</span>
+        <select class="vr-inp" style="width:145px;padding:2px 5px;font-size:10.5px;" onchange="window.VinhRebarSuite.set('cad','font',this.value)">
+          ${Object.entries(CAD_FONTS).map(([k,v])=>`<option value="${k}" ${k===state.cad.font?'selected':''}>${v.name}</option>`).join("")}
+        </select>
+        <span style="color:#38bdf8;font-weight:700;">3D Style:</span>
+        <select class="vr-inp" style="width:130px;padding:2px 5px;font-size:10.5px;" onchange="window.VinhRebarSuite.set('cad','style3d',this.value)">
+          <option value="shaded" ${state.cad.style3d==='shaded'?'selected':''}>Shaded (SketchUp)</option>
+          <option value="wireframe" ${state.cad.style3d==='wireframe'?'selected':''}>Wireframe (AutoCAD)</option>
+          <option value="xray" ${state.cad.style3d==='xray'?'selected':''}>X-Ray (Revit)</option>
+        </select>
+      `;
+    }
+    if(sb){
+      sb.innerHTML = `
+        <span>Command: <b style="color:#38bdf8;">${state.cad.curLayer}</b></span>
+        <span style="margin-left:auto;display:flex;gap:4px;">
+          ${[["grid","GRID"],["ortho","ORTHO"],["osnap","OSNAP"],["lwt","LWT"]].map(([k,lb])=>`<button class="vr-btn-sec ${state.cad[k]?'active':''}" style="padding:1px 6px;font-size:9.5px;" onclick="window.VinhRebarSuite.toggleCad('${k}')">${lb}</button>`).join("")}
+        </span>
+      `;
+    }
+  }
+
   // ===== RENDER MAIN =====
   function render(){
     renderRibbon();
+    renderCadBars();
     document.querySelectorAll(".vr-tab").forEach(b => b.classList.toggle("active", b.dataset.vrtab === state.tab));
     const L = document.getElementById("vr-left");
     const C = document.getElementById("vr-canvas-wrap");
@@ -5793,10 +5897,13 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       R.innerHTML = `
         <div class="vr-title">Tổng hợp QS Toàn Công Trình</div>
         <div class="vr-kpi"><span>Quy mô khung</span><strong>${b.floors} Tầng · ${(b.nx*b.spanX).toFixed(1)}×${(b.ny*b.spanY).toFixed(1)}m</strong></div>
-        <div class="vr-kpi"><span>Số nút Cột &amp; Đài móng</span><strong>${(b.nx+1)*(b.ny+1)} vị trí</strong></div>
-        <div class="vr-kpi"><span>Tổng Bê tông (Cây DA)</span><strong>${qs.conc} m³</strong></div>
-        <div class="vr-kpi"><span>Tổng Ván khuôn</span><strong>${qs.form} m²</strong></div>
-        <div class="vr-kpi"><span>Tổng Cốt thép</span><strong style="color:#4ade80;">${qs.steel} kg (${(qs.steel/Math.max(qs.conc,0.001)).toFixed(1)} kg/m³)</strong></div>
+        <div class="vr-kpi"><span>Tổng Bê tông / VK / Thép</span><strong style="color:#4ade80;">${qs.conc}m³ | ${qs.form}m² | ${qs.steel}kg</strong></div>
+        <div class="vr-title" style="margin-top:4px;">12 Layer AutoCAD (Bấm Bật/Tắt)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:3px;">
+          ${state.cad.cadLayers.map(l=>`<button class="vr-btn-sec ${l.on?'active':''}" style="padding:2px 5px;font-size:9.5px;border-color:${l.on?l.color:'#334155'};" onclick="window.VinhRebarSuite.toggleCadLayer('${l.id}')">${l.on?'💡':'○'} ${l.id}</button>`).join("")}
+        </div>
+        <div class="vr-title" style="margin-top:4px;">Thư viện 12 Block CAD/MEP</div>
+        <div style="font-size:9.5px;color:#94a3b8;line-height:1.45;">${CAD_BLOCKS.join(" · ")}</div>
       `;
     } else if(state.tab === "pay03a"){
       const val = Math.round(state.pay.contractVal * state.pay.pct / 100);
@@ -5870,6 +5977,8 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     set(obj, k, v){ state[obj][k] = v; render(); },
     setRoot(k, v){ state[k] = v; render(); },
     toggleLayer(k){ state.layers[k] = !state.layers[k]; render(); },
+    toggleCad(k){ state.cad[k] = !state.cad[k]; render(); },
+    toggleCadLayer(id){ const l=state.cad.cadLayers.find(x=>x.id===id); if(l) l.on=!l.on; render(); },
     setAngle(y, p){ state.bim.yaw = y; state.bim.pitch = p; if(state.tab !== "member") state.tab = "bim3d"; render(); },
     addCurrentToProject(){
       const r = calcMember(state.memberMode);
@@ -5958,6 +6067,31 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const e2k = "$ FILE CREATED BY VINHREBAR PRO v3.0\n$ UNITS\n  UNITS  \"KN\"  \"M\"  \"C\"\n$ GRIDS\n  GRID \"A\" TYPE \"X\" COORD 0\n  GRID \"B\" TYPE \"X\" COORD " + state.bim.spanX + "\n$ END OF MODEL FILE";
       downloadText("VinhRebar_DuAn_2026.e2k", e2k);
       addLog("Đã xuất file ETABS .E2K.");
+    },
+    exportDXF(){
+      const {nx, ny, spanX, spanY} = state.bim;
+      let dxf = "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n";
+      state.cad.cadLayers.forEach(l=>{ dxf += `0\nLAYER\n2\n${l.id}\n70\n0\n62\n${l.aci}\n6\nCONTINUOUS\n`; });
+      dxf += "0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+      const line = (lay, x1, y1, x2, y2) => `0\nLINE\n8\n${lay}\n10\n${x1}\n20\n${y1}\n11\n${x2}\n21\n${y2}\n`;
+      for(let i=0;i<=nx;i++){ const x=i*spanX*1000; dxf += line("KC_TRUC", x, -1500, x, ny*spanY*1000+1500); }
+      for(let j=0;j<=ny;j++){ const y=j*spanY*1000; dxf += line("KC_TRUC", -1500, y, nx*spanX*1000+1500, y); }
+      for(let i=0;i<=nx;i++) for(let j=0;j<=ny;j++){
+        const x=i*spanX*1000, y=j*spanY*1000;
+        dxf += line("KC_COT", x-175, y-175, x+175, y-175) + line("KC_COT", x+175, y-175, x+175, y+175) + line("KC_COT", x+175, y+175, x-175, y+175) + line("KC_COT", x-175, y+175, x-175, y-175);
+      }
+      dxf += "0\nENDSEC\n0\nEOF\n";
+      downloadText("VinhRebar_MatBang_2026.dxf", dxf);
+      addLog("Đã xuất file AutoCAD .DXF (12 Layer chuẩn + Lưới trục + Cột).");
+    },
+    exportLisp(){
+      const {nx, ny, spanX, spanY} = state.bim;
+      let lsp = "; VinhRebar AutoLISP Generator\n(defun c:VR_PROJECT ()\n";
+      state.cad.cadLayers.forEach(l=>{ lsp += `  (command "._-LAYER" "_N" "${l.id}" "_C" ${l.aci} "${l.id}" "")\n`; });
+      for(let i=0;i<=nx;i++){ const x=i*spanX*1000; lsp += `  (setvar "CLAYER" "KC_TRUC")\n  (command "._LINE" '(${x} -1500) '(${x} ${ny*spanY*1000+1500}) "")\n`; }
+      lsp += `  (princ "\\n[VinhRebar] Da ve xong Mat bang ${nx}x${ny} nhip!")\n  (princ)\n)\n`;
+      downloadText("VinhRebar_Project_2026.lsp", lsp);
+      addLog("Đã xuất file AutoLISP .LSP (Gõ VR_PROJECT trong AutoCAD 2021).");
     },
     async runCadCmd(cmd){
       addLog("Gửi lệnh CAD: " + cmd);
