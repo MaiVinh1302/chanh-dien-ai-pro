@@ -4402,11 +4402,12 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       <button class="vr-tab" data-vrtab="kata" onclick="window.VinhRebarSuite.switchTab('kata')">3. Kata Dầm nhiều nhịp</button>
       <button class="vr-tab" data-vrtab="bbs" onclick="window.VinhRebarSuite.switchTab('bbs')">4. Quét Tag &amp; BBS Excel</button>
       <button class="vr-tab" data-vrtab="cut1d" onclick="window.VinhRebarSuite.switchTab('cut1d')">5. Cắt thép 11.7m</button>
-      <button class="vr-tab" data-vrtab="infra" onclick="window.VinhRebarSuite.switchTab('infra')">6. San nền &amp; QCVN 07</button>
-      <button class="vr-tab" data-vrtab="bim3d" onclick="window.VinhRebarSuite.switchTab('bim3d')">7. BIM 3D, Cây DA &amp; IFC/E2K</button>
-      <button class="vr-tab" data-vrtab="pay03a" onclick="window.VinhRebarSuite.switchTab('pay03a')">8. Mẫu 03.a/TT</button>
-      <button class="vr-tab" data-vrtab="catalog" onclick="window.VinhRebarSuite.switchTab('catalog')">9. 337 Lệnh &amp; 60 MCP</button>
-      <button class="vr-tab" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">10. Dịch DVDTRA</button>
+      <button class="vr-tab" data-vrtab="infra" onclick="window.VinhRebarSuite.switchTab('infra')">6. Hạ tầng: Đường, Cống, Mương</button>
+      <button class="vr-tab" data-vrtab="mep" onclick="window.VinhRebarSuite.switchTab('mep')">7. MEP: PCCC, HVAC, Điện &amp; ELV</button>
+      <button class="vr-tab" data-vrtab="bim3d" onclick="window.VinhRebarSuite.switchTab('bim3d')">8. BIM 3D, Cây DA &amp; IFC/E2K</button>
+      <button class="vr-tab" data-vrtab="pay03a" onclick="window.VinhRebarSuite.switchTab('pay03a')">9. Mẫu 03.a/TT</button>
+      <button class="vr-tab" data-vrtab="catalog" onclick="window.VinhRebarSuite.switchTab('catalog')">10. 337 Lệnh &amp; 60 MCP</button>
+      <button class="vr-tab" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">11. Dịch DVDTRA</button>
     </div>
 
     <div class="vr-body">
@@ -4433,7 +4434,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
 (function(){
   const ALL_CMDS = [{"cmd": "DVDACTIVATE", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAICHON", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAIHOANTAC", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAIMCP", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAIVUNG", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDBANGCK", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDBANGCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBANGCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANGCUA", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDBANGDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANGHOANTHIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDBANGMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBANGNEO", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBANGOSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANGTHUVIEN", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBANGVACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANMOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDBANVEMAU", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBAOLOI", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBAOSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBE", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBIEUDONL", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDBOANH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDBOCTACHSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBOHOSO", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBOTRICOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBVBS", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCAIDAT", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDCANHQUAN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCAPNHAT", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCAPNHATMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDCAPNHATTATCA", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCAPTHOAT", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCATCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCATSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCATTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATTUDONG", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATVONG", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATVONGTC", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATVONGTD", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCAUHINHBV", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCAUKIEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCAUTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCHANKE", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCHEPDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCHEPTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCHIASAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCHIATHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCHITIETDH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCHITIETWC", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCHONGSET", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCHUANTRINHBAY", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCHUYENBANG", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCHUYENTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCKDB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDCOGIMOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCOPYLAYER", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCTCAUTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCUASOLENH", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDACTAMATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDAICOC", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDDAMCONG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDDANGXUAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDANHMUCBV", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDANLAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDDANTRANG", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDDIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDIENHOA", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDIENNHE", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDIEUHOA", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDIMDOAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDODONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDOICHUANLOP", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDOITHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDDONDULIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDONGBO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDONGBO_VE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDUAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDUANMAU", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDETABS", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDETABSTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDGANCK", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCCHUYEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCGOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCGOCTUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCLOMO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCTUDONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCTUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGHICHU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGIANGMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDGIOITHIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGOCHONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGOPDOAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHINHTUDAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHOANTHIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDHOBOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHOSOYCKT", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDHUONGBAC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHUONGDAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHUYNHOM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHANGCHAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHOANCAY", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHOILUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHOTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDKHUNGTEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEMIN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEMTHIETKE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEMTRA", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIENTRUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEUVE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKTSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLANHTO", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLAYCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDLAYCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLAYDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLAYMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDLAYTUONGKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLINKTAG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLINKTK", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOGOUT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOMO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOMOVACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLUOIHAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLUOITRUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLUUCUU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMACHNGUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDMAQR", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMATCAT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDMATCATKT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDMATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMATDUNGKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMAUCK", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMAUEXCEL", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMAUNHAWEB", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMAUTHAMSO", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMBCANHQUAN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDMBDV", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMBHOANTHIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDMBMAU", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMBTHEPCHO", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDMBTRAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMCDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDMCSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDMOHINH3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDMOHINH3DXUAT", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDMOHINHKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMONGBANG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDMONGBE", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDMONGDON", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDMUCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDMUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNEOTHEP", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDNHAPIFC", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDNHAPMAUNT", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDNHAPNOILUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNHOMTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDNOICOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDNOILUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNOITHAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNOITHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDOVANG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDPARAPET", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDPCCC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDPHOITHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDPHONGCACH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDQLCKDB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDQLCKDBLENH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDQLCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDQLCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDQLSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLTHANGLENH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLVACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQS", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDQUETMB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDRAIDAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDRAITHEP", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDRAMDOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDREM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDRIBBON", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSANDOC", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSANPHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSANVUON", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSELFTEST", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSENO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSHOPVN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSHOPXAYTO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSOHIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSOLECOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSOSANHTK", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSOTO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSTUDIO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSUABANGTK", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDSUADOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSUATHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDSUATHEP3D", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDT70MH3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDT70SAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDT71", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT72", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT76", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT77", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT78", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT79", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT80", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT81", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTAG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTAIKHOAN", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDTAITRONG", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDTANG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTAOMAUTS", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDTAOSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTATCALENH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTDXDWDYDWDZDWD", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTEMPLATE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTESTCHAM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTESTDANTRANG", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDTESTLUU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTESTVACHLOI", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGCX", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGLIMON", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGREQUAT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGXOAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEMNOITHAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHEPCHO", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHEPCK", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHEPDIM", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHEPMBDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEPMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTHEPSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEPSANTANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEPTUDO", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHIETKECONGTRINH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHONGKE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHONGTINTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHUVIEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHUYETMINH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTIMLENH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTIMTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTINHCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTINHTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTKBETONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTKCK", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTKLUOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTOADOCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTOMTATCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTONGHOP", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRANGTRI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRANGTRINT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRANHDE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRICHCT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRIENKHAINT", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDTRINHBAY", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDTRUNGTAM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTUAO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTUONGCHAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTUONGVAY", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDUITEST", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDUITEST125", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVACHAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVACHLOI", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVACHTRANGTRI", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVACHVAT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVATLIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVECOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVEDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVELAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDVEMB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVEMBKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVEMONGCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDVESAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVESHOP", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVETHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDVITRI3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDVUNGCAT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDVUNGCATSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDXDSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDXUATETABS", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDXUATETABSPT", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDXUATEXCEL", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDXUATGLTF", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDXUATIFC", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDXUATLAYOUT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDXUATPDF", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDYSGWZ", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_1", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVD_ANNO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_DIEN_", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVD_E_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_E_VACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_KT_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_BONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_CANH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_CHU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_CUA", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVD_KT_HATCH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_KICHTHUOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_KYHIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_MATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETCAT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETKHUAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETMANH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETTHAY", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_POCHE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_TRUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_TUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_VATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_VATLIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_MB_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_MB_CAUTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_MB_VACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_MEP_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_SAN_KIEMTRA", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_SUADOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_THEPDAM_MB", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_VACH_TIM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDABOUT", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDC2E", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDC2T", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDCF", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDE2C", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDPRINT", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQD1", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQD2", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQD3", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQDP", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDSETGEMINI", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDT2C", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDTRA", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}];
   const MCP_TOOLS = ["cad_draw", "cad_layers", "cad_modify", "cad_query", "cad_view", "check_drawing", "check_slab_rebar", "column_warnings", "create_member", "delete_arch", "delete_member", "draw_arch_elevation", "draw_arch_plan", "draw_arch_section", "draw_bars", "draw_member", "draw_members", "draw_slab_rebar", "draw_structural_plan", "export_etabs", "export_files", "export_ifc", "export_pdf", "get_arch", "get_bar", "get_beam", "get_column", "get_context", "get_footing", "get_grid", "get_member_params", "get_settings", "get_slab_rebar", "get_slabs", "list_bars", "list_drawings", "list_edit", "list_layers", "list_layouts", "list_members", "list_recipes", "list_regions", "rebar_schedule", "run_command", "run_csharp", "run_lisp", "run_script", "select_or_keyword", "set_floors", "set_grid", "set_items", "set_member_params", "slab_overlaps", "slab_reinforce", "slab_thin_multi", "slab_toc_mm", "slab_tools", "update_all", "update_drawing", "update_settings"];
-  const RIBBON_TABS = [{"id": "foundation", "label": "1. Cọc & Móng", "targetTab": "member", "memberMode": "footing", "btns": [{"cmd": "DVDBOTRICOC", "name": "Bố trí cọc"}, {"cmd": "DVDTOADOCOC", "name": "Tọa độ cọc"}, {"cmd": "DVDDAICOC", "name": "Đài cọc", "tab": "member", "mode": "footing"}, {"cmd": "DVDMONGDON", "name": "Móng đơn", "tab": "member", "mode": "footing"}, {"cmd": "DVDMONGBANG", "name": "Móng băng"}, {"cmd": "DVDMONGBE", "name": "Móng bè"}, {"cmd": "DVDGIANGMONG", "name": "Giằng móng"}, {"cmd": "DVDBANGMONG", "name": "Thống kê móng"}]}, {"id": "column", "label": "2. Cột & Vách", "targetTab": "member", "memberMode": "column", "btns": [{"cmd": "DVDCOT", "name": "Triển khai Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDCATCOT", "name": "Mặt cắt Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDKCS_COT", "name": "Kiểm tra Cột RCC", "tab": "kcs", "kcsMode": "col"}, {"cmd": "DVDNOICOT", "name": "Nối thép Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDSOLECOT", "name": "Nối so le 50%"}, {"cmd": "DVDQLVACH", "name": "Quản lý Vách"}, {"cmd": "DVDLOMOVACH", "name": "Lỗ mở Vách"}, {"cmd": "DVDBANGVACH", "name": "Thống kê Vách"}]}, {"id": "beam_slab", "label": "3. Dầm & Sàn", "targetTab": "member", "memberMode": "beam", "btns": [{"cmd": "DVDMCDAM", "name": "Mặt cắt Dầm", "tab": "member", "mode": "beam"}, {"cmd": "DVDKCS_DAM", "name": "Tính thép Dầm RCBc", "tab": "kcs", "kcsMode": "beam"}, {"cmd": "DVDTHEPMBDAM", "name": "Dầm nhiều nhịp Kata", "tab": "kata"}, {"cmd": "DVDTAOSAN", "name": "Tạo ô Sàn", "tab": "member", "mode": "slab"}, {"cmd": "DVDTHEPSAN", "name": "Rải thép Sàn", "tab": "member", "mode": "slab"}, {"cmd": "DVDCHANKE", "name": "Chân kê sàn"}, {"cmd": "DVDBOCTACHSAN", "name": "Bóc tách Sàn", "tab": "member", "mode": "slab"}]}, {"id": "stair", "label": "4. Cầu thang & Lanh tô", "targetTab": "member", "memberMode": "stair", "btns": [{"cmd": "DVDCAUTHANG", "name": "Thang bộ 2-3 vế", "tab": "member", "mode": "stair"}, {"cmd": "DVDTHANGXOAN", "name": "Thang xoắn"}, {"cmd": "DVDTHANGREQUAT", "name": "Thang rẻ quạt"}, {"cmd": "DVDTHANGLIMON", "name": "Thang Limon"}, {"cmd": "DVDLANHTO", "name": "Lanh tô / Ô văng"}, {"cmd": "DVDTHEPCHO", "name": "Thép chờ"}]}, {"id": "rebar_opt", "label": "5. Thép & Cắt tối ưu", "targetTab": "cut1d", "btns": [{"cmd": "DVDCATTUDONG", "name": "Cắt thép 11.7m (FFD)", "tab": "cut1d"}, {"cmd": "DVDBANGCK", "name": "Quét Tag & BBS", "tab": "bbs"}, {"cmd": "DVDNOITHEP", "name": "Neo & Nối TCVN 5574", "tab": "member", "mode": "beam"}, {"cmd": "DVDVETHEP", "name": "Vẽ thép tự do"}, {"cmd": "DVDSUATHEP", "name": "Sửa nhanh thép"}, {"cmd": "DVDSUATHEP3D", "name": "Sửa thép 3D"}]}, {"id": "bim_qs", "label": "6. BIM 3D / IFC / ETABS / QS", "targetTab": "bim3d", "btns": [{"cmd": "DVDMOHINH3D", "name": "Mô hình 3D Toàn CT", "tab": "bim3d"}, {"cmd": "DVDXUATIFC", "name": "Xuất IFC4 STEP", "tab": "bim3d"}, {"cmd": "DVDETABS", "name": "Xuất ETABS .E2K", "tab": "bim3d"}, {"cmd": "DVDQS", "name": "Tổng hợp QS Dự án", "tab": "bim3d"}, {"cmd": "DVDMAU03A", "name": "Thanh toán 03.a/TT", "tab": "pay03a"}]}, {"id": "infra_arch", "label": "7. Hạ tầng, Kiến trúc & MEP", "targetTab": "infra", "btns": [{"cmd": "DVDSANNEN", "name": "San nền Lưới ô vuông", "tab": "infra"}, {"cmd": "DVDTHUYLUC", "name": "Thủy lực Manning QCVN 07", "tab": "infra"}, {"cmd": "DVDBANGCUA", "name": "Thống kê Cửa"}, {"cmd": "DVDMBHOANTHIEN", "name": "MB Hoàn thiện"}, {"cmd": "DVDCAPTHOAT", "name": "MEP Cấp thoát nước"}, {"cmd": "DVDDIEN", "name": "MEP Điện & Chiếu sáng"}]}, {"id": "ai_addin", "label": "8. AI MCP & DVDAddin", "targetTab": "catalog", "btns": [{"cmd": "DVDAIMCP", "name": "Bật HTTP MCP (3917)", "tab": "catalog"}, {"cmd": "DVDTRA", "name": "Dịch bản vẽ (DVDTRA)", "tab": "translate"}, {"cmd": "DVDSETGEMINI", "name": "Cấu hình Gemini", "tab": "translate"}, {"cmd": "DVDC2E", "name": "CAD → Excel", "tab": "bbs"}, {"cmd": "DVDE2C", "name": "Excel → CAD"}, {"cmd": "DVDPRINT", "name": "In ấn hàng loạt"}]}];
+  const RIBBON_TABS = [{"id": "foundation", "label": "1. Cọc & Móng", "targetTab": "member", "memberMode": "footing", "btns": [{"cmd": "DVDBOTRICOC", "name": "Bố trí cọc"}, {"cmd": "DVDTOADOCOC", "name": "Tọa độ cọc"}, {"cmd": "DVDDAICOC", "name": "Đài cọc", "tab": "member", "mode": "footing"}, {"cmd": "DVDMONGDON", "name": "Móng đơn", "tab": "member", "mode": "footing"}, {"cmd": "DVDMONGBANG", "name": "Móng băng"}, {"cmd": "DVDMONGBE", "name": "Móng bè"}, {"cmd": "DVDGIANGMONG", "name": "Giằng móng"}, {"cmd": "DVDBANGMONG", "name": "Thống kê móng"}]}, {"id": "column", "label": "2. Cột & Vách", "targetTab": "member", "memberMode": "column", "btns": [{"cmd": "DVDCOT", "name": "Triển khai Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDCATCOT", "name": "Mặt cắt Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDKCS_COT", "name": "Kiểm tra Cột RCC", "tab": "kcs", "kcsMode": "col"}, {"cmd": "DVDNOICOT", "name": "Nối thép Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDSOLECOT", "name": "Nối so le 50%"}, {"cmd": "DVDQLVACH", "name": "Quản lý Vách"}, {"cmd": "DVDLOMOVACH", "name": "Lỗ mở Vách"}, {"cmd": "DVDBANGVACH", "name": "Thống kê Vách"}]}, {"id": "beam_slab", "label": "3. Dầm & Sàn", "targetTab": "member", "memberMode": "beam", "btns": [{"cmd": "DVDMCDAM", "name": "Mặt cắt Dầm", "tab": "member", "mode": "beam"}, {"cmd": "DVDKCS_DAM", "name": "Tính thép Dầm RCBc", "tab": "kcs", "kcsMode": "beam"}, {"cmd": "DVDTHEPMBDAM", "name": "Dầm nhiều nhịp Kata", "tab": "kata"}, {"cmd": "DVDTAOSAN", "name": "Tạo ô Sàn", "tab": "member", "mode": "slab"}, {"cmd": "DVDTHEPSAN", "name": "Rải thép Sàn", "tab": "member", "mode": "slab"}, {"cmd": "DVDCHANKE", "name": "Chân kê sàn"}, {"cmd": "DVDBOCTACHSAN", "name": "Bóc tách Sàn", "tab": "member", "mode": "slab"}]}, {"id": "stair", "label": "4. Cầu thang & Lanh tô", "targetTab": "member", "memberMode": "stair", "btns": [{"cmd": "DVDCAUTHANG", "name": "Thang bộ 2-3 vế", "tab": "member", "mode": "stair"}, {"cmd": "DVDTHANGXOAN", "name": "Thang xoắn"}, {"cmd": "DVDTHANGREQUAT", "name": "Thang rẻ quạt"}, {"cmd": "DVDTHANGLIMON", "name": "Thang Limon"}, {"cmd": "DVDLANHTO", "name": "Lanh tô / Ô văng"}, {"cmd": "DVDTHEPCHO", "name": "Thép chờ"}]}, {"id": "rebar_opt", "label": "5. Thép & Cắt tối ưu", "targetTab": "cut1d", "btns": [{"cmd": "DVDCATTUDONG", "name": "Cắt thép 11.7m (FFD)", "tab": "cut1d"}, {"cmd": "DVDBANGCK", "name": "Quét Tag & BBS", "tab": "bbs"}, {"cmd": "DVDNOITHEP", "name": "Neo & Nối TCVN 5574", "tab": "member", "mode": "beam"}, {"cmd": "DVDVETHEP", "name": "Vẽ thép tự do"}, {"cmd": "DVDSUATHEP", "name": "Sửa nhanh thép"}, {"cmd": "DVDSUATHEP3D", "name": "Sửa thép 3D"}]}, {"id": "bim_qs", "label": "6. BIM 3D / IFC / ETABS / QS", "targetTab": "bim3d", "btns": [{"cmd": "DVDMOHINH3D", "name": "Mô hình 3D Toàn CT", "tab": "bim3d"}, {"cmd": "DVDXUATIFC", "name": "Xuất IFC4 STEP", "tab": "bim3d"}, {"cmd": "DVDETABS", "name": "Xuất ETABS .E2K", "tab": "bim3d"}, {"cmd": "DVDQS", "name": "Tổng hợp QS Dự án", "tab": "bim3d"}, {"cmd": "DVDMAU03A", "name": "Thanh toán 03.a/TT", "tab": "pay03a"}]}, {"id": "infra_arch", "label": "7. Hạ tầng, Kiến trúc & MEP", "targetTab": "infra", "btns": [{"cmd": "DVDSANNEN", "name": "San nền Lưới", "tab": "infra"}, {"cmd": "DVDDUONGGT", "name": "Đường GT & Áo đường", "tab": "infra"}, {"cmd": "DVDTHUYLUC", "name": "Cống & Mương Manning", "tab": "infra"}, {"cmd": "DVDPCCC", "name": "PCCC Sprinkler QCVN06", "tab": "mep"}, {"cmd": "DVDHVAC", "name": "HVAC Ống gió & Lạnh", "tab": "mep"}, {"cmd": "DVDDIEN", "name": "Điện & Điện nhẹ ELV", "tab": "mep"}]}, {"id": "ai_addin", "label": "8. AI MCP & DVDAddin", "targetTab": "catalog", "btns": [{"cmd": "DVDAIMCP", "name": "Bật HTTP MCP (3917)", "tab": "catalog"}, {"cmd": "DVDTRA", "name": "Dịch bản vẽ (DVDTRA)", "tab": "translate"}, {"cmd": "DVDSETGEMINI", "name": "Cấu hình Gemini", "tab": "translate"}, {"cmd": "DVDC2E", "name": "CAD → Excel", "tab": "bbs"}, {"cmd": "DVDE2C", "name": "Excel → CAD"}, {"cmd": "DVDPRINT", "name": "In ấn hàng loạt"}]}];
 
   const UNIT_W = {6:0.222, 8:0.395, 10:0.617, 12:0.888, 14:1.21, 16:1.58, 18:2.00, 20:2.47, 22:2.98, 25:3.85, 28:4.83, 32:6.31};
   const CONC = {
@@ -4499,7 +4500,20 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     kata: { spans:"5.0, 6.2, 4.8", b:250, h:550, top_dia:20, bot_dia:20 },
     bbsInput: "12-D16-L=4500\n8-D20-L=5850\n24-D8-L=1320\n16ø14 L=3.6m\n6-D22-L=6200",
     cutDemands: "20: 5.85 x 12\n20: 3.60 x 18\n18: 4.40 x 15\n18: 2.80 x 20",
-    infra: { cell_size:10, htk:4.5, slope_x:0.3, topsoil:0.2, k_comp:1.15, dia_mm:400, p_slope:0.4, fill_ratio:0.7, mat:"BTCT" },
+    infra: {
+      mode:"road", // grading | road | culvert | ditch
+      cell_size:10, htk:4.5, slope_x:0.3, topsoil:0.2, k_comp:1.15,
+      road_len:150, road_w:7.5, sidewalk_w:3.0, btn1_cm:5, btn2_cm:7, cpdd1_cm:18, cpdd2_cm:25, road_slope:2.0,
+      dia_mm:600, p_slope:0.5, fill_ratio:0.7, mat:"BTCT", cul_len:120, bury_m:1.6,
+      ditch_b:600, ditch_h:800, ditch_t:150, ditch_len:90, ditch_slope:0.4, ditch_cover:true
+    },
+    mep: {
+      mode:"pccc", // pccc | hvac | elec | parser
+      area_m2:650, hazard:"TB1", pump_h:55, spr_pipe_m:180,
+      room_h:3.6, ach:8, hvac_len:45, duct_w:600, duct_h:300,
+      p_kw:48, cos_phi:0.85, lux_req:300, cam_n:12, smoke_n:18, lan_n:24, cable_len:140,
+      tagInput: "Đường BTN C12.5 B=7.5m L=150m\nCống BTCT D600 L=120m\nMương BTCT 600x800 L=90m\nPCCC Sprinkler DN25 L=180m\nPCCC Trục chính DN100 L=45m\nHVAC Ống gió 600x300 L=45m\nĐiện Cáp CVV 4x25+E16 L=140m\nELV Camera IP + Cat6 L=240m"
+    },
     bim: { yaw:35, pitch:26, floors:4, spanX:5.4, spanY:4.8 },
     projectTree: [
       {id:"m1", floor:"Móng", name:"DC1 (1.8x2.2m)", type:"footing", conc:2.376, form:4.80, steel:148.5},
@@ -4786,7 +4800,73 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     const i = inf.p_slope / 100;
     const V = (1/n) * Math.pow(Rh, 2/3) * Math.sqrt(i);
     const Q = A * V * 1000;
-    return { cells, cols, rows, cutVol:+cutVol.toFixed(1), fillVol:+fillVol.toFixed(1), stripVol:+stripVol.toFixed(1), netFill:+netFill.toFixed(1), V:+V.toFixed(2), Q:+Q.toFixed(1), okV: V>=0.7 && V<=4.0 };
+    // Road layers
+    const areaRoad = +(inf.road_w * inf.road_len).toFixed(1);
+    const areaSidewalk = +(2 * inf.sidewalk_w * inf.road_len).toFixed(1);
+    const vBtn1 = +(areaRoad * inf.btn1_cm/100).toFixed(2);
+    const vBtn2 = +(areaRoad * inf.btn2_cm/100).toFixed(2);
+    const vCp1 = +(areaRoad * inf.cpdd1_cm/100).toFixed(2);
+    const vCp2 = +(areaRoad * inf.cpdd2_cm/100).toFixed(2);
+    const curbLen = +(2 * inf.road_len).toFixed(1);
+    // Culvert takeoff
+    const nPipes = Math.ceil(inf.cul_len / 2.5);
+    const trenchW = +(D + 0.8).toFixed(2);
+    const excavVol = +(trenchW * inf.bury_m * inf.cul_len).toFixed(1);
+    const sandBed = +(trenchW * 0.20 * inf.cul_len).toFixed(1);
+    const mhCount = Math.max(2, Math.ceil(inf.cul_len / 35) + 1);
+    // Ditch hydraulic & takeoff
+    const dB = inf.ditch_b/1000, dH = inf.ditch_h/1000, dT = inf.ditch_t/1000;
+    const dY = dH * 0.8;
+    const dA = dB * dY, dP = dB + 2*dY, dRh = dP>0 ? dA/dP : 0;
+    const dV = (1/0.014) * Math.pow(dRh, 2/3) * Math.sqrt(inf.ditch_slope/100);
+    const dQ = +(dA * dV * 1000).toFixed(1);
+    const dConc = +(((dB + 2*dT)*dT + 2*dH*dT + (inf.ditch_cover?(dB+2*dT)*0.1:0)) * inf.ditch_len).toFixed(2);
+    const dForm = +((2*dH + 2*(dH+dT)) * inf.ditch_len).toFixed(1);
+    const dSteel = +(dConc * 95).toFixed(1);
+    return { cells, cols, rows, cutVol:+cutVol.toFixed(1), fillVol:+fillVol.toFixed(1), stripVol:+stripVol.toFixed(1), netFill:+netFill.toFixed(1), V:+V.toFixed(2), Q:+Q.toFixed(1), okV: V>=0.7 && V<=4.0,
+      areaRoad, areaSidewalk, vBtn1, vBtn2, vCp1, vCp2, curbLen, nPipes, trenchW, excavVol, sandBed, mhCount,
+      dV:+dV.toFixed(2), dQ, dConc, dForm, dSteel };
+  }
+
+  function calcMEP(){
+    const m = state.mep;
+    // PCCC (QCVN 06:2022 SĐ 1:2023 & TCVN 7336:2021)
+    const covMap = { "Nhe":21, "TB1":12, "TB2":12, "Cao":9 };
+    const qMap = { "Nhe":10, "TB1":20, "TB2":30, "Cao":45 };
+    const cov = covMap[m.hazard] || 12;
+    const nSpr = Math.max(4, Math.ceil(m.area_m2 / cov));
+    const qDesign = qMap[m.hazard] || 20; // L/s
+    const tankM3 = +((qDesign * 3600 / 1000) * 1.0 + 10 * 3.6).toFixed(1); // 1h sprinkler + 10 L/s vách tường
+    const mainDn = qDesign <= 15 ? "DN80" : qDesign <= 30 ? "DN100" : "DN150";
+    // HVAC (TCVN 5687:2024)
+    const coolKw = +(m.area_m2 * 0.165).toFixed(1);
+    const btuH = Math.round(coolKw * 3412);
+    const airFlow = Math.round(m.area_m2 * m.room_h * m.ach);
+    const ductAreaM2 = +(2 * (m.duct_w/1000 + m.duct_h/1000) * m.hvac_len * 1.12).toFixed(1);
+    const ductV = +((airFlow / 3600) / Math.max((m.duct_w/1000)*(m.duct_h/1000), 0.01)).toFixed(2);
+    // Elec & ELV
+    const iCalc = +((m.p_kw * 1000) / (1.732 * 380 * m.cos_phi)).toFixed(1);
+    const mccb = iCalc <= 50 ? "MCCB 63A" : iCalc <= 80 ? "MCCB 100A" : iCalc <= 125 ? "MCCB 160A" : "MCCB 250A";
+    const cable = iCalc <= 50 ? "CVV 4x16+E10" : iCalc <= 85 ? "CVV 4x25+E16" : iCalc <= 130 ? "CVV 4x50+E25" : "CVV 4x70+E35";
+    const nLights = Math.ceil((m.area_m2 * m.lux_req) / (3200 * 0.65));
+    // Tag parser HT & MEP
+    const tagRows = [];
+    m.tagInput.split(/\r?\n/).forEach((ln, idx) => {
+      const s = ln.trim();
+      if(!s) return;
+      const lm = s.match(/L\s*=\s*([\d.]+)/i);
+      const len = lm ? parseFloat(lm[1]) : 1;
+      let grp = "Khác";
+      if(/đường|btn|cpdd/i.test(s)) grp = "Đường GT";
+      else if(/cống|hdpe|btct d/i.test(s)) grp = "Cống";
+      else if(/mương/i.test(s)) grp = "Mương";
+      else if(/pccc|sprinkler/i.test(s)) grp = "PCCC";
+      else if(/hvac|ống gió/i.test(s)) grp = "HVAC";
+      else if(/điện|cáp|cvv/i.test(s)) grp = "Điện";
+      else if(/elv|camera|cat6|báo cháy/i.test(s)) grp = "Điện nhẹ (ELV)";
+      tagRows.push({ idx:idx+1, grp, raw:s, len });
+    });
+    return { nSpr, qDesign, tankM3, mainDn, coolKw, btuH, airFlow, ductAreaM2, ductV, iCalc, mccb, cable, nLights, tagRows };
   }
 
   // ===== 7. BIM 3D + IFC4 + ETABS + QS =====
@@ -5327,30 +5407,156 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       C.innerHTML = res.map(g=>`<div class="vr-kpi" style="margin-bottom:8px;"><span>Φ${g.dia} — Cần ${g.count} cây 11.7m (Hao hụt ${g.wastePct}%)</span><div style="font-size:11px;margin-top:4px;color:#cbd5e1;">${g.bins.slice(0,5).map((b,i)=>`Cây #${i+1}: [${b.cuts.join(" + ")}] dư ${b.rem}m`).join("<br>")}</div></div>`).join("");
       R.innerHTML = `<div class="vr-title">Thống kê Phôi 11.7m</div>` + res.map(g=>`<div class="vr-kpi"><span>Φ${g.dia} (${g.count} cây)</span><strong>Dùng ${g.used}m / ${g.stock}m</strong></div>`).join("");
     } else if(state.tab === "infra"){
-      const r = calcInfra();
-      CT.textContent = "Hạ tầng Kỹ thuật: San nền Lưới ô vuông & Thủy lực Cống Manning";
-      L.innerHTML = `
-        <div class="vr-grid">
-          <label>Ô lưới (m)<input class="vr-inp" type="number" value="${state.infra.cell_size}" onchange="window.VinhRebarSuite.set('infra','cell_size',+this.value)"></label>
-          <label>Cao độ TK (m)<input class="vr-inp" type="number" step="0.1" value="${state.infra.htk}" onchange="window.VinhRebarSuite.set('infra','htk',+this.value)"></label>
-          <label>Độ dốc san (%)<input class="vr-inp" type="number" step="0.1" value="${state.infra.slope_x}" onchange="window.VinhRebarSuite.set('infra','slope_x',+this.value)"></label>
-          <label>Hệ số đầm K<input class="vr-inp" type="number" step="0.05" value="${state.infra.k_comp}" onchange="window.VinhRebarSuite.set('infra','k_comp',+this.value)"></label>
-          <label>ĐK cống (mm)<input class="vr-inp" type="number" value="${state.infra.dia_mm}" onchange="window.VinhRebarSuite.set('infra','dia_mm',+this.value)"></label>
-          <label>Dốc cống (%)<input class="vr-inp" type="number" step="0.1" value="${state.infra.p_slope}" onchange="window.VinhRebarSuite.set('infra','p_slope',+this.value)"></label>
-          <label>Độ đầy y/D<input class="vr-inp" type="number" step="0.05" value="${state.infra.fill_ratio}" onchange="window.VinhRebarSuite.set('infra','fill_ratio',+this.value)"></label>
-          <label>Vật liệu<select class="vr-inp" onchange="window.VinhRebarSuite.set('infra','mat',this.value)"><option ${state.infra.mat==='BTCT'?'selected':''}>BTCT</option><option ${state.infra.mat==='HDPE'?'selected':''}>HDPE</option></select></label>
-        </div>
-      `;
-      const svgCells = r.cells.map(c=>`<g><rect x="${60+c.c*110}" y="${30+c.r*55}" width="106" height="51" fill="${c.dh>=0?'rgba(239,68,68,0.25)':'rgba(56,189,248,0.25)'}" stroke="#475569"/><text x="${78+c.c*110}" y="${60+c.r*55}" fill="#f8fafc" font-size="11">${c.dh>=0?'Đắp +':'Đào '}${c.dh}m</text></g>`).join("");
-      C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290">${svgCells}</svg>`;
-      R.innerHTML = `
-        <div class="vr-title">Kết quả San nền &amp; Cống</div>
-        <div class="vr-kpi"><span>Khối lượng Đắp</span><strong style="color:#f87171;">${r.fillVol} m³</strong></div>
-        <div class="vr-kpi"><span>Khối lượng Đào</span><strong style="color:#38bdf8;">${r.cutVol} m³</strong></div>
-        <div class="vr-kpi"><span>Cần mua thêm (K=${state.infra.k_comp})</span><strong>${r.netFill} m³</strong></div>
-        <div class="vr-kpi"><span>Vận tốc cống V</span><strong style="color:${r.okV?'#4ade80':'#fbbf24'};">${r.V} m/s (${r.okV?'ĐẠT QCVN 07':'CẦN CHỈNH DỐC'})</strong></div>
-        <div class="vr-kpi"><span>Lưu lượng thoát Q</span><strong>${r.Q} L/s</strong></div>
-      `;
+      const r = calcInfra(), im = state.infra.mode, inf = state.infra;
+      CT.textContent = "Hạ tầng Kỹ thuật: San nền · Đường GT · Cống · Mương (QCVN 07:2023/BXD)";
+      let form = "", svg = "", rightHtml = "";
+      const modeBtns = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">${[["road","Đường GT"],["culvert","Cống"],["ditch","Mương"],["grading","San nền"]].map(([id,lb])=>`<button class="vr-btn-sec ${im===id?'active':''}" onclick="window.VinhRebarSuite.set('infra','mode','${id}')">${lb}</button>`).join("")}</div>`;
+      if(im === "road"){
+        form = `
+          <label>Dài tuyến L (m)<input class="vr-inp" type="number" value="${inf.road_len}" onchange="window.VinhRebarSuite.set('infra','road_len',+this.value)"></label>
+          <label>Mặt đường Bm (m)<input class="vr-inp" type="number" step="0.5" value="${inf.road_w}" onchange="window.VinhRebarSuite.set('infra','road_w',+this.value)"></label>
+          <label>Vỉa hè Bh (m)<input class="vr-inp" type="number" step="0.5" value="${inf.sidewalk_w}" onchange="window.VinhRebarSuite.set('infra','sidewalk_w',+this.value)"></label>
+          <label>Dốc ngang (%)<input class="vr-inp" type="number" step="0.5" value="${inf.road_slope}" onchange="window.VinhRebarSuite.set('infra','road_slope',+this.value)"></label>
+          <label>BTN C12.5 (cm)<input class="vr-inp" type="number" value="${inf.btn1_cm}" onchange="window.VinhRebarSuite.set('infra','btn1_cm',+this.value)"></label>
+          <label>BTN C19 (cm)<input class="vr-inp" type="number" value="${inf.btn2_cm}" onchange="window.VinhRebarSuite.set('infra','btn2_cm',+this.value)"></label>
+          <label>CPĐD L1 (cm)<input class="vr-inp" type="number" value="${inf.cpdd1_cm}" onchange="window.VinhRebarSuite.set('infra','cpdd1_cm',+this.value)"></label>
+          <label>CPĐD L2 (cm)<input class="vr-inp" type="number" value="${inf.cpdd2_cm}" onchange="window.VinhRebarSuite.set('infra','cpdd2_cm',+this.value)"></label>
+        `;
+        svg = `<svg class="vr-svg" viewBox="0 0 580 340">
+          <rect x="30" y="130" width="75" height="22" fill="#334155" stroke="#94a3b8"/><rect x="475" y="130" width="75" height="22" fill="#334155" stroke="#94a3b8"/>
+          <rect x="105" y="122" width="12" height="36" fill="#64748b" stroke="#facc15"/><rect x="463" y="122" width="12" height="36" fill="#64748b" stroke="#facc15"/>
+          <rect x="117" y="136" width="346" height="14" fill="#1e293b" stroke="#38bdf8"/><rect x="117" y="150" width="346" height="18" fill="#0f172a" stroke="#64748b"/>
+          <rect x="117" y="168" width="346" height="28" fill="#334155" stroke="#94a3b8"/><rect x="117" y="196" width="346" height="34" fill="#475569" stroke="#94a3b8"/>
+          ${svgDimH(30, 105, 108, "Bh="+inf.sidewalk_w+"m")}${svgDimH(117, 463, 108, "Bm="+inf.road_w+"m (i="+inf.road_slope+"%)")}${svgDimH(475, 550, 108, "Bh="+inf.sidewalk_w+"m")}
+          ${svgCallout(290, 143, 390, 72, "1", "BTN C12.5 dày "+inf.btn1_cm+"cm", "#38bdf8")}
+          ${svgCallout(290, 159, 390, 90, "2", "BTN C19 dày "+inf.btn2_cm+"cm", "#22c55e")}
+          ${svgCallout(290, 182, 160, 260, "3", "CPĐD Loại I ("+inf.cpdd1_cm+"cm) + Loại II ("+inf.cpdd2_cm+"cm)", "#facc15")}
+          ${svgCallout(111, 128, 60, 82, "4", "Bó vỉa BT ("+r.curbLen+"m)", "#f97316")}
+        </svg>`;
+        rightHtml = `
+          <div class="vr-title">Khối lượng Kết cấu Áo đường</div>
+          <div class="vr-kpi"><span>Diện tích Mặt đường / Vỉa hè</span><strong>${r.areaRoad} m² / ${r.areaSidewalk} m²</strong></div>
+          <div class="vr-kpi"><span>BTN C12.5 (${inf.btn1_cm}cm)</span><strong>${r.vBtn1} m³ (~${(r.vBtn1*2.4).toFixed(1)} tấn)</strong></div>
+          <div class="vr-kpi"><span>BTN C19 (${inf.btn2_cm}cm)</span><strong>${r.vBtn2} m³ (~${(r.vBtn2*2.4).toFixed(1)} tấn)</strong></div>
+          <div class="vr-kpi"><span>CPĐD Loại I / Loại II</span><strong>${r.vCp1} m³ / ${r.vCp2} m³</strong></div>
+          <div class="vr-kpi"><span>Bó vỉa bê tông (2 bên)</span><strong>${r.curbLen} m</strong></div>
+        `;
+      } else if(im === "culvert"){
+        form = `
+          <label>ĐK cống (mm)<input class="vr-inp" type="number" value="${inf.dia_mm}" onchange="window.VinhRebarSuite.set('infra','dia_mm',+this.value)"></label>
+          <label>Chiều dài (m)<input class="vr-inp" type="number" value="${inf.cul_len}" onchange="window.VinhRebarSuite.set('infra','cul_len',+this.value)"></label>
+          <label>Chiều sâu chôn (m)<input class="vr-inp" type="number" step="0.1" value="${inf.bury_m}" onchange="window.VinhRebarSuite.set('infra','bury_m',+this.value)"></label>
+          <label>Dốc cống (%)<input class="vr-inp" type="number" step="0.1" value="${inf.p_slope}" onchange="window.VinhRebarSuite.set('infra','p_slope',+this.value)"></label>
+          <label>Độ đầy y/D<input class="vr-inp" type="number" step="0.05" value="${inf.fill_ratio}" onchange="window.VinhRebarSuite.set('infra','fill_ratio',+this.value)"></label>
+          <label>Vật liệu<select class="vr-inp" onchange="window.VinhRebarSuite.set('infra','mat',this.value)"><option ${inf.mat==='BTCT'?'selected':''}>BTCT</option><option ${inf.mat==='HDPE'?'selected':''}>HDPE</option></select></label>
+        `;
+        svg = `<svg class="vr-svg" viewBox="0 0 580 340">
+          <path d="M120 70 H175 L195 250 H385 L405 70 H460" fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="5 3"/>
+          <rect x="195" y="232" width="190" height="18" fill="#475569" stroke="#94a3b8"/>
+          <circle cx="290" cy="182" r="50" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+          <path d="M244 192 A50 50 0 0 0 336 192 Z" fill="rgba(56,189,248,0.35)"/>
+          ${svgDimV(165, 70, 250, "Hchôn="+inf.bury_m+"m")}${svgDimH(195, 385, 268, "Rãnh B="+r.trenchW+"m")}
+          ${svgCallout(330, 155, 420, 110, "1", "Cống "+inf.mat+" D"+inf.dia_mm+" ("+r.nPipes+" đốt)", "#38bdf8")}
+          ${svgCallout(340, 241, 420, 235, "2", "Đệm cát/đá dày 200mm", "#facc15")}
+        </svg>`;
+        rightHtml = `
+          <div class="vr-title">Thủy lực &amp; Bóc tách Cống</div>
+          <div class="vr-kpi"><span>Vận tốc V / Lưu lượng Q</span><strong style="color:${r.okV?'#4ade80':'#fbbf24'};">${r.V} m/s | ${r.Q} L/s</strong></div>
+          <div class="vr-kpi"><span>Số đốt cống (2.5m/đốt)</span><strong>${r.nPipes} đốt (${inf.cul_len}m)</strong></div>
+          <div class="vr-kpi"><span>Đào đất rãnh cống</span><strong>${r.excavVol} m³</strong></div>
+          <div class="vr-kpi"><span>Đệm cát/đá móng cống</span><strong>${r.sandBed} m³</strong></div>
+          <div class="vr-kpi"><span>Hố ga thu nước (35m/ga)</span><strong>${r.mhCount} hố ga</strong></div>
+        `;
+      } else if(im === "ditch"){
+        form = `
+          <label>Lòng mương B (mm)<input class="vr-inp" type="number" value="${inf.ditch_b}" onchange="window.VinhRebarSuite.set('infra','ditch_b',+this.value)"></label>
+          <label>Cao lòng H (mm)<input class="vr-inp" type="number" value="${inf.ditch_h}" onchange="window.VinhRebarSuite.set('infra','ditch_h',+this.value)"></label>
+          <label>Dày thành (mm)<input class="vr-inp" type="number" value="${inf.ditch_t}" onchange="window.VinhRebarSuite.set('infra','ditch_t',+this.value)"></label>
+          <label>Chiều dài (m)<input class="vr-inp" type="number" value="${inf.ditch_len}" onchange="window.VinhRebarSuite.set('infra','ditch_len',+this.value)"></label>
+          <label>Độ dốc (%)<input class="vr-inp" type="number" step="0.1" value="${inf.ditch_slope}" onchange="window.VinhRebarSuite.set('infra','ditch_slope',+this.value)"></label>
+          <label>Nắp đan BTCT<select class="vr-inp" onchange="window.VinhRebarSuite.set('infra','ditch_cover',this.value==='true')"><option value="true" ${inf.ditch_cover?'selected':''}>Có nắp đan</option><option value="false" ${!inf.ditch_cover?'selected':''}>Mương hở</option></select></label>
+        `;
+        svg = `<svg class="vr-svg" viewBox="0 0 580 340">
+          ${inf.ditch_cover?`<rect x="175" y="76" width="230" height="18" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>`:""}
+          <path d="M180 96 V246 H400 V96 H372 V218 H208 V96 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="210" y="130" width="160" height="86" fill="rgba(56,189,248,0.3)"/>
+          <path d="M174 96 V250 M406 96 V250" stroke="#f97316" stroke-width="3"/>
+          ${svgDimH(208, 372, 266, "B="+inf.ditch_b+"mm")}${svgDimV(158, 96, 218, "H="+inf.ditch_h)}
+          ${svgCallout(194, 150, 90, 125, "1", "Thành BTCT dày "+inf.ditch_t+"mm", "#38bdf8")}
+          ${svgCallout(174, 190, 90, 195, "2", "Ván khuôn 2 mặt", "#f97316")}
+          ${inf.ditch_cover?svgCallout(350, 85, 430, 66, "3", "Bản đậy đan BTCT", "#22c55e"):""}
+        </svg>`;
+        rightHtml = `
+          <div class="vr-title">Thủy lực &amp; Bóc tách Mương</div>
+          <div class="vr-kpi"><span>Vận tốc V / Lưu lượng Q</span><strong style="color:#4ade80;">${r.dV} m/s | ${r.dQ} L/s</strong></div>
+          <div class="vr-kpi"><span>Bê tông mương (L=${inf.ditch_len}m)</span><strong>${r.dConc} m³</strong></div>
+          <div class="vr-kpi"><span>Ván khuôn thành mương</span><strong style="color:#fb923c;">${r.dForm} m²</strong></div>
+          <div class="vr-kpi"><span>Cốt thép mương (~95kg/m³)</span><strong style="color:#38bdf8;">${r.dSteel} kg</strong></div>
+        `;
+      } else {
+        form = `
+          <label>Ô lưới (m)<input class="vr-inp" type="number" value="${inf.cell_size}" onchange="window.VinhRebarSuite.set('infra','cell_size',+this.value)"></label>
+          <label>Cao độ TK (m)<input class="vr-inp" type="number" step="0.1" value="${inf.htk}" onchange="window.VinhRebarSuite.set('infra','htk',+this.value)"></label>
+          <label>Độ dốc san (%)<input class="vr-inp" type="number" step="0.1" value="${inf.slope_x}" onchange="window.VinhRebarSuite.set('infra','slope_x',+this.value)"></label>
+          <label>Hệ số đầm K<input class="vr-inp" type="number" step="0.05" value="${inf.k_comp}" onchange="window.VinhRebarSuite.set('infra','k_comp',+this.value)"></label>
+        `;
+        const svgCells = r.cells.map(c=>`<g><rect x="${60+c.c*110}" y="${30+c.r*60}" width="106" height="55" fill="${c.dh>=0?'rgba(239,68,68,0.25)':'rgba(56,189,248,0.25)'}" stroke="#475569"/><text x="${78+c.c*110}" y="${62+c.r*60}" fill="#f8fafc" font-size="11">${c.dh>=0?'Đắp +':'Đào '}${c.dh}m</text></g>`).join("");
+        svg = `<svg class="vr-svg" viewBox="0 0 580 340">${svgCells}</svg>`;
+        rightHtml = `
+          <div class="vr-title">Kết quả San nền</div>
+          <div class="vr-kpi"><span>Khối lượng Đắp</span><strong style="color:#f87171;">${r.fillVol} m³</strong></div>
+          <div class="vr-kpi"><span>Khối lượng Đào</span><strong style="color:#38bdf8;">${r.cutVol} m³</strong></div>
+          <div class="vr-kpi"><span>Cần mua thêm (K=${inf.k_comp})</span><strong>${r.netFill} m³</strong></div>
+        `;
+      }
+      L.innerHTML = modeBtns + `<div class="vr-grid">${form}</div><button class="vr-btn" onclick="window.VinhRebarSuite.exportInfraExcel()">Xuất Excel Hạ tầng (.xlsx)</button>`;
+      C.innerHTML = svg;
+      R.innerHTML = rightHtml;
+    } else if(state.tab === "mep"){
+      const r = calcMEP(), mp = state.mep, mm = mp.mode;
+      CT.textContent = "Hệ thống MEP: PCCC (QCVN 06) · HVAC (TCVN 5687) · Điện & Điện nhẹ (ELV)";
+      const mepBtns = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">${[["pccc","PCCC"],["hvac","HVAC"],["elec","Điện & ELV"],["parser","Quét Tag HT/MEP"]].map(([id,lb])=>`<button class="vr-btn-sec ${mm===id?'active':''}" onclick="window.VinhRebarSuite.set('mep','mode','${id}')">${lb}</button>`).join("")}</div>`;
+      if(mm === "pccc"){
+        L.innerHTML = mepBtns + `<div class="vr-grid">
+          <label>Diện tích sàn (m²)<input class="vr-inp" type="number" value="${mp.area_m2}" onchange="window.VinhRebarSuite.set('mep','area_m2',+this.value)"></label>
+          <label>Nhóm nguy hiểm<select class="vr-inp" onchange="window.VinhRebarSuite.set('mep','hazard',this.value)">${[["Nhe","Nguy cơ thấp"],["TB1","Trung bình I"],["TB2","Trung bình II"],["Cao","Nguy cơ cao"]].map(([v,l])=>`<option value="${v}" ${mp.hazard===v?'selected':''}>${l}</option>`).join("")}</select></label>
+          <label>Cột áp bơm (m)<input class="vr-inp" type="number" value="${mp.pump_h}" onchange="window.VinhRebarSuite.set('mep','pump_h',+this.value)"></label>
+          <label>Dài ống nhánh (m)<input class="vr-inp" type="number" value="${mp.spr_pipe_m}" onchange="window.VinhRebarSuite.set('mep','spr_pipe_m',+this.value)"></label>
+        </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
+        let heads = "";
+        for(let y=85;y<=235;y+=50){
+          heads += `<line x1="90" y1="${y}" x2="480" y2="${y}" stroke="#ef4444" stroke-width="2"/>`;
+          for(let x=120;x<=450;x+=66) heads += `<circle cx="${x}" cy="${y}" r="4.5" fill="#facc15"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#facc15" stroke-dasharray="2 2" opacity="0.4"/>`;
+        }
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340"><rect x="60" y="45" width="460" height="230" fill="#0b1120" stroke="#475569" stroke-width="2"/><line x1="90" y1="65" x2="90" y2="255" stroke="#ef4444" stroke-width="4"/>${heads}<rect x="40" y="245" width="60" height="30" fill="#1e293b" stroke="#38bdf8"/><text x="46" y="264" fill="#38bdf8" font-size="9.5">BỂ PCCC</text>${svgCallout(90, 110, 140, 32, "1", "Trục chính "+r.mainDn, "#ef4444")}${svgCallout(252, 135, 340, 32, "2", r.nSpr+" đầu Sprinkler", "#facc15")}</svg>`;
+        R.innerHTML = `<div class="vr-title">Thông số PCCC (QCVN 06 &amp; TCVN 7336)</div><div class="vr-kpi"><span>Số đầu phun Sprinkler</span><strong style="color:#facc15;">${r.nSpr} đầu phun</strong></div><div class="vr-kpi"><span>Lưu lượng thiết kế</span><strong>${r.qDesign} L/s (${r.mainDn})</strong></div><div class="vr-kpi"><span>Bể nước chữa cháy</span><strong style="color:#38bdf8;">${r.tankM3} m³</strong></div><div class="vr-kpi"><span>Bơm chữa cháy</span><strong>Q=${r.qDesign} L/s | H=${mp.pump_h} m</strong></div>`;
+      } else if(mm === "hvac"){
+        L.innerHTML = mepBtns + `<div class="vr-grid">
+          <label>Diện tích sàn (m²)<input class="vr-inp" type="number" value="${mp.area_m2}" onchange="window.VinhRebarSuite.set('mep','area_m2',+this.value)"></label>
+          <label>Cao trần (m)<input class="vr-inp" type="number" step="0.1" value="${mp.room_h}" onchange="window.VinhRebarSuite.set('mep','room_h',+this.value)"></label>
+          <label>Bội số gió (ACH)<input class="vr-inp" type="number" value="${mp.ach}" onchange="window.VinhRebarSuite.set('mep','ach',+this.value)"></label>
+          <label>Dài ống gió (m)<input class="vr-inp" type="number" value="${mp.hvac_len}" onchange="window.VinhRebarSuite.set('mep','hvac_len',+this.value)"></label>
+          <label>Rộng ống W (mm)<input class="vr-inp" type="number" value="${mp.duct_w}" onchange="window.VinhRebarSuite.set('mep','duct_w',+this.value)"></label>
+          <label>Cao ống H (mm)<input class="vr-inp" type="number" value="${mp.duct_h}" onchange="window.VinhRebarSuite.set('mep','duct_h',+this.value)"></label>
+        </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340"><rect x="70" y="90" width="90" height="75" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="95" y="132" fill="#38bdf8" font-size="12" font-weight="700">AHU</text><rect x="160" y="110" width="330" height="36" fill="#0f172a" stroke="#22c55e" stroke-width="2"/><rect x="405" y="210" width="110" height="65" fill="#1e293b" stroke="#facc15" stroke-width="2"/><line x1="405" y1="210" x2="515" y2="275" stroke="#475569"/><line x1="515" y1="210" x2="405" y2="275" stroke="#475569"/>${svgDimH(405, 515, 290, "W="+mp.duct_w+"mm")}${svgDimV(395, 210, 275, "H="+mp.duct_h)}${svgCallout(300, 128, 300, 62, "1", "Ống gió "+mp.duct_w+"x"+mp.duct_h+" (V="+r.ductV+"m/s)", "#22c55e")}</svg>`;
+        R.innerHTML = `<div class="vr-title">Thông số HVAC (TCVN 5687:2024)</div><div class="vr-kpi"><span>Công suất lạnh</span><strong style="color:#38bdf8;">${r.coolKw} kW (${r.btuH.toLocaleString()} BTU/h)</strong></div><div class="vr-kpi"><span>Lưu lượng gió (${mp.ach} ACH)</span><strong>${r.airFlow.toLocaleString()} m³/h</strong></div><div class="vr-kpi"><span>Vận tốc trong ống</span><strong style="color:${r.ductV<=8?'#4ade80':'#f87171'};">${r.ductV} m/s</strong></div><div class="vr-kpi"><span>Diện tích tôn ống gió (+12%)</span><strong style="color:#facc15;">${r.ductAreaM2} m²</strong></div>`;
+      } else if(mm === "elec"){
+        L.innerHTML = mepBtns + `<div class="vr-grid">
+          <label>Công suất Ptt (kW)<input class="vr-inp" type="number" value="${mp.p_kw}" onchange="window.VinhRebarSuite.set('mep','p_kw',+this.value)"></label>
+          <label>Cos φ<input class="vr-inp" type="number" step="0.05" value="${mp.cos_phi}" onchange="window.VinhRebarSuite.set('mep','cos_phi',+this.value)"></label>
+          <label>Độ rọi (Lux)<input class="vr-inp" type="number" value="${mp.lux_req}" onchange="window.VinhRebarSuite.set('mep','lux_req',+this.value)"></label>
+          <label>Camera IP<input class="vr-inp" type="number" value="${mp.cam_n}" onchange="window.VinhRebarSuite.set('mep','cam_n',+this.value)"></label>
+          <label>Đầu báo khói<input class="vr-inp" type="number" value="${mp.smoke_n}" onchange="window.VinhRebarSuite.set('mep','smoke_n',+this.value)"></label>
+          <label>Nút mạng LAN<input class="vr-inp" type="number" value="${mp.lan_n}" onchange="window.VinhRebarSuite.set('mep','lan_n',+this.value)"></label>
+        </div><button class="vr-btn" onclick="window.VinhRebarSuite.exportMEPExcel()">Xuất Excel MEP (.xlsx)</button>`;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 340"><rect x="235" y="30" width="110" height="44" fill="#1e293b" stroke="#facc15" stroke-width="2"/><text x="290" y="56" text-anchor="middle" fill="#facc15" font-size="11" font-weight="700">TỦ MSB (${r.mccb})</text><line x1="290" y1="74" x2="290" y2="120" stroke="#facc15" stroke-width="2"/><line x1="110" y1="120" x2="470" y2="120" stroke="#38bdf8" stroke-width="2"/><rect x="65" y="150" width="110" height="55" fill="#0f172a" stroke="#22c55e"/><text x="120" y="182" text-anchor="middle" fill="#22c55e" font-size="10">CHIẾU SÁNG (${r.nLights} đèn)</text><rect x="235" y="150" width="110" height="55" fill="#0f172a" stroke="#38bdf8"/><text x="290" y="182" text-anchor="middle" fill="#38bdf8" font-size="10">CÁP ${r.cable}</text><rect x="405" y="150" width="110" height="55" fill="#0f172a" stroke="#f97316"/><text x="460" y="176" text-anchor="middle" fill="#f97316" font-size="10">ELV: ${mp.cam_n} Cam</text><text x="460" y="192" text-anchor="middle" fill="#f97316" font-size="10">${mp.smoke_n} Khói · ${mp.lan_n} LAN</text><line x1="120" y1="120" x2="120" y2="150" stroke="#38bdf8"/><line x1="290" y1="120" x2="290" y2="150" stroke="#38bdf8"/><line x1="460" y1="120" x2="460" y2="150" stroke="#38bdf8"/></svg>`;
+        R.innerHTML = `<div class="vr-title">Điện Động lực, Chiếu sáng &amp; ELV</div><div class="vr-kpi"><span>Dòng điện tính toán Itt</span><strong style="color:#facc15;">${r.iCalc} A</strong></div><div class="vr-kpi"><span>Chọn Aptomat &amp; Cáp nguồn</span><strong style="color:#4ade80;">${r.mccb} | ${r.cable}</strong></div><div class="vr-kpi"><span>Đèn chiếu sáng (${mp.lux_req} Lux)</span><strong>${r.nLights} bộ đèn LED</strong></div><div class="vr-kpi"><span>Điện nhẹ (ELV)</span><strong>${mp.cam_n} Cam | ${mp.smoke_n} Báo cháy | ${mp.lan_n} LAN</strong></div>`;
+      } else {
+        L.innerHTML = mepBtns + `<div class="vr-title">Dán ký hiệu bản vẽ HT &amp; MEP</div><textarea class="vr-inp" rows="9" style="font-family:Consolas,monospace;" onchange="window.VinhRebarSuite.set('mep','tagInput',this.value)">${mp.tagInput}</textarea><button class="vr-btn" onclick="window.VinhRebarSuite.exportTagMEPExcel()">Xuất Excel Bóc tách HT/MEP</button>`;
+        C.innerHTML = `<table class="vr-tbl"><thead><tr><th>#</th><th>Nhóm</th><th>Ký hiệu bản vẽ</th><th>Dài/SL (m)</th></tr></thead><tbody>${r.tagRows.map(x=>`<tr><td>${x.idx}</td><td><span style="color:#38bdf8;">${x.grp}</span></td><td>${x.raw}</td><td>${x.len}</td></tr>`).join("")}</tbody></table>`;
+        R.innerHTML = `<div class="vr-title">Tổng hợp đọc bản vẽ</div><div class="vr-kpi"><span>Số dòng bóc tách</span><strong>${r.tagRows.length} hạng mục</strong></div><div class="vr-kpi"><span>Tổng chiều dài tuyến</span><strong style="color:#4ade80;">${r.tagRows.reduce((a,b)=>a+b.len,0).toFixed(1)} m</strong></div>`;
+      }
     } else if(state.tab === "bim3d"){
       const qs = calcQSTotal();
       CT.textContent = "Mô hình 3D Toàn công trình, Cây Dự án & Xuất IFC4 / ETABS";
@@ -5484,6 +5690,47 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Mau_03a_TT");
       XLSX.writeFile(wb, "Mau_03a_TT_ND254_VinhRebar.xlsx");
       addLog("Đã xuất Excel Mẫu 03.a/TT (NĐ 254/2025).");
+    },
+    exportInfraExcel(){
+      if(typeof XLSX === "undefined") return addLog("Không tìm thấy thư viện XLSX.");
+      const r = calcInfra(), inf = state.infra;
+      const ws = XLSX.utils.json_to_sheet([
+        {"Hạng mục":"Đường GT - BTN C12.5","Khối lượng":r.vBtn1,"Đơn vị":"m3"},
+        {"Hạng mục":"Đường GT - BTN C19","Khối lượng":r.vBtn2,"Đơn vị":"m3"},
+        {"Hạng mục":"Đường GT - CPĐD Loại I","Khối lượng":r.vCp1,"Đơn vị":"m3"},
+        {"Hạng mục":"Đường GT - CPĐD Loại II","Khối lượng":r.vCp2,"Đơn vị":"m3"},
+        {"Hạng mục":"Bó vỉa bê tông","Khối lượng":r.curbLen,"Đơn vị":"m"},
+        {"Hạng mục":"Cống "+inf.mat+" D"+inf.dia_mm,"Khối lượng":inf.cul_len,"Đơn vị":"m"},
+        {"Hạng mục":"Đào rãnh & Đệm cát cống","Khối lượng":r.excavVol,"Đơn vị":"m3"},
+        {"Hạng mục":"Mương BTCT "+inf.ditch_b+"x"+inf.ditch_h,"Khối lượng":r.dConc,"Đơn vị":"m3"},
+        {"Hạng mục":"San nền Đào / Đắp","Khối lượng":r.fillVol,"Đơn vị":"m3"}
+      ]);
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "HaTang_KyThuat");
+      XLSX.writeFile(wb, "Khoi_Luong_Ha_Tang_VinhRebar.xlsx");
+      addLog("Đã xuất Excel Hạ tầng Kỹ thuật (Đường, Cống, Mương, San nền).");
+    },
+    exportMEPExcel(){
+      if(typeof XLSX === "undefined") return addLog("Không tìm thấy thư viện XLSX.");
+      const r = calcMEP(), mp = state.mep;
+      const ws = XLSX.utils.json_to_sheet([
+        {"Hệ thống":"PCCC","Hạng mục":"Đầu phun Sprinkler + Trục "+r.mainDn,"Số lượng":r.nSpr,"Đơn vị":"đầu"},
+        {"Hệ thống":"PCCC","Hạng mục":"Bể nước chữa cháy","Số lượng":r.tankM3,"Đơn vị":"m3"},
+        {"Hệ thống":"HVAC","Hạng mục":"Ống gió tôn "+mp.duct_w+"x"+mp.duct_h,"Số lượng":r.ductAreaM2,"Đơn vị":"m2"},
+        {"Hệ thống":"Điện","Hạng mục":"Tủ MSB "+r.mccb+" & Cáp "+r.cable,"Số lượng":mp.cable_len,"Đơn vị":"m"},
+        {"Hệ thống":"Điện","Hạng mục":"Đèn chiếu sáng LED","Số lượng":r.nLights,"Đơn vị":"bộ"},
+        {"Hệ thống":"ELV","Hạng mục":"Camera / Báo cháy / LAN","Số lượng":mp.cam_n+mp.smoke_n+mp.lan_n,"Đơn vị":"điểm"}
+      ]);
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "MEP_PCCC_HVAC_ELV");
+      XLSX.writeFile(wb, "Khoi_Luong_MEP_VinhRebar.xlsx");
+      addLog("Đã xuất Excel Hệ thống MEP (PCCC, HVAC, Điện, ELV).");
+    },
+    exportTagMEPExcel(){
+      if(typeof XLSX === "undefined") return addLog("Không tìm thấy thư viện XLSX.");
+      const r = calcMEP();
+      const ws = XLSX.utils.json_to_sheet(r.tagRows.map(x=>({"STT":x.idx,"Nhóm":x.grp,"Ký hiệu bản vẽ":x.raw,"Chiều dài/SL (m)":x.len})));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Tag_HT_MEP");
+      XLSX.writeFile(wb, "Boc_Tach_Tag_HT_MEP_VinhRebar.xlsx");
+      addLog("Đã xuất Excel Bóc tách Tag Hạ tầng & MEP.");
     },
     exportIFC(){
       const ifc = "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('VinhRebar BIM IFC4'),'2;1');\nFILE_NAME('VinhRebar_2026.ifc','2026-12-20T00:00:00',('KS. Vinh'),('TT Group'),'VinhRebar','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n#1=IFCPROJECT('01',$,'DuAn_VinhRebar',$,$,$,$,$,$);\nENDSEC;\nEND-ISO-10303-21;";
