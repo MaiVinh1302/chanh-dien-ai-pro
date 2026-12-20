@@ -4676,7 +4676,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       l_h_m:24, l_level:2, l_rods:8,
       tagInput: "Đường BTN C12.5 B=7.5m L=150m\nCống BTCT D600 L=120m\nMương BTCT 600x800 L=90m\nCấp nước HDPE D110 L=240m\nPCCC Sprinkler DN25 L=180m\nHút khói 800x400 EI60 L=60m\nHVAC Ống gió 600x300 L=45m\nTrạm biến áp 400kVA + Cáp 4x70 L=140m\nChống sét ESE R=55m + Tiếp địa 8 cọc\nELV Camera IP + Cat6 L=240m"
     },
-    bim: { yaw:35, pitch:26, floors:4, nx:3, ny:2, spanX:5.4, spanY:4.8, viewMode:"split", coohomCam:"dollhouse", coohomLight:"day", showFound:true, showStair:true, showInfra:true, showWalls:true, showFurn:true },
+    bim: { yaw:35, pitch:26, floors:4, nx:3, ny:2, spanX:5.4, spanY:4.8, viewMode:"split", coohomCam:"dollhouse", coohomLight:"day", showFound:true, showStair:true, showInfra:true, showWalls:true, showFurn:true, showPCCC:true, showMEP:true },
     projectTree: [
       {id:"m1", floor:"Móng", name:"DC1 (1.8x2.2m)", type:"footing", conc:2.376, form:4.80, steel:148.5},
       {id:"m2", floor:"Tầng 1", name:"C1 (350x350)", type:"column", conc:0.441, form:5.04, steel:92.4},
@@ -6103,8 +6103,10 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
             ${[["dollhouse","🏠 Dollhouse (Cắt mái)"],["exterior","🏢 Ngoại thất"],["walkthrough","🚶 Đi bộ 1.65m"],["xray","🦴 Kết cấu X-Ray"]].map(([id,lb])=>`<button class="vr-btn-sec ${b.coohomCam===id?'active':''}" style="padding:2px 7px;" onclick="window.VinhRebarSuite.set('bim','coohomCam','${id}')">${lb}</button>`).join("")}
             <span style="color:#38bdf8;font-weight:700;margin-left:4px;">Ánh sáng:</span>
             ${[["day","☀ Ngày"],["sunset","🌅 Hoàng hôn"],["night","🌙 Đêm"]].map(([id,lb])=>`<button class="vr-btn-sec ${b.coohomLight===id?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','coohomLight','${id}')">${lb}</button>`).join("")}
-            <button class="vr-btn-sec ${b.showWalls?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','showWalls',${!b.showWalls})">Kính/Tường</button>
-            <button class="vr-btn-sec ${b.showFurn?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','showFurn',${!b.showFurn})">Nội thất &amp; Cây</button>
+            <button class="vr-btn-sec ${b.showWalls?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','showWalls',${!b.showWalls})">Hoàn thiện</button>
+            <button class="vr-btn-sec ${b.showFurn?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','showFurn',${!b.showFurn})">Nội thất</button>
+            <button class="vr-btn-sec ${b.showPCCC?'active':''}" style="padding:2px 6px;border-color:#ef4444;" onclick="window.VinhRebarSuite.set('bim','showPCCC',${!b.showPCCC})">PCCC 3D</button>
+            <button class="vr-btn-sec ${b.showMEP?'active':''}" style="padding:2px 6px;border-color:#38bdf8;" onclick="window.VinhRebarSuite.set('bim','showMEP',${!b.showMEP})">MEP 3D</button>
             <button class="vr-btn-sec" style="padding:2px 7px;color:#4ade80;margin-left:auto;" onclick="window.VinhRebarSuite.captureCoohomRender()">📸 Chụp Render</button>
           </div>
         `;
@@ -6835,12 +6837,25 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
 
       if(b.showFound){
         const matPad = new THREE.MeshLambertMaterial({ color:0xf97316 });
+        const matPile = new THREE.MeshLambertMaterial({ color:0xfacc15 });
         for(const x of xs) for(const z of zs){
-          const pad = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 1.4), matPad);
-          pad.position.set(x, -0.25, z); scene.add(pad);
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 1.6), matPad);
+          pad.position.set(x, -0.28, z); scene.add(pad);
+          for(const dx of [-0.45,0.45]) for(const dz of [-0.45,0.45]){
+            const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.2, 8), matPile);
+            pile.position.set(x+dx, -1.6, z+dz); scene.add(pile);
+          }
+        }
+        // Giằng móng 3D
+        for(const z of zs){
+          const gb = new THREE.Mesh(new THREE.BoxGeometry(totX, 0.4, 0.25), matPad);
+          gb.position.set(0, -0.2, z); scene.add(gb);
         }
       }
       const maxF = b.coohomCam === "dollhouse" ? b.floors : b.floors;
+      const matPccc = new THREE.MeshLambertMaterial({ color:0xef4444 });
+      const matDuct = new THREE.MeshLambertMaterial({ color:0x10b981 });
+      const matTray = new THREE.MeshLambertMaterial({ color:0xfacc15 });
       for(let f=0; f<maxF; f++){
         const y0 = f * 3.3;
         const slab = new THREE.Mesh(new THREE.BoxGeometry(totX+0.4, 0.14, totZ+0.4), matFloor);
@@ -6854,6 +6869,8 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
           g1.position.set(0, y0+1.5, zs[zs.length-1]); scene.add(g1);
           const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.8, totZ), matGlass);
           g2.position.set(xs[xs.length-1], y0+1.5, 0); scene.add(g2);
+          const wallInt = new THREE.Mesh(new THREE.BoxGeometry(totX*0.5, 2.9, 0.12), matConc);
+          wallInt.position.set(-totX*0.2, y0+1.5, 0); scene.add(wallInt);
         }
         if(b.showFurn && b.coohomCam !== "xray"){
           const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 0.9), matWood);
@@ -6863,10 +6880,32 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
             pt.position.set(0, y0+2.7, 0); scene.add(pt);
           }
         }
+        if(b.showPCCC){
+          const pMain = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, totX, 8), matPccc);
+          pMain.rotation.z = Math.PI/2; pMain.position.set(0, y0+2.85, 0); scene.add(pMain);
+        }
+        if(b.showMEP){
+          const duct = new THREE.Mesh(new THREE.BoxGeometry(totX*0.9, 0.35, 0.55), matDuct);
+          duct.position.set(0, y0+2.8, -1.2); scene.add(duct);
+          const tray = new THREE.Mesh(new THREE.BoxGeometry(totX*0.9, 0.08, 0.3), matTray);
+          tray.position.set(0, y0+2.65, 1.2); scene.add(tray);
+        }
         if(b.showStair){
           const st = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.25, 3.2), matBeam);
           st.position.set(xs[Math.floor(b.nx/2)]+1.0, y0+1.65, 0); st.rotation.x = 0.55; scene.add(st);
         }
+      }
+      if(b.showPCCC){
+        const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, totH, 8), matPccc);
+        riser.position.set(-totX/2+0.6, totH/2, -totZ/2+0.6); scene.add(riser);
+        const tank = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.6), matPccc);
+        tank.position.set(-totX/2-2.5, 1.1, -totZ/2+1.2); scene.add(tank);
+      }
+      if(b.showMEP){
+        const sub = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.4, 2.4), new THREE.MeshLambertMaterial({ color:0xf97316 }));
+        sub.position.set(totX/2+2.6, 1.2, -totZ/2+1.2); scene.add(sub);
+        const ese = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.5, 6), matPccc);
+        ese.position.set(0, totH+1.75, 0); scene.add(ese);
       }
       if(b.coohomCam !== "dollhouse" && b.coohomCam !== "xray"){
         const roof = new THREE.Mesh(new THREE.BoxGeometry(totX+0.8, 0.18, totZ+0.8), matConc);
@@ -6875,6 +6914,14 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       if(b.showInfra){
         const road = new THREE.Mesh(new THREE.BoxGeometry(totX+12, 0.1, 4.5), new THREE.MeshLambertMaterial({ color:0x334155 }));
         road.position.set(0, 0.05, totZ/2+4.5); scene.add(road);
+        const culv = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, totX+12, 10), matBeam);
+        culv.rotation.z = Math.PI/2; culv.position.set(0, -0.55, totZ/2+2.4); scene.add(culv);
+        if(b.showPCCC){
+          for(const hx of [-totX/2-2, totX/2+2]){
+            const hyd = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.9, 8), matPccc);
+            hyd.position.set(hx, 0.45, totZ/2+1.9); scene.add(hyd);
+          }
+        }
         if(b.showFurn){
           for(const tx of [-totX/2-2.5, totX/2+2.5]){
             const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 1.5, 8), matWood);
