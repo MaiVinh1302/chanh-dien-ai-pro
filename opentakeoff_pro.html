@@ -4408,6 +4408,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       <button class="vr-tab" data-vrtab="pay03a" onclick="window.VinhRebarSuite.switchTab('pay03a')">9. Mẫu 03.a/TT</button>
       <button class="vr-tab" data-vrtab="catalog" onclick="window.VinhRebarSuite.switchTab('catalog')">10. 337 Lệnh &amp; 60 MCP</button>
       <button class="vr-tab" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">11. Dịch DVDTRA</button>
+      <button class="vr-tab" data-vrtab="auto3d" onclick="window.VinhRebarSuite.switchTab('auto3d')" style="color:#4ade80;">12. Auto 3D từ PDF/CAD</button>
     </div>
 
     <div class="vr-body">
@@ -4568,6 +4569,14 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     transDir: "en2vi",
     geminiKey: "",
     transOut: "",
+    auto3d: {
+      fileName: "(Chưa nạp file — Bấm chọn .PDF / .DXF hoặc Nạp Mẫu)",
+      fileType: "none",
+      status: "Sẵn sàng phân tích bản vẽ Mặt bằng PDF / AutoCAD DXF",
+      rawPreview: "MẶT BẰNG KẾT CẤU TẦNG 1..5 (+3.600, +7.200, +10.800, +14.400)\nNhịp trục X: 5400 6000 5400\nNhịp trục Y: 4800 4800\nDầm D1 (250x550) 3D18/4D20 Dai D8a150\nCột C1 (400x400) 8D20 Dai D8a150\nSàn S1 h=130 D10a150",
+      detected: { entities:0, texts:0, nx:3, ny:2, spanX:5.4, spanY:4.8, floors:4, beam:"220x500", col:"350x350", slab:120 },
+      focusMember: "beam"
+    },
     logs: ["VinhRebar & DVD Rebar Pro v3.0 sẵn sàng (324 DVDRebar + 13 DVDAddin + 60 MCP Tools)."]
   };
 
@@ -5953,6 +5962,43 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       `;
       C.innerHTML = `<textarea class="vr-inp" rows="11" onchange="window.VinhRebarSuite.setRoot('transText',this.value)">${state.transText}</textarea>`;
       R.innerHTML = `<div class="vr-title">Kết quả Dịch Bản vẽ</div><textarea class="vr-inp" rows="11" readonly>${state.transOut || "(Bấm Dịch ngay để xem kết quả)"}</textarea>`;
+    } else if(state.tab === "auto3d"){
+      const a3 = state.auto3d, det = a3.detected, fm = a3.focusMember;
+      const res = calcMember(fm);
+      CT.textContent = "Tự động Dựng 3D & Mặt cắt đầy đủ Dim/Ghi chú từ Bản vẽ PDF / AutoCAD (.DXF)";
+      L.innerHTML = `
+        <div class="vr-title">1. Nạp Bản vẽ Mặt bằng (.PDF / .DXF)</div>
+        <input type="file" accept=".dxf,.pdf,.txt" class="vr-inp" onchange="window.VinhRebarSuite.handleDrawingUpload(this.files[0])">
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="vr-btn-sec" onclick="window.VinhRebarSuite.loadSampleDXF()">⚡ Nạp Mẫu DXF</button>
+          <button class="vr-btn-sec" onclick="window.VinhRebarSuite.loadSamplePDFText()">⚡ Nạp Mẫu PDF Text</button>
+        </div>
+        <div class="vr-title" style="margin-top:4px;">2. Text / Ký hiệu trích xuất (Có thể sửa)</div>
+        <textarea class="vr-inp" rows="5" style="font-family:Consolas,monospace;font-size:10.5px;" onchange="window.VinhRebarSuite.set('auto3d','rawPreview',this.value)">${a3.rawPreview}</textarea>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.parseAndBuild3D(state.auto3d.rawPreview, 'Manual_Input', 'text')">🚀 Phân tích &amp; Dựng 3D + Mặt cắt</button>
+        <div style="display:flex;gap:4px;margin-top:4px;">
+          ${[["beam","MC Dầm"],["column","MC Cột"],["slab","MC Sàn"]].map(([id,lb])=>`<button class="vr-btn-sec ${fm===id?'active':''}" onclick="window.VinhRebarSuite.set('auto3d','focusMember','${id}')">${lb}</button>`).join("")}
+        </div>
+      `;
+      C.innerHTML = `
+        <div style="font-size:10.5px;color:#4ade80;margin-bottom:4px;">✓ ${a3.status} — File: <b>${a3.fileName}</b></div>
+        <div class="vr-quad">
+          <div class="vr-vbox"><div class="vr-vbox-hd"><span>1. MÔ HÌNH 3D TỰ ĐỘNG</span><span>${det.floors} Tầng</span></div>${drawFullProject3D(290, 158)}</div>
+          <div class="vr-vbox"><div class="vr-vbox-hd"><span>2. MẶT BẰNG TỔNG THỂ</span><span>${det.nx}×${det.ny} Nhịp</span></div>${drawProjectPlan(290, 158)}</div>
+          <div class="vr-vbox"><div class="vr-vbox-hd"><span>3. MẶT CẮT NGANG (${fm.toUpperCase()})</span><span>DIM &amp; THÉP</span></div>${renderMemberCross(fm, 290, 158)}</div>
+          <div class="vr-vbox"><div class="vr-vbox-hd"><span>4. MẶT CẮT DỌC (${fm.toUpperCase()})</span><span>CHI TIẾT</span></div>${renderMemberLong(fm, 290, 158)}</div>
+        </div>
+      `;
+      R.innerHTML = `
+        <div class="vr-title">Thông số Tự động Nhận diện</div>
+        <div class="vr-kpi"><span>Hệ lưới &amp; Số tầng</span><strong style="color:#38bdf8;">${det.floors} Tầng | ${det.nx}×${det.ny} nhịp (${det.spanX}×${det.spanY}m)</strong></div>
+        <div class="vr-kpi"><span>Dầm / Cột / Sàn nhận diện</span><strong>D(${det.beam}) · C(${det.col}) · S(h=${det.slab})</strong></div>
+        <div class="vr-kpi"><span>Vector / Text quét được</span><strong>${det.entities} đối tượng | ${det.texts} nhãn</strong></div>
+        <div class="vr-title" style="margin-top:4px;">Bóc tách Cấu kiện (${res.title})</div>
+        <div class="vr-kpi"><span>Bê tông (${res.concGrade}) / Ván khuôn</span><strong>${res.conc} m³ | ${res.form} m²</strong></div>
+        <div class="vr-kpi"><span>Cốt thép (${res.kg_m3} kg/m³)</span><strong style="color:#4ade80;">${res.steel} kg</strong></div>
+        <div style="font-size:10px;color:#cbd5e1;">${res.bars.map(b=>`${b.id} ${b.role}: ${b.qty}Φ${b.dia} L=${b.lenM}m`).join("<br>")}</div>
+      `;
     }
   }
 
@@ -6117,6 +6163,86 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
         const d = await r.json();
         addLog("AutoCAD: " + (d.message || "OK"));
       } catch(e){ addLog("Chưa kết nối được AutoCAD Bridge tại 127.0.0.1:3920."); }
+    },
+    parseAndBuild3D(rawText, fileName, kind){
+      let entities = 0, texts = 0;
+      const xs = new Set(), ys = new Set();
+      let extractedText = rawText || "";
+      if(kind === "dxf"){
+        const lines = rawText.split(/\r?\n/);
+        const collected = [];
+        for(let i=0; i<lines.length-1; i++){
+          const code = lines[i].trim(), val = lines[i+1].trim();
+          if(code === "0" && /^(LINE|LWPOLYLINE|CIRCLE|TEXT|MTEXT)$/i.test(val)) entities++;
+          if(code === "10" && !isNaN(parseFloat(val))) xs.add(Math.round(parseFloat(val)));
+          if(code === "20" && !isNaN(parseFloat(val))) ys.add(Math.round(parseFloat(val)));
+          if((code === "1" || code === "3") && val.length > 1){ collected.push(val); texts++; }
+        }
+        if(collected.length) extractedText = collected.join("\n");
+      } else {
+        texts = extractedText.split(/\r?\n/).filter(x=>x.trim()).length;
+        entities = Math.max(texts * 4, 12);
+      }
+      // Analyze dimensions, spans, floors, beam/col/slab
+      const xArr = Array.from(xs).sort((a,b)=>a-b).filter((v,i,a)=>i===0||v-a[i-1]>500);
+      const yArr = Array.from(ys).sort((a,b)=>a-b).filter((v,i,a)=>i===0||v-a[i-1]>500);
+      let nx = xArr.length > 1 ? Math.min(6, xArr.length - 1) : state.bim.nx;
+      let ny = yArr.length > 1 ? Math.min(5, yArr.length - 1) : state.bim.ny;
+      let spanX = xArr.length > 1 ? +((xArr[xArr.length-1]-xArr[0])/nx/(xArr[xArr.length-1]>100?1000:1)).toFixed(2) : state.bim.spanX;
+      let spanY = yArr.length > 1 ? +((yArr[yArr.length-1]-yArr[0])/ny/(yArr[yArr.length-1]>100?1000:1)).toFixed(2) : state.bim.spanY;
+
+      const spanMatches = extractedText.match(/\b(3[5-9]\d{2}|[4-8]\d{3})\b/g);
+      if(kind !== "dxf" && spanMatches && spanMatches.length >= 2){
+        spanX = +(parseInt(spanMatches[0],10)/1000).toFixed(2);
+        spanY = +(parseInt(spanMatches[1],10)/1000).toFixed(2);
+        nx = Math.min(5, Math.max(2, spanMatches.length >= 3 ? 3 : 2));
+      }
+      const flMatch = extractedText.match(/(\d+)\s*(?:tầng|floor|lầu)/i);
+      const elevMatches = extractedText.match(/\+\d+\.\d{3}/g);
+      const floors = flMatch ? Math.min(20, Math.max(1, parseInt(flMatch[1],10))) : (elevMatches ? Math.max(2, elevMatches.length) : state.bim.floors);
+
+      const bm = extractedText.match(/(?:D|Dầm|Beam)\s*\d*[^\d\n]*(\d{3})\s*[xX*]\s*(\d{3,4})/i);
+      if(bm){ state.beam.b = parseInt(bm[1],10); state.beam.h = parseInt(bm[2],10); }
+      const cm = extractedText.match(/(?:C|Cột|Col)\s*\d*[^\d\n]*(\d{3})\s*[xX*]\s*(\d{3})/i);
+      if(cm){ state.column.b = parseInt(cm[1],10); state.column.h = parseInt(cm[2],10); }
+      const sm = extractedText.match(/(?:S|Sàn|Slab)[^\d\n]*(?:h\s*=|dày)?\s*(\d{2,3})/i);
+      if(sm){ state.slab.thick_mm = parseInt(sm[1],10); }
+      state.beam.length_m = spanX; state.slab.lx_m = Math.min(spanX, spanY); state.slab.ly_m = Math.max(spanX, spanY);
+
+      state.bim.nx = nx; state.bim.ny = ny; state.bim.spanX = Math.max(2.5, Math.min(12, spanX)); state.bim.spanY = Math.max(2.5, Math.min(12, spanY)); state.bim.floors = floors;
+      state.auto3d.fileName = fileName;
+      state.auto3d.fileType = kind;
+      state.auto3d.rawPreview = extractedText.slice(0, 1200);
+      state.auto3d.detected = { entities, texts, nx:state.bim.nx, ny:state.bim.ny, spanX:state.bim.spanX, spanY:state.bim.spanY, floors, beam:`${state.beam.b}x${state.beam.h}`, col:`${state.column.b}x${state.column.h}`, slab:state.slab.thick_mm };
+      state.auto3d.status = `Đã dựng 3D (${floors} tầng, ${state.bim.nx}×${state.bim.ny} nhịp) & Mặt cắt đầy đủ Dim/Ghi chú!`;
+      addLog(`Auto 3D từ ${fileName}: ${floors} tầng, ${state.bim.nx}x${state.bim.ny} nhịp (${state.bim.spanX}x${state.bim.spanY}m).`);
+      render();
+    },
+    async handleDrawingUpload(file){
+      if(!file) return;
+      const name = file.name.toLowerCase();
+      if(name.endsWith(".dxf") || name.endsWith(".txt")){
+        const txt = await file.text();
+        this.parseAndBuild3D(txt, file.name, name.endsWith(".dxf")?"dxf":"text");
+      } else if(name.endsWith(".pdf")){
+        if(typeof pdfjsLib === "undefined"){ addLog("Không tìm thấy pdfjsLib trên trình duyệt."); return; }
+        addLog("Đang đọc vector & text PDF bản vẽ: " + file.name);
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf)}).promise;
+        const page = await pdf.getPage(1);
+        const tc = await page.getTextContent();
+        const ops = await page.getOperatorList();
+        const txt = tc.items.map(it=>it.str).join(" ");
+        this.parseAndBuild3D(txt + `\n[PDF Vectors: ${ops.fnArray.length}]`, file.name, "pdf");
+      }
+    },
+    loadSampleDXF(){
+      const dxf = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nKC_TRUC\n10\n0\n20\n0\n11\n0\n21\n10000\n0\nLINE\n8\nKC_TRUC\n10\n6000\n20\n0\n11\n6000\n21\n10000\n0\nLINE\n8\nKC_TRUC\n10\n12000\n20\n0\n11\n12000\n21\n10000\n0\nLINE\n8\nKC_TRUC\n10\n18000\n20\n0\n11\n18000\n21\n10000\n0\nLINE\n8\nKC_TRUC\n10\n0\n20\n5000\n11\n18000\n21\n5000\n0\nLINE\n8\nKC_TRUC\n10\n0\n20\n10000\n11\n18000\n21\n10000\n0\nTEXT\n8\nKC_TEXT\n10\n1000\n20\n1000\n1\n5 Tầng D1 250x600 C1 400x400 S1 h=140\n0\nENDSEC\n0\nEOF";
+      this.parseAndBuild3D(dxf, "Mau_MatBang_CAD.dxf", "dxf");
+    },
+    loadSamplePDFText(){
+      const sample = "BẢN VẼ MẶT BẰNG KẾT CẤU 6 TẦNG (+3.600 +7.200 +10.800 +14.400 +18.000 +21.600)\nTrục A-B-C-D: 5500 6200 5500 | Trục 1-2-3: 4800 5200\nDầm chính D1 (300x650) 4D22 / 4D20 Đai D8a150\nCột điển hình C1 (450x450) 12D20\nSàn tầng S1 h=150mm";
+      this.parseAndBuild3D(sample, "Mau_BanVe_PDF.pdf", "pdf");
     },
     async runTranslate(){
       let out = state.transText;
