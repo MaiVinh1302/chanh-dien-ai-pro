@@ -4410,6 +4410,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       <button class="vr-tab" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">11. Dịch DVDTRA</button>
       <button class="vr-tab" data-vrtab="auto3d" onclick="window.VinhRebarSuite.switchTab('auto3d')" style="color:#4ade80;">12. Auto 3D từ PDF/CAD</button>
       <button class="vr-tab" data-vrtab="coohom" onclick="window.VinhRebarSuite.switchTab('coohom')" style="color:#facc15;">13. Coohom Nội/Ngoại thất &amp; HT</button>
+      <button class="vr-tab" data-vrtab="yqarch" onclick="window.VinhRebarSuite.switchTab('yqarch')" style="color:#38bdf8;">14. YQArch Kiến trúc &amp; Block</button>
     </div>
 
     <div class="vr-body">
@@ -4509,6 +4510,52 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     { id:"HT_GIAOTHONG", name:"Đường / Cống / Mương", aci:8, color:"#64748b", ltype:"CONTINUOUS", on:true }
   ];
 
+  const YQARCH_CMDS = [
+    {cmd:"ZX", grp:"Trục & Cột", name:"Vẽ lưới trục", act:"grid"},
+    {cmd:"ZBH", grp:"Trục & Cột", name:"Đánh số trục A-B/1-2", act:"grid"},
+    {cmd:"ZZBZ", grp:"Trục & Cột", name:"Bố trí Cột theo trục", act:"col"},
+    {cmd:"ZZR", grp:"Trục & Cột", name:"Vẽ cột chữ nhật", act:"col"},
+    {cmd:"WW", grp:"Tường & Vách", name:"Vẽ tường đôi theo trục", act:"wall"},
+    {cmd:"AWW", grp:"Tường & Vách", name:"Biến Line thành Tường", act:"wall"},
+    {cmd:"TWW", grp:"Tường & Vách", name:"Tỉa giao điểm Tường", act:"wall"},
+    {cmd:"HB", grp:"Tường & Vách", name:"Độ dày tường 100/200", act:"wall"},
+    {cmd:"AD", grp:"Cửa đi & Cửa sổ", name:"Chèn Cửa đi vào tường", act:"door"},
+    {cmd:"AW", grp:"Cửa đi & Cửa sổ", name:"Chèn Cửa sổ vào tường", act:"win"},
+    {cmd:"XD", grp:"Cửa đi & Cửa sổ", name:"Cửa đi 2 cánh / Mở quay", act:"door"},
+    {cmd:"MC", grp:"Cửa đi & Cửa sổ", name:"Thống kê Cửa (Door/Win)", act:"mj"},
+    {cmd:"LT", grp:"Thang & Thang máy", name:"Vẽ Cầu thang bộ 2 vế", act:"stair"},
+    {cmd:"DT", grp:"Thang & Thang máy", name:"Chèn Hố Thang máy", act:"elev"},
+    {cmd:"JJ", grp:"Nội thất & Vệ sinh", name:"Thư viện Nội thất tổng hợp", act:"furn"},
+    {cmd:"SF", grp:"Nội thất & Vệ sinh", name:"Chèn Sofa & Bàn trà", act:"furn"},
+    {cmd:"BED", grp:"Nội thất & Vệ sinh", name:"Chèn Giường & Tủ áo", act:"furn"},
+    {cmd:"WC", grp:"Nội thất & Vệ sinh", name:"Chèn Thiết bị Vệ sinh", act:"furn"},
+    {cmd:"ZWM", grp:"Nội thất & Vệ sinh", name:"Chèn Cây xanh / Cảnh quan", act:"tree"},
+    {cmd:"DD", grp:"Dim & Ghi chú", name:"Dim kích thước nhanh", act:"dim"},
+    {cmd:"DDF", grp:"Dim & Ghi chú", name:"Dim tổng thể lưới trục", act:"dim"},
+    {cmd:"BG", grp:"Dim & Ghi chú", name:"Gắn cao độ ±0.000", act:"dim"},
+    {cmd:"TC", grp:"Diện tích & Hatch", name:"Hatch vật liệu tường/sàn", act:"hatch"},
+    {cmd:"MJ", grp:"Diện tích & Hatch", name:"Đo & Ghi diện tích phòng", act:"mj"},
+    {cmd:"TJ", grp:"Diện tích & Hatch", name:"Thống kê khối lượng YQ", act:"mj"},
+    {cmd:"TK", grp:"Tiện ích & In ấn", name:"Chèn Khung tên A1/A3", act:"lisp"},
+    {cmd:"DY", grp:"Tiện ích & In ấn", name:"In hàng loạt PDF", act:"cad"},
+    {cmd:"YQS", grp:"Tiện ích & In ấn", name:"Cài đặt Tỷ lệ 1:100", act:"cad"}
+  ];
+
+  const YQARCH_BLOCKS = [
+    {id:"sofa", name:"Sofa chữ L", size:"2.4×1.6m"},
+    {id:"bed", name:"Giường đôi", size:"1.8×2.0m"},
+    {id:"table", name:"Bàn ăn 6 ghế", size:"1.8×0.9m"},
+    {id:"kitchen", name:"Tủ bếp chữ L", size:"2.8×1.8m"},
+    {id:"wc", name:"Bồn cầu + Lavabo", size:"1.2×0.8m"},
+    {id:"elev", name:"Thang máy 630kg", size:"1.8×1.8m"},
+    {id:"door1", name:"Cửa đi 1 cánh", size:"900×2200"},
+    {id:"door2", name:"Cửa đi 2 cánh", size:"1600×2200"},
+    {id:"win", name:"Cửa sổ lùa", size:"1500×1400"},
+    {id:"tree", name:"Cây xanh tán tròn", size:"D=1.8m"},
+    {id:"car", name:"Ô tô 4 chỗ (Bãi xe)", size:"4.6×1.9m"},
+    {id:"pccc", name:"Trụ & Hộp PCCC", size:"0.6×0.4m"}
+  ];
+
   const CAD_BLOCKS = [
     "COT_VUONG_350", "COC_EP_200", "DAI_4_COC", "THANG_BO_2VE",
     "LO_MO_45DEG", "SPRINKLER_D15", "TRU_CUU_HOA", "TU_MSB_400A",
@@ -4591,6 +4638,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       ],
       ext: { garden:true, fence:true, pool:true, infra:true, trees:6 }
     },
+    yq: { search:"", grp:"ALL", walls:true, cols:true, doors:true, furn:true, dim:true, hatch:true, elev:false, wallThick:200, placedBlocks:["sofa","bed","kitchen","wc","tree"] },
     logs: ["VinhRebar & DVD Rebar Pro v3.0 sẵn sàng (324 DVDRebar + 13 DVDAddin + 60 MCP Tools)."]
   };
 
@@ -6149,6 +6197,55 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
         <div class="vr-kpi"><span>Cửa đi / Cửa sổ</span><strong style="color:#facc15;">${totDoors} bộ cửa đi | ${totWins} cửa sổ</strong></div>
         <div class="vr-kpi"><span>Hạng mục Ngoại thất &amp; HT</span><strong>${ch.ext.garden?'Sân vườn ':''}${ch.ext.pool?'· Bể cảnh ':''}${ch.ext.fence?'· Hàng rào':''}</strong></div>
       `;
+    } else if(state.tab === "yqarch"){
+      const yq = state.yq, q = yq.search.trim().toLowerCase();
+      const cmds = YQARCH_CMDS.filter(c => (yq.grp==="ALL" || c.grp===yq.grp) && (!q || c.cmd.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)));
+      const grps = ["ALL", ...new Set(YQARCH_CMDS.map(c=>c.grp))];
+      CT.textContent = "YQArch Pro Suite: 28+ Lệnh Kiến trúc (WW/AD/AW/ZZBZ/LT/JJ/MJ) & Thư viện 12 Block";
+      L.innerHTML = `
+        <input class="vr-inp" placeholder="Tìm lệnh YQArch (WW, AD, ZZBZ, MJ)..." value="${yq.search}" oninput="window.VinhRebarSuite.set('yq','search',this.value)">
+        <select class="vr-inp" onchange="window.VinhRebarSuite.set('yq','grp',this.value)">${grps.map(g=>`<option ${g===yq.grp?'selected':''}>${g}</option>`).join("")}</select>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;max-height:155px;overflow:auto;">
+          ${cmds.map(c=>`<button class="vr-btn-sec" style="font-size:10.5px;" onclick="window.VinhRebarSuite.runYQArch('${c.cmd}','${c.act}')"><b style="color:#38bdf8;">${c.cmd}</b> ${c.name}</button>`).join("")}
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="vr-btn" onclick="window.VinhRebarSuite.exportYQArchLisp()">⚙ Xuất .LSP YQArch</button>
+          <button class="vr-btn" style="background:#0f766e;" onclick="window.VinhRebarSuite.exportCoohomExcel()">📊 Thống kê MJ (.xlsx)</button>
+        </div>
+      `;
+      const W=580, H=330, ch=state.coohom;
+      const maxX = Math.max(...ch.rooms.map(r=>r.x+r.w), 10.2), maxY = Math.max(...ch.rooms.map(r=>r.y+r.l), 9.0);
+      const sc = Math.min((W-110)/maxX, (H-80)/maxY), ox=(W-maxX*sc)/2, oy=(H-maxY*sc)/2-4;
+      let yqSvg = svgCadGrid(W, H);
+      for(let i=0;i<=state.bim.nx;i++){
+        const ax = ox + i*(maxX/state.bim.nx)*sc;
+        yqSvg += `<line x1="${ax}" y1="${oy-16}" x2="${ax}" y2="${oy+maxY*sc+12}" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="5 2"/>`;
+        if(yq.dim && i<state.bim.nx) yqSvg += svgDimH(ax, ax+(maxX/state.bim.nx)*sc, oy+maxY*sc+8, (maxX/state.bim.nx).toFixed(1)+"m");
+      }
+      ch.rooms.forEach(rm=>{
+        const rx=ox+rm.x*sc, ry=oy+rm.y*sc, rw=rm.w*sc, rh=rm.l*sc;
+        if(yq.hatch) yqSvg += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${rm.color}" fill-opacity="0.22"/>`;
+        if(yq.walls) yqSvg += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="none" stroke="#f8fafc" stroke-width="${yq.wallThick>=200?3.2:1.8}"/>`;
+        if(yq.doors) yqSvg += `<path d="M${rx+10} ${ry+rh} A14 14 0 0 1 ${rx+24} ${ry+rh-14} L${rx+24} ${ry+rh}" fill="none" stroke="#facc15" stroke-width="1.3"/>`;
+        if(yq.furn) yqSvg += `<rect x="${rx+rw*0.28}" y="${ry+rh*0.28}" width="${rw*0.44}" height="${rh*0.32}" fill="#38bdf8" fill-opacity="0.28" stroke="#38bdf8" stroke-width="1"/>`;
+        yqSvg += `<text x="${rx+rw/2}" y="${ry+rh-14}" text-anchor="middle" fill="#f8fafc" font-size="8.5">${rm.name}</text>`;
+        yqSvg += `<text x="${rx+rw/2}" y="${ry+rh-4}" text-anchor="middle" fill="#4ade80" font-size="7.5">S=${(rm.w*rm.l).toFixed(1)}m²</text>`;
+      });
+      if(yq.cols){
+        for(let i=0;i<=state.bim.nx;i++) for(let j=0;j<=state.bim.ny;j++){
+          const cx = ox + i*(maxX/state.bim.nx)*sc, cy = oy + j*(maxY/state.bim.ny)*sc;
+          yqSvg += `<rect x="${cx-4}" y="${cy-4}" width="8" height="8" fill="#22c55e" stroke="#f8fafc" stroke-width="0.8"/>`;
+        }
+      }
+      if(yq.elev) yqSvg += `<rect x="${ox+maxX*sc+6}" y="${oy+10}" width="26" height="26" fill="#1e293b" stroke="#facc15" stroke-width="1.6"/><line x1="${ox+maxX*sc+6}" y1="${oy+10}" x2="${ox+maxX*sc+32}" y2="${oy+36}" stroke="#facc15"/><line x1="${ox+maxX*sc+32}" y1="${oy+10}" x2="${ox+maxX*sc+6}" y2="${oy+36}" stroke="#facc15"/>`;
+      C.innerHTML = `<svg class="vr-svg" viewBox="0 0 ${W} ${H}">${yqSvg}<text x="10" y="13" fill="#38bdf8" font-size="9.5">YQARCH FLOORPLAN (Tường ${yq.wallThick}mm | Blocks: ${yq.placedBlocks.length})</text></svg>`;
+      R.innerHTML = `
+        <div class="vr-title">Thư viện 12 Block YQArch (Chèn nhanh)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+          ${YQARCH_BLOCKS.map(b=>`<button class="vr-btn-sec ${yq.placedBlocks.includes(b.id)?'active':''}" style="text-align:left;padding:4px 6px;font-size:10px;" onclick="window.VinhRebarSuite.toggleYQBlock('${b.id}')"><b>${b.name}</b><br><span style="color:#94a3b8;">${b.size}</span></button>`).join("")}
+        </div>
+        <div class="vr-kpi" style="margin-top:4px;"><span>Tường (${yq.wallThick}mm) / Cột / Dim</span><strong>${yq.walls?'Bật':'Tắt'} | ${yq.cols?'Bật':'Tắt'} | ${yq.dim?'Bật':'Tắt'}</strong></div>
+      `;
     }
   }
 
@@ -6528,6 +6625,37 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "HoanThien_Coohom");
       XLSX.writeFile(wb, "Khoi_Luong_Hoan_Thien_Coohom_VinhRebar.xlsx");
       addLog("Đã xuất Excel Khối lượng Hoàn thiện Coohom.");
+    },
+    runYQArch(cmd, act){
+      if(act==="wall"){ state.yq.walls = true; state.yq.wallThick = state.yq.wallThick===200?100:200; }
+      else if(act==="col") state.yq.cols = !state.yq.cols;
+      else if(act==="door" || act==="win") state.yq.doors = !state.yq.doors;
+      else if(act==="furn") state.yq.furn = !state.yq.furn;
+      else if(act==="dim") state.yq.dim = !state.yq.dim;
+      else if(act==="hatch") state.yq.hatch = !state.yq.hatch;
+      else if(act==="elev") state.yq.elev = !state.yq.elev;
+      else if(act==="stair"){ state.tab="member"; state.memberMode="stair"; }
+      else if(act==="mj"){ this.exportCoohomExcel(); }
+      else if(act==="lisp"){ this.exportYQArchLisp(); }
+      render();
+      this.runCadCmd(cmd);
+    },
+    toggleYQBlock(id){
+      const arr = state.yq.placedBlocks;
+      const idx = arr.indexOf(id);
+      if(idx>=0) arr.splice(idx,1); else arr.push(id);
+      addLog("YQArch Block [" + id + "]: " + (idx>=0?"Đã ẩn":"Đã chèn lên mặt bằng"));
+      render();
+    },
+    exportYQArchLisp(){
+      let lsp = "; YQArch + VinhRebar Architecture LISP\n(defun c:YQ_BUILD ()\n  (command \"._-LAYER\" \"_N\" \"YQ_WALL\" \"_C\" 7 \"YQ_WALL\" \"\")\n";
+      state.coohom.rooms.forEach(r=>{
+        const x0=Math.round(r.x*1000), y0=Math.round(r.y*1000), x1=Math.round((r.x+r.w)*1000), y1=Math.round((r.y+r.l)*1000);
+        lsp += `  (command "._RECTANG" '(${x0} ${y0}) '(${x1} ${y1}))\n`;
+      });
+      lsp += `  (princ "\\n[YQArch] Da dung xong Mat bang Tuong & Phong!")\n  (princ)\n)\n`;
+      downloadText("YQArch_MatBang_2026.lsp", lsp);
+      addLog("Đã xuất file YQArch_MatBang_2026.lsp (Gõ YQ_BUILD trong AutoCAD 2021).");
     },
     mountCoohomFloor3D(cid){
       const el = document.getElementById(cid);
