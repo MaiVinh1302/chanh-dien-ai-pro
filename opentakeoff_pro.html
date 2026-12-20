@@ -4552,7 +4552,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       l_h_m:24, l_level:2, l_rods:8,
       tagInput: "Đường BTN C12.5 B=7.5m L=150m\nCống BTCT D600 L=120m\nMương BTCT 600x800 L=90m\nCấp nước HDPE D110 L=240m\nPCCC Sprinkler DN25 L=180m\nHút khói 800x400 EI60 L=60m\nHVAC Ống gió 600x300 L=45m\nTrạm biến áp 400kVA + Cáp 4x70 L=140m\nChống sét ESE R=55m + Tiếp địa 8 cọc\nELV Camera IP + Cat6 L=240m"
     },
-    bim: { yaw:35, pitch:26, floors:4, nx:3, ny:2, spanX:5.4, spanY:4.8, viewMode:"split", showFound:true, showStair:true, showInfra:true },
+    bim: { yaw:35, pitch:26, floors:4, nx:3, ny:2, spanX:5.4, spanY:4.8, viewMode:"split", coohomCam:"dollhouse", coohomLight:"day", showFound:true, showStair:true, showInfra:true, showWalls:true, showFurn:true },
     projectTree: [
       {id:"m1", floor:"Móng", name:"DC1 (1.8x2.2m)", type:"footing", conc:2.376, form:4.80, steel:148.5},
       {id:"m2", floor:"Tầng 1", name:"C1 (350x350)", type:"column", conc:0.441, form:5.04, steel:92.4},
@@ -5886,7 +5886,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       `;
       const bimBar = `
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;align-items:center;">
-          ${[["split","Song song MB + 3D"],["plan","Mặt bằng Tổng thể"],["3d","3D Toàn dự án"]].map(([id,lb])=>`<button class="vr-btn-sec ${b.viewMode===id?'active':''}" onclick="window.VinhRebarSuite.set('bim','viewMode','${id}')">${lb}</button>`).join("")}
+          ${[["split","Song song MB + 3D"],["coohom","✨ Coohom 3D WebGL"],["plan","Mặt bằng Tổng thể"],["3d","3D Vector"]].map(([id,lb])=>`<button class="vr-btn-sec ${b.viewMode===id?'active':''}" onclick="window.VinhRebarSuite.set('bim','viewMode','${id}')">${lb}</button>`).join("")}
           <button class="vr-btn-sec ${b.showFound?'active':''}" onclick="window.VinhRebarSuite.set('bim','showFound',${!b.showFound})">${b.showFound?'✓':'✕'} Móng/Cọc</button>
           <button class="vr-btn-sec ${b.showStair?'active':''}" onclick="window.VinhRebarSuite.set('bim','showStair',${!b.showStair})">${b.showStair?'✓':'✕'} Thang</button>
           <button class="vr-btn-sec ${b.showInfra?'active':''}" onclick="window.VinhRebarSuite.set('bim','showInfra',${!b.showInfra})">${b.showInfra?'✓':'✕'} HT/MEP</button>
@@ -5896,7 +5896,21 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
           <input type="range" min="-85" max="85" value="${b.pitch}" style="width:45px;" oninput="window.VinhRebarSuite.set('bim','pitch',+this.value)">
         </div>
       `;
-      if(b.viewMode === "split"){
+      if(b.viewMode === "coohom"){
+        const coohomCtrl = `
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;align-items:center;font-size:10.5px;">
+            <span style="color:#facc15;font-weight:700;">Camera:</span>
+            ${[["dollhouse","🏠 Dollhouse (Cắt mái)"],["exterior","🏢 Ngoại thất"],["walkthrough","🚶 Đi bộ 1.65m"],["xray","🦴 Kết cấu X-Ray"]].map(([id,lb])=>`<button class="vr-btn-sec ${b.coohomCam===id?'active':''}" style="padding:2px 7px;" onclick="window.VinhRebarSuite.set('bim','coohomCam','${id}')">${lb}</button>`).join("")}
+            <span style="color:#38bdf8;font-weight:700;margin-left:4px;">Ánh sáng:</span>
+            ${[["day","☀ Ngày"],["sunset","🌅 Hoàng hôn"],["night","🌙 Đêm"]].map(([id,lb])=>`<button class="vr-btn-sec ${b.coohomLight===id?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','coohomLight','${id}')">${lb}</button>`).join("")}
+            <button class="vr-btn-sec ${b.showWalls?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','showWalls',${!b.showWalls})">Kính/Tường</button>
+            <button class="vr-btn-sec ${b.showFurn?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','showFurn',${!b.showFurn})">Nội thất &amp; Cây</button>
+            <button class="vr-btn-sec" style="padding:2px 7px;color:#4ade80;margin-left:auto;" onclick="window.VinhRebarSuite.captureCoohomRender()">📸 Chụp Render</button>
+          </div>
+        `;
+        C.innerHTML = bimBar + coohomCtrl + `<div id="vr-coohom-gl" style="width:100%;height:315px;border:1px solid #334155;border-radius:6px;overflow:hidden;background:#060b16;"></div>`;
+        setTimeout(()=>window.VinhRebarSuite.mountCoohom3D("vr-coohom-gl"), 20);
+      } else if(b.viewMode === "split"){
         C.innerHTML = bimBar + `<div class="vr-quad" style="grid-template-columns:1fr 1fr;"><div class="vr-vbox"><div class="vr-vbox-hd"><span>MẶT BẰNG TỔNG THỂ CẤU KIỆN</span><span>PLAN</span></div>${drawProjectPlan(290, 220)}</div><div class="vr-vbox"><div class="vr-vbox-hd"><span>MÔ HÌNH 3D TOÀN DỰ ÁN</span><span>3D BIM</span></div>${drawFullProject3D(290, 220)}</div></div>`;
       } else if(b.viewMode === "plan"){
         C.innerHTML = bimBar + `<div class="vr-svg">${drawProjectPlan(580, 330)}</div>`;
@@ -6243,6 +6257,123 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     loadSamplePDFText(){
       const sample = "BẢN VẼ MẶT BẰNG KẾT CẤU 6 TẦNG (+3.600 +7.200 +10.800 +14.400 +18.000 +21.600)\nTrục A-B-C-D: 5500 6200 5500 | Trục 1-2-3: 4800 5200\nDầm chính D1 (300x650) 4D22 / 4D20 Đai D8a150\nCột điển hình C1 (450x450) 12D20\nSàn tầng S1 h=150mm";
       this.parseAndBuild3D(sample, "Mau_BanVe_PDF.pdf", "pdf");
+    },
+    mountCoohom3D(cid){
+      const el = document.getElementById(cid);
+      if(!el) return;
+      if(typeof THREE === "undefined"){
+        el.innerHTML = drawFullProject3D(580, 315);
+        return;
+      }
+      if(window._vrCoohomAnim) cancelAnimationFrame(window._vrCoohomAnim);
+      const b = state.bim, W = el.clientWidth || 580, H = el.clientHeight || 315;
+      const scene = new THREE.Scene();
+      const skyMap = { day:0x0c192c, sunset:0x2b1724, night:0x04070f };
+      scene.background = new THREE.Color(skyMap[b.coohomLight] || 0x0c192c);
+      const cam = new THREE.PerspectiveCamera(48, W/H, 0.2, 300);
+      const totX = b.nx*b.spanX, totZ = b.ny*b.spanY, totH = b.floors*3.3;
+      if(b.coohomCam === "walkthrough"){
+        cam.position.set(-totX*0.35, 1.65, totZ*0.35);
+      } else {
+        cam.position.set(totX*1.15, totH*1.15, totZ*1.35);
+      }
+      const ren = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+      ren.setSize(W, H);
+      ren.shadowMap.enabled = true;
+      el.innerHTML = "";
+      el.appendChild(ren.domElement);
+      window._vrCoohomRen = ren;
+
+      const ctrl = THREE.OrbitControls ? new THREE.OrbitControls(cam, ren.domElement) : null;
+      if(ctrl){ ctrl.enableDamping = true; ctrl.target.set(0, b.coohomCam==="walkthrough"?1.5:totH*0.35, 0); }
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(b.coohomLight==="sunset"?0xffb380:0xe0f2fe, 0x1e293b, b.coohomLight==="night"?0.35:0.85);
+      scene.add(hemi);
+      const sun = new THREE.DirectionalLight(b.coohomLight==="sunset"?0xff9e64:0xffffff, b.coohomLight==="night"?0.25:1.1);
+      sun.position.set(18, 28, 16);
+      sun.castShadow = true;
+      scene.add(sun);
+
+      // Ground + Grid
+      const gnd = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color:0x111827 }));
+      gnd.rotation.x = -Math.PI/2; gnd.receiveShadow = true; scene.add(gnd);
+      scene.add(new THREE.GridHelper(60, 30, 0x334155, 0x1e293b));
+
+      const matConc = new THREE.MeshLambertMaterial({ color:0x94a3b8 });
+      const matCol = new THREE.MeshLambertMaterial({ color:0x22c55e });
+      const matBeam = new THREE.MeshLambertMaterial({ color:0x38bdf8 });
+      const matFloor = new THREE.MeshLambertMaterial({ color:0xd6c7b2 });
+      const matGlass = new THREE.MeshPhongMaterial({ color:0x38bdf8, transparent:true, opacity:0.28, shininess:90 });
+      const matWood = new THREE.MeshLambertMaterial({ color:0xb45309 });
+
+      const xs=[], zs=[];
+      for(let i=0;i<=b.nx;i++) xs.push(-totX/2 + i*b.spanX);
+      for(let j=0;j<=b.ny;j++) zs.push(-totZ/2 + j*b.spanY);
+
+      if(b.showFound){
+        const matPad = new THREE.MeshLambertMaterial({ color:0xf97316 });
+        for(const x of xs) for(const z of zs){
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 1.4), matPad);
+          pad.position.set(x, -0.25, z); scene.add(pad);
+        }
+      }
+      const maxF = b.coohomCam === "dollhouse" ? b.floors : b.floors;
+      for(let f=0; f<maxF; f++){
+        const y0 = f * 3.3;
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(totX+0.4, 0.14, totZ+0.4), matFloor);
+        slab.position.set(0, y0+0.07, 0); slab.receiveShadow = true; scene.add(slab);
+        for(const x of xs) for(const z of zs){
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.3, 0.35), matCol);
+          col.position.set(x, y0+1.65, z); col.castShadow = true; scene.add(col);
+        }
+        if(b.showWalls && b.coohomCam !== "xray"){
+          const g1 = new THREE.Mesh(new THREE.BoxGeometry(totX, 2.8, 0.08), matGlass);
+          g1.position.set(0, y0+1.5, zs[zs.length-1]); scene.add(g1);
+          const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.8, totZ), matGlass);
+          g2.position.set(xs[xs.length-1], y0+1.5, 0); scene.add(g2);
+        }
+        if(b.showFurn && b.coohomCam !== "xray"){
+          const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 0.9), matWood);
+          tbl.position.set(0, y0+0.45, 0); tbl.castShadow = true; scene.add(tbl);
+          if(b.coohomLight === "night"){
+            const pt = new THREE.PointLight(0xfef08a, 0.9, 10);
+            pt.position.set(0, y0+2.7, 0); scene.add(pt);
+          }
+        }
+        if(b.showStair){
+          const st = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.25, 3.2), matBeam);
+          st.position.set(xs[Math.floor(b.nx/2)]+1.0, y0+1.65, 0); st.rotation.x = 0.55; scene.add(st);
+        }
+      }
+      if(b.coohomCam !== "dollhouse" && b.coohomCam !== "xray"){
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(totX+0.8, 0.18, totZ+0.8), matConc);
+        roof.position.set(0, maxF*3.3+0.09, 0); scene.add(roof);
+      }
+      if(b.showInfra){
+        const road = new THREE.Mesh(new THREE.BoxGeometry(totX+12, 0.1, 4.5), new THREE.MeshLambertMaterial({ color:0x334155 }));
+        road.position.set(0, 0.05, totZ/2+4.5); scene.add(road);
+        if(b.showFurn){
+          for(const tx of [-totX/2-2.5, totX/2+2.5]){
+            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 1.5, 8), matWood);
+            tr.position.set(tx, 0.75, totZ/2+1.2); scene.add(tr);
+            const cr = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 10), matCol);
+            cr.position.set(tx, 2.2, totZ/2+1.2); scene.add(cr);
+          }
+        }
+      }
+      function anim(){
+        window._vrCoohomAnim = requestAnimationFrame(anim);
+        if(ctrl) ctrl.update();
+        ren.render(scene, cam);
+      }
+      anim();
+    },
+    captureCoohomRender(){
+      if(!window._vrCoohomRen) return addLog("Hãy mở chế độ Coohom 3D WebGL trước khi chụp ảnh.");
+      const url = window._vrCoohomRen.domElement.toDataURL("image/png");
+      const a = document.createElement("a"); a.href = url; a.download = "VinhRebar_Coohom_Render3D.png"; a.click();
+      addLog("Đã chụp & tải xuống ảnh Render 3D (.PNG).");
     },
     async runTranslate(){
       let out = state.transText;
