@@ -4409,6 +4409,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       <button class="vr-tab" data-vrtab="catalog" onclick="window.VinhRebarSuite.switchTab('catalog')">10. 337 Lệnh &amp; 60 MCP</button>
       <button class="vr-tab" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">11. Dịch DVDTRA</button>
       <button class="vr-tab" data-vrtab="auto3d" onclick="window.VinhRebarSuite.switchTab('auto3d')" style="color:#4ade80;">12. Auto 3D từ PDF/CAD</button>
+      <button class="vr-tab" data-vrtab="coohom" onclick="window.VinhRebarSuite.switchTab('coohom')" style="color:#facc15;">13. Coohom Nội/Ngoại thất &amp; HT</button>
     </div>
 
     <div class="vr-body">
@@ -4576,6 +4577,19 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       rawPreview: "MẶT BẰNG KẾT CẤU TẦNG 1..5 (+3.600, +7.200, +10.800, +14.400)\nNhịp trục X: 5400 6000 5400\nNhịp trục Y: 4800 4800\nDầm D1 (250x550) 3D18/4D20 Dai D8a150\nCột C1 (400x400) 8D20 Dai D8a150\nSàn S1 h=130 D10a150",
       detected: { entities:0, texts:0, nx:3, ny:2, spanX:5.4, spanY:4.8, floors:4, beam:"220x500", col:"350x350", slab:120 },
       focusMember: "beam"
+    },
+    coohom: {
+      view: "split", // split | plan2d | gl3d
+      floorH: 3.3,
+      wallCol: "#e2e8f0",
+      rooms: [
+        { id:"r1", name:"Phòng Khách", x:0, y:0, w:5.4, l:4.8, mat:"Gỗ Óc Chó", color:"#92400e", furn:"sofa", doors:1, wins:2 },
+        { id:"r2", name:"Bếp & Phòng Ăn", x:5.4, y:0, w:4.8, l:4.8, mat:"Đá Marble", color:"#cbd5e1", furn:"kitchen", doors:1, wins:1 },
+        { id:"r3", name:"Phòng Ngủ Master", x:0, y:4.8, w:5.4, l:4.2, mat:"Sàn Gỗ Sồi", color:"#b45309", furn:"bed", doors:1, wins:2 },
+        { id:"r4", name:"Phòng Ngủ 2", x:5.4, y:4.8, w:3.0, l:4.2, mat:"Sàn Gỗ Sồi", color:"#b45309", furn:"bed", doors:1, wins:1 },
+        { id:"r5", name:"WC & Tắm", x:8.4, y:4.8, w:1.8, l:4.2, mat:"Gạch Chống Trượt", color:"#475569", furn:"wc", doors:1, wins:1 }
+      ],
+      ext: { garden:true, fence:true, pool:true, infra:true, trees:6 }
     },
     logs: ["VinhRebar & DVD Rebar Pro v3.0 sẵn sàng (324 DVDRebar + 13 DVDAddin + 60 MCP Tools)."]
   };
@@ -6013,6 +6027,71 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
         <div class="vr-kpi"><span>Cốt thép (${res.kg_m3} kg/m³)</span><strong style="color:#4ade80;">${res.steel} kg</strong></div>
         <div style="font-size:10px;color:#cbd5e1;">${res.bars.map(b=>`${b.id} ${b.role}: ${b.qty}Φ${b.dia} L=${b.lenM}m`).join("<br>")}</div>
       `;
+    } else if(state.tab === "coohom"){
+      const ch = state.coohom;
+      const totArea = +ch.rooms.reduce((a,r)=>a+r.w*r.l, 0).toFixed(1);
+      const totWall = +ch.rooms.reduce((a,r)=>a+2*(r.w+r.l)*ch.floorH*0.85, 0).toFixed(1);
+      const totDoors = ch.rooms.reduce((a,r)=>a+r.doors, 0);
+      const totWins = ch.rooms.reduce((a,r)=>a+r.wins, 0);
+      CT.textContent = "Coohom Floor Planner & 3D Studio: Mặt bằng Hoàn thiện · Nội/Ngoại thất · Hạ tầng";
+      L.innerHTML = `
+        <div class="vr-title">Danh sách Phòng Hoàn thiện (${ch.rooms.length})</div>
+        <div style="max-height:155px;overflow:auto;">
+          ${ch.rooms.map((r,idx)=>`<div class="vr-kpi" style="margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;"><div><span>${r.name} (${r.mat})</span><strong>${r.w}×${r.l}m = ${(r.w*r.l).toFixed(1)}m²</strong></div><button class="vr-btn-sec" style="padding:2px 6px;" onclick="window.VinhRebarSuite.bumpRoom(${idx})">+0.6m</button></div>`).join("")}
+        </div>
+        <div class="vr-title" style="margin-top:4px;">Thêm Nhanh Phòng / Nội &amp; Ngoại thất</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="vr-btn-sec" onclick="window.VinhRebarSuite.addCoohomRoom('Phòng Làm Việc','Sàn Gỗ Sồi','bed')">+ Phòng</button>
+          <button class="vr-btn-sec" onclick="window.VinhRebarSuite.set('coohom','ext',{...state.coohom.ext,garden:!state.coohom.ext.garden})">${ch.ext.garden?'✓':'✕'} Sân vườn</button>
+          <button class="vr-btn-sec" onclick="window.VinhRebarSuite.set('coohom','ext',{...state.coohom.ext,pool:!state.coohom.ext.pool})">${ch.ext.pool?'✓':'✕'} Bể cảnh</button>
+          <button class="vr-btn-sec" onclick="window.VinhRebarSuite.set('coohom','ext',{...state.coohom.ext,fence:!state.coohom.ext.fence})">${ch.ext.fence?'✓':'✕'} Hàng rào/Cổng</button>
+        </div>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.exportCoohomExcel()">Xuất Excel Hoàn thiện (.xlsx)</button>
+      `;
+      const chBar = `
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;align-items:center;">
+          ${[["split","Song song 2D + 3D"],["plan2d","2D Mặt bằng Hoàn thiện"],["gl3d","3D Coohom WebGL"]].map(([id,lb])=>`<button class="vr-btn-sec ${ch.view===id?'active':''}" onclick="window.VinhRebarSuite.set('coohom','view','${id}')">${lb}</button>`).join("")}
+          <span style="margin-left:auto;font-size:10px;color:#38bdf8;">Ánh sáng:</span>
+          ${[["day","☀ Ngày"],["sunset","🌅 Hoàng hôn"],["night","🌙 Đêm"]].map(([id,lb])=>`<button class="vr-btn-sec ${state.bim.coohomLight===id?'active':''}" style="padding:2px 6px;" onclick="window.VinhRebarSuite.set('bim','coohomLight','${id}')">${lb}</button>`).join("")}
+          <button class="vr-btn-sec" style="color:#4ade80;" onclick="window.VinhRebarSuite.captureCoohomRender()">📸 Render PNG</button>
+        </div>
+      `;
+      const planSvg = (W, H) => {
+        const maxX = Math.max(...ch.rooms.map(r=>r.x+r.w), 10.2), maxY = Math.max(...ch.rooms.map(r=>r.y+r.l), 9.0);
+        const sc = Math.min((W-90)/maxX, (H-80)/maxY), ox = (W-maxX*sc)/2, oy = (H-maxY*sc)/2 - 8;
+        let p = svgCadGrid(W, H);
+        if(ch.ext.fence) p += `<rect x="${ox-24}" y="${oy-18}" width="${maxX*sc+48}" height="${maxY*sc+42}" fill="rgba(34,197,94,0.06)" stroke="#f97316" stroke-width="1.8" stroke-dasharray="6 3"/>`;
+        if(ch.ext.infra) p += `<rect x="12" y="${oy+maxY*sc+28}" width="${W-24}" height="18" fill="#1e293b" stroke="#64748b"/><text x="${W/2}" y="${oy+maxY*sc+40}" text-anchor="middle" fill="#94a3b8" font-size="8">ĐƯỜNG NỘI BỘ · CỐNG D600 · CẤP NƯỚC D110 · TRỤ PCCC</text>`;
+        if(ch.ext.pool) p += `<rect x="${ox+maxX*sc+4}" y="${oy}" width="18" height="${maxY*sc*0.55}" fill="rgba(56,189,248,0.35)" stroke="#38bdf8"/>`;
+        ch.rooms.forEach(rm=>{
+          const rx=ox+rm.x*sc, ry=oy+rm.y*sc, rw=rm.w*sc, rh=rm.l*sc;
+          p += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${rm.color}" fill-opacity="0.28" stroke="#f8fafc" stroke-width="2.2"/>`;
+          p += `<path d="M${rx+8} ${ry+rh} A12 12 0 0 1 ${rx+20} ${ry+rh-12} L${rx+20} ${ry+rh}" fill="none" stroke="#facc15" stroke-width="1.2"/>`;
+          if(rm.furn==="sofa") p += `<rect x="${rx+rw*0.25}" y="${ry+rh*0.25}" width="${rw*0.5}" height="${rh*0.18}" fill="#cbd5e1" opacity="0.7"/><rect x="${rx+rw*0.35}" y="${ry+rh*0.5}" width="${rw*0.3}" height="${rh*0.15}" fill="#f59e0b" opacity="0.7"/>`;
+          else if(rm.furn==="bed") p += `<rect x="${rx+rw*0.28}" y="${ry+rh*0.22}" width="${rw*0.44}" height="${rh*0.48}" fill="#e2e8f0" opacity="0.65" stroke="#94a3b8"/>`;
+          else if(rm.furn==="kitchen") p += `<rect x="${rx+rw*0.15}" y="${ry+rh*0.12}" width="${rw*0.7}" height="${rh*0.16}" fill="#94a3b8" opacity="0.75"/><circle cx="${rx+rw*0.5}" cy="${ry+rh*0.58}" r="${Math.min(rw,rh)*0.16}" fill="#fb923c" opacity="0.7"/>`;
+          else p += `<circle cx="${rx+rw*0.35}" cy="${ry+rh*0.35}" r="5" fill="#38bdf8"/><rect x="${rx+rw*0.55}" y="${ry+rh*0.2}" width="10" height="14" fill="#cbd5e1" opacity="0.7"/>`;
+          p += `<text x="${rx+rw/2}" y="${ry+rh-16}" text-anchor="middle" fill="#f8fafc" font-size="8.2" font-weight="700">${rm.name}</text>`;
+          p += `<text x="${rx+rw/2}" y="${ry+rh-6}" text-anchor="middle" fill="#facc15" font-size="7.5">${(rm.w*rm.l).toFixed(1)}m² · ${rm.mat}</text>`;
+        });
+        return `<svg viewBox="0 0 ${W} ${H}">${p}<text x="10" y="13" fill="#facc15" font-size="9.5">MẶT BẰNG HOÀN THIỆN COOHOM (${totArea}m² | ${ch.rooms.length} phòng)</text></svg>`;
+      };
+      if(ch.view === "plan2d"){
+        C.innerHTML = chBar + `<div class="vr-svg">${planSvg(580, 330)}</div>`;
+      } else if(ch.view === "gl3d"){
+        C.innerHTML = chBar + `<div id="vr-coohom-floor-gl" style="width:100%;height:330px;border:1px solid #334155;border-radius:6px;overflow:hidden;background:#060b16;"></div>`;
+        setTimeout(()=>window.VinhRebarSuite.mountCoohomFloor3D("vr-coohom-floor-gl"), 20);
+      } else {
+        C.innerHTML = chBar + `<div class="vr-quad" style="grid-template-columns:1fr 1fr;"><div class="vr-vbox"><div class="vr-vbox-hd"><span>2D MẶT BẰNG HOÀN THIỆN</span><span>${totArea}m²</span></div>${planSvg(290, 225)}</div><div class="vr-vbox"><div class="vr-vbox-hd"><span>3D COOHOM NỘI/NGOẠI THẤT</span><span>WebGL</span></div><div id="vr-coohom-floor-gl" style="width:100%;height:225px;background:#060b16;"></div></div></div>`;
+        setTimeout(()=>window.VinhRebarSuite.mountCoohomFloor3D("vr-coohom-floor-gl"), 20);
+      }
+      R.innerHTML = `
+        <div class="vr-title">Khối lượng Hoàn thiện &amp; Nội thất</div>
+        <div class="vr-kpi"><span>Tổng Diện tích Lát sàn</span><strong style="color:#4ade80;">${totArea} m²</strong></div>
+        <div class="vr-kpi"><span>Trần thạch cao / Sơn tường</span><strong>${totArea} m² | ${totWall} m²</strong></div>
+        <div class="vr-kpi"><span>Cửa đi / Cửa sổ</span><strong style="color:#facc15;">${totDoors} bộ cửa đi | ${totWins} cửa sổ</strong></div>
+        <div class="vr-kpi"><span>Hạng mục Ngoại thất &amp; HT</span><strong>${ch.ext.garden?'Sân vườn ':''}${ch.ext.pool?'· Bể cảnh ':''}${ch.ext.fence?'· Hàng rào':''}</strong></div>
+      `;
     }
   }
 
@@ -6374,6 +6453,80 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const url = window._vrCoohomRen.domElement.toDataURL("image/png");
       const a = document.createElement("a"); a.href = url; a.download = "VinhRebar_Coohom_Render3D.png"; a.click();
       addLog("Đã chụp & tải xuống ảnh Render 3D (.PNG).");
+    },
+    bumpRoom(idx){ state.coohom.rooms[idx].w = +(state.coohom.rooms[idx].w + 0.6).toFixed(1); render(); },
+    addCoohomRoom(name, mat, furn){
+      const yMax = Math.max(...state.coohom.rooms.map(r=>r.y+r.l), 0);
+      state.coohom.rooms.push({ id:"r"+Date.now(), name:name+" "+(state.coohom.rooms.length+1), x:0, y:yMax, w:4.2, l:3.6, mat, color:"#b45309", furn, doors:1, wins:1 });
+      render();
+    },
+    exportCoohomExcel(){
+      if(typeof XLSX === "undefined") return addLog("Không tìm thấy thư viện XLSX.");
+      const ch = state.coohom;
+      const ws = XLSX.utils.json_to_sheet(ch.rooms.map(r=>({"Phòng":r.name,"Rộng (m)":r.w,"Dài (m)":r.l,"Diện tích sàn (m2)":+(r.w*r.l).toFixed(2),"Vật liệu sàn":r.mat,"Sơn tường (m2)":+(2*(r.w+r.l)*ch.floorH*0.85).toFixed(1),"Cửa đi":r.doors,"Cửa sổ":r.wins})));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "HoanThien_Coohom");
+      XLSX.writeFile(wb, "Khoi_Luong_Hoan_Thien_Coohom_VinhRebar.xlsx");
+      addLog("Đã xuất Excel Khối lượng Hoàn thiện Coohom.");
+    },
+    mountCoohomFloor3D(cid){
+      const el = document.getElementById(cid);
+      if(!el) return;
+      if(typeof THREE === "undefined"){ el.innerHTML = drawFullProject3D(290, 225); return; }
+      if(window._vrCoohomAnim) cancelAnimationFrame(window._vrCoohomAnim);
+      const ch = state.coohom, lt = state.bim.coohomLight, W = el.clientWidth || 320, H = el.clientHeight || 225;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(lt==="night"?0x04070f:lt==="sunset"?0x2b1724:0x0c192c);
+      const cam = new THREE.PerspectiveCamera(48, W/H, 0.2, 200);
+      cam.position.set(11, 10.5, 13);
+      const ren = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+      ren.setSize(W, H); ren.shadowMap.enabled = true;
+      el.innerHTML = ""; el.appendChild(ren.domElement);
+      window._vrCoohomRen = ren;
+      const ctrl = THREE.OrbitControls ? new THREE.OrbitControls(cam, ren.domElement) : null;
+      if(ctrl){ ctrl.enableDamping = true; ctrl.target.set(4.5, 1.2, 4.5); }
+      scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, lt==="night"?0.35:0.9));
+      const sun = new THREE.DirectionalLight(lt==="sunset"?0xff9e64:0xffffff, lt==="night"?0.25:1.1);
+      sun.position.set(14, 22, 12); sun.castShadow = true; scene.add(sun);
+      const gnd = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshLambertMaterial({ color: ch.ext.garden?0x14532d:0x111827 }));
+      gnd.rotation.x = -Math.PI/2; gnd.receiveShadow = true; scene.add(gnd);
+      const wallMat = new THREE.MeshLambertMaterial({ color:0xe2e8f0 });
+      const woodMat = new THREE.MeshLambertMaterial({ color:0xb45309 });
+      const sofaMat = new THREE.MeshLambertMaterial({ color:0x38bdf8 });
+      const whiteMat = new THREE.MeshLambertMaterial({ color:0xf8fafc });
+      ch.rooms.forEach(rm=>{
+        const fl = new THREE.Mesh(new THREE.BoxGeometry(rm.w, 0.12, rm.l), new THREE.MeshLambertMaterial({ color: rm.color }));
+        fl.position.set(rm.x+rm.w/2, 0.06, rm.y+rm.l/2); fl.receiveShadow = true; scene.add(fl);
+        const w1 = new THREE.Mesh(new THREE.BoxGeometry(rm.w, ch.floorH*0.85, 0.12), wallMat);
+        w1.position.set(rm.x+rm.w/2, ch.floorH*0.425, rm.y); scene.add(w1);
+        const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, ch.floorH*0.85, rm.l), wallMat);
+        w2.position.set(rm.x, ch.floorH*0.425, rm.y+rm.l/2); scene.add(w2);
+        if(rm.furn==="sofa"){
+          const sf = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.75, 0.9), sofaMat);
+          sf.position.set(rm.x+rm.w/2, 0.45, rm.y+rm.l*0.35); scene.add(sf);
+          const tb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.42, 0.6), woodMat);
+          tb.position.set(rm.x+rm.w/2, 0.3, rm.y+rm.l*0.62); scene.add(tb);
+        } else if(rm.furn==="bed"){
+          const bd = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 2.0), whiteMat);
+          bd.position.set(rm.x+rm.w/2, 0.32, rm.y+rm.l*0.45); scene.add(bd);
+        } else if(rm.furn==="kitchen"){
+          const kt = new THREE.Mesh(new THREE.BoxGeometry(rm.w*0.65, 0.85, 0.65), woodMat);
+          kt.position.set(rm.x+rm.w/2, 0.5, rm.y+0.55); scene.add(kt);
+        }
+        if(lt==="night"){
+          const pt = new THREE.PointLight(0xfef08a, 0.8, 8);
+          pt.position.set(rm.x+rm.w/2, 2.6, rm.y+rm.l/2); scene.add(pt);
+        }
+      });
+      if(ch.ext.pool){
+        const pool = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 5.0), new THREE.MeshPhongMaterial({ color:0x0ea5e9, transparent:true, opacity:0.75 }));
+        pool.position.set(12.2, 0.12, 3.0); scene.add(pool);
+      }
+      if(ch.ext.infra){
+        const rd = new THREE.Mesh(new THREE.BoxGeometry(20, 0.08, 3.6), new THREE.MeshLambertMaterial({ color:0x334155 }));
+        rd.position.set(5, 0.04, 12.2); scene.add(rd);
+      }
+      function anim(){ window._vrCoohomAnim = requestAnimationFrame(anim); if(ctrl) ctrl.update(); ren.render(scene, cam); }
+      anim();
     },
     async runTranslate(){
       let out = state.transText;
