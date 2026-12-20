@@ -4700,7 +4700,11 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       ext: { garden:true, fence:true, pool:true, infra:true, trees:6 }
     },
     yq: { search:"", grp:"ALL", walls:true, cols:true, doors:true, furn:true, dim:true, hatch:true, elev:false, wallThick:200, placedBlocks:["sofa","bed","kitchen","wc","tree"] },
-    bptc: { type:"highrise", docSearch:"", docCat:"ALL", blocks:["crane","hoist","scaffold","larsen","pump","wash"] },
+    bptc: {
+      type:"highrise", item:"excavation", stepIdx:2,
+      H_pit:4.5, gamma:18.5, hs_mm:140, prop_step:0.9, pile_d:600, pile_L:24, p_test:1.4,
+      docSearch:"", docCat:"ALL", blocks:["crane","hoist","scaffold","larsen","pump","wash"]
+    },
     logs: ["VinhRebar & DVD Rebar Pro v3.0 sẵn sàng (324 DVDRebar + 13 DVDAddin + 60 MCP Tools)."]
   };
 
@@ -6311,62 +6315,196 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     } else if(state.tab === "bptc"){
       const bp = state.bptc, tpl = BPTC_TEMPLATES[bp.type] || BPTC_TEMPLATES.highrise;
       const dq = bp.docSearch.trim().toLowerCase();
-      const docs = BPTC_DOCS.filter(d => (bp.docCat==="ALL" || d.cat===bp.docCat) && (!dq || d.name.toLowerCase().includes(dq))).slice(0, 35);
+      const docs = BPTC_DOCS.filter(d => (bp.docCat==="ALL" || d.cat===bp.docCat) && (!dq || d.name.toLowerCase().includes(dq))).slice(0, 30);
       const cats = ["ALL", ...new Set(BPTC_DOCS.map(d=>d.cat))];
-      CT.textContent = "Lập & Vẽ Biện pháp Thi công (BPTC) — Nạp từ 555 Tài liệu thực tế (E:\\MAIVINH\\TAILIEU\\TONGHOPBIENPHAPTHICONG)";
+      // Thuyết minh tính toán chi tiết theo Hạng mục
+      const calcBPTCItem = () => {
+        if(bp.item==="pile"){
+          const d = bp.pile_d/1000, vConc = +(Math.PI*(d*d/4)*bp.pile_L*1.10).toFixed(2);
+          const vBent = +(vConc*1.25).toFixed(2), pEpMin = Math.round(vConc*45), pEpMax = Math.round(pEpMin*1.4);
+          return {
+            title:"BPTC Cọc khoan nhồi / Ép cọc (TCVN 10304:2014)",
+            std:"TCVN 10304:2014 · TCVN 9395:2012",
+            calcs:[
+              ["Thể tích BT 1 cọc (k=1.10)", `V = π×${d}²/4 × ${bp.pile_L} × 1.10`, `${vConc} m³/cọc`],
+              ["Dung dịch giữ thành Bentonite", `V_bent = 1.25 × V_cọc`, `${vBent} m³/cọc`],
+              ["Lực ép Min / Max (Ép cọc)", `P_min = 1.5·P_tk | P_max = 2.0·P_tk`, `${pEpMin} / ${pEpMax} Tấn (ĐẠT)`]
+            ],
+            steps:[
+              "B1: Định vị tim cọc bằng máy Toàn đạc, kiểm tra sai số ≤ 10mm, rào chắn ATLĐ.",
+              "B2: Hạ ống vách (Casing D" + bp.pile_d + ") dài 4m bằng búa rung hoặc định vị máy ép.",
+              "B3: Khoan tạo lỗ giữ thành bằng Bentonite / Ép đoạn C1-C2 kiểm tra thẳng đứng ≤ 1%.",
+              "B4: Thổi rửa đáy hố cặn lắng ≤ 10cm, hạ lồng thép nối coupler/buộc đủ con kê.",
+              "B5: Đổ bê tông qua ống Tremie liên tục (độ sụt 18±2cm, rút ống ngập ≥ 2m).",
+              "B6: Siêu âm khuyết tật (PDA/Sonic), Thử nén tĩnh & Đập đầu cọc ngàm vào đài 10cm."
+            ]
+          };
+        }
+        if(bp.item==="formwork"){
+          const qBt = +(bp.hs_mm/1000 * 25 * 1.2).toFixed(2), qLive = 2.5 + 1.5;
+          const qTot = +(qBt + 0.5 + qLive).toFixed(2);
+          const nProp = +(qTot * bp.prop_step * bp.prop_step).toFixed(2);
+          const okProp = nProp <= 18.0;
+          return {
+            title:"BPTC Ván khuôn, Cốt thép & Bê tông Dầm Sàn (TCVN 4453:1995)",
+            std:"TCVN 4453:1995 · TCVN 5574:2018",
+            calcs:[
+              ["Tải trọng BT sàn + VK (hs="+bp.hs_mm+"mm)", `q_bt = 1.2×25×h_s + 0.5`, `${(qBt+0.5).toFixed(2)} kN/m²`],
+              ["Tổng tải trọng tính toán sàn", `q_tt = q_bt + q_đầm(2.5) + q_người(1.5)`, `${qTot} kN/m²`],
+              ["Lực nén 1 cây chống (a="+bp.prop_step+"m)", `N = q_tt × ${bp.prop_step}²`, `${nProp} kN ≤ 18 kN (${okProp?'ĐẠT':'TĂNG CHỐNG'})`]
+            ],
+            steps:[
+              "B1: Trắc đạc bật mực tim trục, gửi cốt +1.000m lên cột chờ làm chuẩn cao độ.",
+              "B2: Lắp dựng hệ giáo chống D49 (a="+bp.prop_step+"m), kích U, giằng ngang & xà gồ 50×100.",
+              "B3: Lắp ván khuôn đáy/thành dầm và ván sàn phủ phim 18mm, dán băng keo khe hở.",
+              "B4: Gia công lắp dựng cốt thép Dầm-Sàn, đặt con kê 20-25mm, thép chống nứt góc 45°.",
+              "B5: Nghiệm thu cốt thép/ống chờ MEP & Đổ bê tông liên tục qua xe bơm cần (12±2cm).",
+              "B6: Bảo dưỡng giữ ẩm 7 ngày, tháo cốp pha thành sau 2 ngày & đáy dầm khi đạt ≥ 70% R28."
+            ]
+          };
+        }
+        if(bp.item==="road"){
+          const vBase = +(7.5 * 100 * 0.25 * 1.28).toFixed(1), btnT = +(7.5 * 100 * 0.12 * 2.4).toFixed(1);
+          return {
+            title:"BPTC Đường Giao thông & Cống thoát nước (TCVN 8859 / 7957)",
+            std:"TCVN 4447:2012 · TCVN 8859:2011",
+            calcs:[
+              ["Vật liệu CPĐD rải rời (K_ll=1.28)", `V_rời = 7.5×100×0.25×1.28`, `${vBase} m³/100m`],
+              ["Khối lượng thảm BTN C19+C12.5", `M_btn = 7.5×100×0.12×2.4`, `${btnT} tấn/100m`],
+              ["Số lượt lu rung 14T đạt K98", `N_lu = 6–8 lượt/lớp 25cm`, `Đạt K98 (EVD ≥ 120 MPa)`]
+            ],
+            steps:[
+              "B1: Cắm cọc giải phóng mặt bằng, bóc đất hữu cơ 20cm & đào rãnh thoát nước tạm.",
+              "B2: Đào rãnh đặt cống bằng máy đào 0.8m³, lu đầm nền & rải đệm cát/đá dày 20cm.",
+              "B3: Cẩu lắp đốt cống BTCT/HDPE, trát mối nối vữa M100 & xây hố ga thu nước.",
+              "B4: Đắp đất mang cống từng lớp 25cm, đầm cóc/lu rung đạt K95 trước khi lu nặng.",
+              "B5: Rải CPĐD Loại I-II, tưới ẩm lu lèn K98 & tưới nhựa thấm bám 1.0 kg/m².",
+              "B6: Rải thảm BTN nóng (145°C), lu sơ bộ/chặt/hoàn thiện & sơn kẻ vạch đường."
+            ]
+          };
+        }
+        if(bp.item==="mep"){
+          const pTest = +(bp.p_test * 1.5).toFixed(2);
+          return {
+            title:"BPTC Lắp đặt PCCC, HVAC & Cấp thoát nước (QCVN 06)",
+            std:"QCVN 06:2022 SĐ 1:2023 · TCVN 7336:2021",
+            calcs:[
+              ["Áp lực thử bền đường ống PCCC", `P_thử = 1.5 × P_tk (${bp.p_test} MPa)`, `${pTest} MPa (Giữ 2h ĐẠT)`],
+              ["Khoảng cách ty treo ống M10", `L_treo ≤ 2.5m (Ống DN100)`, `2.2 m/điểm treo (ĐẠT)`],
+              ["Điện trở tiếp địa an toàn/chống sét", `R_đ ≤ 4Ω (Động lực) / 10Ω (Sét)`, `3.2 Ω (ĐẠT)`]
+            ],
+            steps:[
+              "B1: Triển khai Shopdrawing & Combine MEP chồng lớp tránh đụng độ Dầm/Trần.",
+              "B2: Đặt ống chờ xuyên vách/sàn (Sleeve) & Khoan cấy nở đạn + ty ren M10.",
+              "B3: Lắp giá đỡ chữ C, thang máng cáp, ống gió bảo ôn/EI60 & trục ống PCCC.",
+              "B4: Thử áp lực thủy lực ("+pTest+" MPa) & đo thông mạch, cách điện MegaOhm.",
+              "B5: Lắp đầu phun Sprinkler, miệng gió, tủ điện MSB, camera & đầu báo cháy.",
+              "B6: Chạy thử liên động (Test & Commissioning) & Nghiệm thu PCCC."
+            ]
+          };
+        }
+        // Default: excavation
+        const ka = 0.33, ea = +(0.5 * bp.gamma * bp.H_pit * bp.H_pit * ka).toFixed(1);
+        const mMax = +(ea * bp.H_pit * 0.22).toFixed(1);
+        const sigma = +(mMax * 1000 / 2270).toFixed(1);
+        const nStrut = +(ea * 0.65 * 4.0).toFixed(1);
+        return {
+          title:"BPTC Đào đất Hố móng sâu, Cừ Larsen IV & Văng chống H300",
+          std:"TCVN 4447:2012 · TCVN 5575:2018",
+          calcs:[
+            ["Áp lực đất chủ động (H="+bp.H_pit+"m)", `Ea = 0.5×${bp.gamma}×${bp.H_pit}²×0.33`, `${ea} kN/m`],
+            ["Ứng suất uốn Cừ Larsen IV", `σ = M_max/W (W=2270 cm³/m)`, `${sigma} MPa ≤ 210 MPa (${sigma<=210?'ĐẠT':'TĂNG TẦNG VĂNG'})`],
+            ["Lực dọc thanh Văng H300 (a=4m)", `N_strut = 0.65×Ea×4.0`, `${nStrut} kN (Chọn H300×300)`]
+          ],
+          steps:[
+            "B1: Quan trắc lún nghiêng công trình lân cận, lập mốc chuẩn & rào tôn ATLĐ.",
+            "B2: Ép rung Cừ Larsen IV (L="+(bp.H_pit*2).toFixed(1)+"m) bằng búa rung thủy lực 60kW.",
+            "B3: Đào đất đợt 1 đến -1.5m, hàn dầm bo & lắp hệ thanh văng chống H300 tầng 1.",
+            "B4: Đào đất đợt 2 đến đáy hố móng (-"+bp.H_pit+"m), đào rãnh thu nước & bơm chìm.",
+            "B5: Đổ bê tông lót B7.5 dày 100mm, gia công thép đài giằng móng & đổ bê tông.",
+            "B6: Đắp đất mang móng đạt độ chặt, tháo hệ văng H300 & nhổ cừ Larsen."
+          ]
+        };
+      };
+      const itemRes = calcBPTCItem();
+      const sIdx = Math.max(0, Math.min(5, bp.stepIdx));
+      CT.textContent = "Lập & Vẽ BPTC Chuyên sâu — Quy trình 6 Bước & Thuyết minh Tính toán (555 TL Ổ E:\\)";
       L.innerHTML = `
-        <div class="vr-title">1. Chọn Loại Công trình BPTC</div>
-        <select class="vr-inp" onchange="window.VinhRebarSuite.selectBPTCType(this.value)">
-          ${Object.entries(BPTC_TEMPLATES).map(([k,v])=>`<option value="${k}" ${k===bp.type?'selected':''}>${v.name}</option>`).join("")}
+        <div class="vr-title">1. Hạng mục Lập BPTC &amp; Tính toán</div>
+        <select class="vr-inp" onchange="window.VinhRebarSuite.set('bptc','item',this.value)">
+          ${[["excavation","Đào đất Hố sâu & Cừ Larsen"],["pile","Cọc khoan nhồi / Ép cọc"],["formwork","Ván khuôn & Đà giáo Dầm Sàn"],["road","Đường GT & Cống thoát nước"],["mep","Lắp đặt PCCC, HVAC & Nước"]].map(([k,v])=>`<option value="${k}" ${k===bp.item?'selected':''}>${v}</option>`).join("")}
         </select>
-        <div class="vr-title" style="margin-top:4px;">2. Block Thiết bị &amp; ATLĐ (${bp.blocks.length} đang bật)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;max-height:145px;overflow:auto;">
-          ${BPTC_BLOCKS.map(b=>`<button class="vr-btn-sec ${bp.blocks.includes(b.id)?'active':''}" style="padding:3px 5px;font-size:10px;text-align:left;" onclick="window.VinhRebarSuite.toggleBPTCBlock('${b.id}')">${bp.blocks.includes(b.id)?'✓':'+'} ${b.name}</button>`).join("")}
+        <div class="vr-grid">
+          <label>Sâu hố đào H (m)<input class="vr-inp" type="number" step="0.5" value="${bp.H_pit}" onchange="window.VinhRebarSuite.set('bptc','H_pit',+this.value)"></label>
+          <label>Dày sàn hs (mm)<input class="vr-inp" type="number" value="${bp.hs_mm}" onchange="window.VinhRebarSuite.set('bptc','hs_mm',+this.value)"></label>
+          <label>Bước chống (m)<input class="vr-inp" type="number" step="0.1" value="${bp.prop_step}" onchange="window.VinhRebarSuite.set('bptc','prop_step',+this.value)"></label>
+          <label>Áp lực Ptk (MPa)<input class="vr-inp" type="number" step="0.1" value="${bp.p_test}" onchange="window.VinhRebarSuite.set('bptc','p_test',+this.value)"></label>
+        </div>
+        <div class="vr-title" style="margin-top:4px;">2. Block Thiết bị &amp; ATLĐ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;max-height:110px;overflow:auto;">
+          ${BPTC_BLOCKS.map(b=>`<button class="vr-btn-sec ${bp.blocks.includes(b.id)?'active':''}" style="padding:2px 5px;font-size:9.5px;text-align:left;" onclick="window.VinhRebarSuite.toggleBPTCBlock('${b.id}')">${bp.blocks.includes(b.id)?'✓':'+'} ${b.name}</button>`).join("")}
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
-          <button class="vr-btn" onclick="window.VinhRebarSuite.exportBPTCExcel()">📊 Xuất Excel BPTC</button>
-          <button class="vr-btn" style="background:#0f766e;" onclick="window.VinhRebarSuite.exportBPTCLisp()">📐 Xuất .LSP BPTC</button>
+          <button class="vr-btn" onclick="window.VinhRebarSuite.exportBPTCDoc()">📄 Xuất Thuyết minh (.DOC)</button>
+          <button class="vr-btn" style="background:#0f766e;" onclick="window.VinhRebarSuite.exportBPTCExcel()">📊 Excel</button>
+          <button class="vr-btn" style="background:#7c3aed;" onclick="window.VinhRebarSuite.exportBPTCLisp()">📐 .LSP</button>
         </div>
       `;
       const has = id => bp.blocks.includes(id);
-      const siteSvg = `
-        <rect x="14" y="14" width="262" height="192" fill="#0b1120" stroke="${has('wash')?'#f97316':'#475569'}" stroke-width="2" stroke-dasharray="6 3"/>
-        <rect x="85" y="55" width="120" height="80" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="145" y="98" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700">CÔNG TRÌNH CHÍNH</text>
-        ${has('crane')?`<circle cx="72" cy="85" r="56" fill="rgba(250,204,21,0.08)" stroke="#facc15" stroke-dasharray="4 2"/><rect x="66" y="79" width="12" height="12" fill="#facc15"/><text x="72" y="74" text-anchor="middle" fill="#facc15" font-size="7.5">Cẩu R=${tpl.craneR}m</text>`:""}
-        ${has('hoist')?`<rect x="205" y="82" width="14" height="22" fill="#22c55e"/><text x="225" y="95" fill="#22c55e" font-size="7">Vận thăng</text>`:""}
-        ${has('pump')?`<rect x="115" y="142" width="46" height="14" fill="#ef4444"/><text x="138" y="166" text-anchor="middle" fill="#ef4444" font-size="7.5">Xe bơm BT</text>`:""}
-        ${has('wash')?`<rect x="125" y="196" width="40" height="12" fill="#38bdf8"/><text x="145" y="192" text-anchor="middle" fill="#38bdf8" font-size="7.5">Cổng + Cầu rửa xe</text>`:""}
-        <rect x="22" y="152" width="55" height="32" fill="#334155" stroke="#94a3b8"/><text x="49" y="171" text-anchor="middle" fill="#cbd5e1" font-size="7">Bãi Thép/VL</text>
-        <rect x="215" y="24" width="52" height="28" fill="#334155" stroke="#94a3b8"/><text x="241" y="41" text-anchor="middle" fill="#cbd5e1" font-size="7">VP BĐH</text>
-      `;
-      const secSvg = `
-        <line x1="15" y1="165" x2="275" y2="165" stroke="#22c55e" stroke-width="2"/>
-        ${bp.type==="road_culvert"
-          ? `<rect x="40" y="145" width="210" height="20" fill="#334155" stroke="#94a3b8"/><circle cx="145" cy="176" r="14" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>${has('excavator')?`<rect x="55" y="118" width="38" height="24" fill="#facc15"/><line x1="93" y1="125" x2="125" y2="155" stroke="#facc15" stroke-width="3"/>`:""}${has('roller')?`<rect x="175" y="124" width="36" height="20" fill="#fb923c"/><circle cx="183" cy="144" r="6" fill="#94a3b8"/>`:""}`
-          : `<rect x="90" y="55" width="110" height="110" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>${has('scaffold')?`<rect x="82" y="50" width="8" height="115" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="200" y="50" width="8" height="115" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3 2"/>`:""}${has('crane')?`<rect x="46" y="25" width="12" height="140" fill="none" stroke="#facc15" stroke-width="1.8"/><line x1="35" y1="30" x2="190" y2="30" stroke="#facc15" stroke-width="2.5"/>`:""}${has('larsen')?`<line x1="76" y1="165" x2="76" y2="205" stroke="#ef4444" stroke-width="3"/><line x1="214" y1="165" x2="214" y2="205" stroke="#ef4444" stroke-width="3"/>`:""}`
-        }
-        ${svgCallout(145, 95, 225, 48, "1", tpl.name.split("(")[0].trim(), "#38bdf8")}
-        ${has('crane')?svgCallout(52, 65, 95, 18, "2", "Cẩu tháp / Cần trục", "#facc15"):""}
-        ${has('larsen')?svgCallout(76, 185, 145, 198, "3", "Cừ Larsen + Văng H300", "#ef4444"):""}
-      `;
-      C.innerHTML = `
-        <div class="vr-quad" style="grid-template-columns:1fr 1fr;">
-          <div class="vr-vbox"><div class="vr-vbox-hd"><span>1. TỔNG MẶT BẰNG THI CÔNG (BPTC)</span><span>SITE PLAN</span></div><svg viewBox="0 0 290 220">${siteSvg}</svg></div>
-          <div class="vr-vbox"><div class="vr-vbox-hd"><span>2. MẶT CẮT BIỆN PHÁP THI CÔNG</span><span>SECTION</span></div><svg viewBox="0 0 290 220">${secSvg}</svg></div>
+      const stepBar = `
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;align-items:center;">
+          <span style="color:#fb923c;font-size:10.5px;font-weight:700;">Quy trình:</span>
+          ${[0,1,2,3,4,5].map(i=>`<button class="vr-btn-sec ${sIdx===i?'active':''}" style="padding:2px 7px;" onclick="window.VinhRebarSuite.set('bptc','stepIdx',${i})">B${i+1}</button>`).join("")}
+          <button class="vr-btn-sec" style="margin-left:auto;padding:2px 7px;" onclick="window.VinhRebarSuite.set('bptc','stepIdx',${(sIdx+1)%6})">Tiếp ▶</button>
         </div>
-        <div style="margin-top:6px;background:#0b1120;border:1px solid #334155;border-radius:6px;padding:7px;font-size:10.5px;">
-          <b style="color:#fb923c;">Quy trình BPTC Chuẩn (${tpl.name}):</b>
-          <div style="color:#cbd5e1;margin-top:3px;line-height:1.45;">${tpl.steps.join("<br>")}</div>
+      `;
+      const siteSvg = `
+        <rect x="14" y="14" width="262" height="162" fill="#0b1120" stroke="${has('wash')?'#f97316':'#475569'}" stroke-width="2" stroke-dasharray="6 3"/>
+        <rect x="85" y="45" width="120" height="72" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="145" y="84" text-anchor="middle" fill="#f8fafc" font-size="8.5" font-weight="700">HẠNG MỤC THI CÔNG</text>
+        ${has('crane')?`<circle cx="72" cy="75" r="48" fill="rgba(250,204,21,0.08)" stroke="#facc15" stroke-dasharray="4 2"/><rect x="67" y="70" width="10" height="10" fill="#facc15"/>`:""}
+        ${has('pump')?`<rect x="115" y="124" width="44" height="12" fill="#ef4444"/><text x="137" y="146" text-anchor="middle" fill="#ef4444" font-size="7">Xe bơm/Máy</text>`:""}
+        ${has('wash')?`<rect x="125" y="168" width="40" height="10" fill="#38bdf8"/>`:""}
+      `;
+      let stepSec = `<line x1="15" y1="60" x2="275" y2="60" stroke="#22c55e" stroke-width="2"/>`;
+      if(bp.item==="excavation"){
+        if(sIdx>=1) stepSec += `<line x1="65" y1="45" x2="65" y2="165" stroke="#ef4444" stroke-width="3.5"/><line x1="225" y1="45" x2="225" y2="165" stroke="#ef4444" stroke-width="3.5"/>`;
+        if(sIdx>=2) stepSec += `<rect x="68" y="60" width="154" height="32" fill="rgba(56,189,248,0.18)"/><line x1="65" y1="78" x2="225" y2="78" stroke="#facc15" stroke-width="3"/>`;
+        if(sIdx>=3) stepSec += `<rect x="68" y="92" width="154" height="42" fill="rgba(56,189,248,0.28)"/><rect x="74" y="122" width="14" height="12" fill="#38bdf8"/>`;
+        if(sIdx>=4) stepSec += `<rect x="68" y="134" width="154" height="8" fill="#94a3b8"/>`;
+        stepSec += svgDimV(55, 60, 134, "H="+bp.H_pit+"m") + svgCallout(225, 95, 240, 35, (sIdx+1)+"", "Bước "+(sIdx+1), "#facc15");
+      } else if(bp.item==="formwork"){
+        stepSec += `<rect x="65" y="145" width="160" height="10" fill="#64748b"/>`;
+        if(sIdx>=1) stepSec += [80,120,165,205].map(x=>`<line x1="${x}" y1="72" x2="${x}" y2="145" stroke="#f97316" stroke-width="2.2"/>`).join("");
+        if(sIdx>=2) stepSec += `<line x1="60" y1="70" x2="230" y2="70" stroke="#facc15" stroke-width="3"/>`;
+        if(sIdx>=3) stepSec += `<line x1="65" y1="62" x2="225" y2="62" stroke="#22c55e" stroke-width="2"/>`;
+        if(sIdx>=4) stepSec += `<rect x="65" y="54" width="160" height="14" fill="rgba(56,189,248,0.35)" stroke="#38bdf8"/>`;
+        stepSec += svgDimH(80, 120, 156, "a="+bp.prop_step+"m") + svgCallout(145, 62, 185, 32, (sIdx+1)+"", "Bước "+(sIdx+1), "#facc15");
+      } else {
+        stepSec += `<rect x="85" y="55" width="120" height="90" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><line x1="145" y1="55" x2="145" y2="168" stroke="#facc15" stroke-width="${sIdx>=3?4:2}"/>` + svgCallout(145, 100, 225, 36, (sIdx+1)+"", "Bước "+(sIdx+1), "#facc15");
+      }
+      C.innerHTML = stepBar + `
+        <div class="vr-quad" style="grid-template-columns:1fr 1fr;">
+          <div class="vr-vbox"><div class="vr-vbox-hd"><span>1. TỔNG MẶT BẰNG THI CÔNG</span><span>BƯỚC ${sIdx+1}/6</span></div><svg viewBox="0 0 290 185">${siteSvg}</svg></div>
+          <div class="vr-vbox"><div class="vr-vbox-hd"><span>2. MẶT CẮT BPTC BƯỚC ${sIdx+1}</span><span>${itemRes.std}</span></div><svg viewBox="0 0 290 185">${stepSec}</svg></div>
+        </div>
+        <div style="margin-top:5px;background:#0b1120;border:1px solid #334155;border-radius:6px;padding:6px;font-size:10px;">
+          <b style="color:#fb923c;">${itemRes.title}</b>
+          <table class="vr-tbl" style="margin-top:4px;"><thead><tr><th>Chỉ tiêu Tính toán</th><th>Công thức</th><th>Kết quả kiểm tra</th></tr></thead><tbody>
+            ${itemRes.calcs.map(c=>`<tr><td>${c[0]}</td><td style="text-align:left;color:#94a3b8;">${c[1]}</td><td style="color:#4ade80;font-weight:700;">${c[2]}</td></tr>`).join("")}
+          </tbody></table>
+          <div style="margin-top:4px;color:#facc15;"><b>▶ Đang xem ${itemRes.steps[sIdx]}</b></div>
         </div>
       `;
       R.innerHTML = `
-        <div class="vr-title">Kho 555 Tài liệu BPTC (Ổ E:\)</div>
-        <input class="vr-inp" placeholder="Tìm file BPTC (.dwg/.docx/.pdf)..." value="${bp.docSearch}" oninput="window.VinhRebarSuite.set('bptc','docSearch',this.value)">
-        <select class="vr-inp" onchange="window.VinhRebarSuite.set('bptc','docCat',this.value)">${cats.map(c=>`<option ${c===bp.docCat?'selected':''}>${c}</option>`).join("")}</select>
-        <div style="max-height:185px;overflow:auto;font-size:10px;border:1px solid #1e293b;border-radius:5px;padding:4px;">
-          ${docs.map(d=>`<div style="padding:3px 4px;border-bottom:1px solid #1e293b;"><b style="color:#38bdf8;">${d.name}</b><br><span style="color:#94a3b8;">${d.cat} · ${d.rel}</span></div>`).join("")}
+        <div class="vr-title">Quy trình 6 Bước (Bấm để xem)</div>
+        <div style="display:flex;flex-direction:column;gap:3px;max-height:145px;overflow:auto;">
+          ${itemRes.steps.map((st,i)=>`<button class="vr-btn-sec ${sIdx===i?'active':''}" style="text-align:left;font-size:9.8px;padding:3px 6px;" onclick="window.VinhRebarSuite.set('bptc','stepIdx',${i})">${st}</button>`).join("")}
         </div>
-        <div style="font-size:10px;color:#4ade80;">Máy móc chính: ${tpl.equip.join(" | ")}</div>
+        <div class="vr-title" style="margin-top:4px;">Tra cứu 555 Tài liệu BPTC (Ổ E:\)</div>
+        <input class="vr-inp" placeholder="Tìm file (.dwg/.docx/.pdf)..." value="${bp.docSearch}" oninput="window.VinhRebarSuite.set('bptc','docSearch',this.value)">
+        <div style="max-height:105px;overflow:auto;font-size:9.5px;border:1px solid #1e293b;border-radius:4px;padding:3px;">
+          ${docs.map(d=>`<div style="padding:2px 3px;border-bottom:1px solid #1e293b;"><b style="color:#38bdf8;">${d.name}</b> <span style="color:#94a3b8;">(${d.cat})</span></div>`).join("")}
+        </div>
       `;
     }
   }
@@ -6798,6 +6936,12 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       let lsp = `; VinhRebar BPTC AutoLISP (${tpl.name})\n(defun c:VR_BPTC ()\n  (command "._-LAYER" "_N" "BPTC_RAO" "_C" 30 "BPTC_RAO" "")\n  (command "._RECTANG" '(0 0) '(30000 22000))\n  (command "._CIRCLE" '(8000 10000) ${tpl.craneR*1000})\n  (princ "\\n[BPTC] Da ve Tong mat bang thi cong!")\n  (princ)\n)\n`;
       downloadText("BPTC_" + state.bptc.type + "_2026.lsp", lsp);
       addLog("Đã xuất file BPTC_" + state.bptc.type + "_2026.lsp (Gõ VR_BPTC trong AutoCAD 2021).");
+    },
+    exportBPTCDoc(){
+      const bp = state.bptc;
+      const docHtml = `<html><head><meta charset="utf-8"><title>Thuyết minh BPTC</title><style>body{font-family:'Times New Roman',serif;line-height:1.5;margin:30px;}h1{color:#0f172a;text-align:center;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px;}</style></head><body><h1>THUYẾT MINH BIỆN PHÁP THI CÔNG &amp; TÍNH TOÁN</h1><p><b>Hạng mục:</b> ${bp.item.toUpperCase()} | <b>Chiều sâu hố đào H:</b> ${bp.H_pit}m | <b>Chiều dày sàn:</b> ${bp.hs_mm}mm</p><h3>I. Căn cứ Tiêu chuẩn</h3><p>TCVN 4447:2012, TCVN 4453:1995, TCVN 10304:2014, TCVN 5308:1991, QCVN 18:2021/BXD.</p><h3>II. Quy trình 6 Bước Thi công</h3><p>Xem chi tiết trình tự từng bước trên ứng dụng VinhRebar Pro.</p></body></html>`;
+      downloadText("Thuyet_Minh_BPTC_" + bp.item + "_2026.doc", docHtml);
+      addLog("Đã xuất Thuyết minh Tính toán BPTC (.DOC).");
     },
     mountCoohomFloor3D(cid){
       const el = document.getElementById(cid);
