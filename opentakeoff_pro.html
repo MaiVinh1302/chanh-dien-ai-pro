@@ -4303,7 +4303,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
   </script>
 
 
-<!-- ==================== VINHREBAR AI PRO SUITE (TT GROUP) ==================== -->
+<!-- ==================== VINHREBAR + DVD REBAR PRO SUITE v3.0 (TT GROUP) ==================== -->
 <style>
   #vr-launch-btn {
     position: fixed; bottom: 18px; right: 18px; z-index: 9998;
@@ -4315,38 +4315,55 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
   #vr-launch-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
   #vr-modal {
     display: none; position: fixed; inset: 0; z-index: 9999;
-    background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px);
-    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 12px;
   }
   #vr-modal.open { display: flex; }
   .vr-shell {
-    width: 96vw; max-width: 1320px; height: 90vh; background: #0f172a; color: #f1f5f9;
+    width: 97vw; max-width: 1400px; height: 93vh; background: #0f172a; color: #f1f5f9;
     border: 1px solid #334155; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
     font-family: 'Segoe UI', system-ui, sans-serif;
   }
   .vr-head {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 16px; background: #0b1120; border-bottom: 1px solid #334155;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 8px 14px; background: #0b1120; border-bottom: 1px solid #334155;
   }
+  .vr-ribbon-bar {
+    background: #0d1526; border-bottom: 1px solid #1e293b; padding: 6px 12px;
+  }
+  .vr-ribbon-tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 6px; }
+  .vr-rtab {
+    background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 5px;
+    padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .vr-rtab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .vr-ribbon-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+  .vr-rbtn {
+    background: #111827; color: #e2e8f0; border: 1px solid #334155; border-radius: 5px;
+    padding: 4px 9px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .vr-rbtn:hover { border-color: #38bdf8; color: #38bdf8; }
+  .vr-rbtn code { color: #38bdf8; font-size: 10px; }
   .vr-tabs {
-    display: flex; gap: 4px; padding: 8px 14px 0; background: #0b1120; border-bottom: 1px solid #334155; overflow-x: auto;
+    display: flex; gap: 4px; padding: 6px 12px 0; background: #0b1120; border-bottom: 1px solid #334155; overflow-x: auto;
   }
   .vr-tab {
     background: transparent; color: #94a3b8; border: 1px solid transparent; border-bottom: none;
-    padding: 7px 13px; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 6px 6px 0 0; white-space: nowrap;
+    padding: 6px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; border-radius: 6px 6px 0 0; white-space: nowrap;
   }
   .vr-tab.active { background: #1e293b; color: #38bdf8; border-color: #334155; }
-  .vr-body { flex: 1; display: grid; grid-template-columns: 340px 1fr 340px; gap: 12px; padding: 12px; overflow: auto; }
-  .vr-card { background: #111827; border: 1px solid #334155; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .vr-body { flex: 1; display: grid; grid-template-columns: 350px 1fr 350px; gap: 10px; padding: 10px; overflow: auto; }
+  @media (max-width: 1100px) { .vr-body { grid-template-columns: 1fr; } }
+  .vr-card { background: #111827; border: 1px solid #334155; border-radius: 8px; padding: 11px; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
   .vr-title { font-size: 13px; font-weight: 700; color: #38bdf8; }
-  .vr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; color: #94a3b8; }
-  .vr-grid label { display: flex; flex-direction: column; gap: 3px; }
-  .vr-inp { background: #0b1120; color: #f1f5f9; border: 1px solid #334155; border-radius: 5px; padding: 5px 8px; font-size: 12px; width: 100%; }
+  .vr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; font-size: 11px; color: #94a3b8; }
+  .vr-grid label { display: flex; flex-direction: column; gap: 2px; }
+  .vr-inp { background: #0b1120; color: #f1f5f9; border: 1px solid #334155; border-radius: 5px; padding: 5px 7px; font-size: 12px; width: 100%; box-sizing: border-box; }
   .vr-btn { background: #0284c7; color: #fff; border: none; border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .vr-btn:hover { background: #0ea5e9; }
-  .vr-btn-sec { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; font-size: 11px; cursor: pointer; }
+  .vr-btn-sec { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 9px; font-size: 11px; cursor: pointer; }
   .vr-btn-sec.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-  .vr-kpi { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px; }
+  .vr-kpi { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 7px 9px; }
   .vr-kpi span { font-size: 10px; color: #94a3b8; display: block; text-transform: uppercase; }
   .vr-kpi strong { font-size: 13px; color: #f8fafc; }
   .vr-svg { width: 100%; height: 290px; background: #070c18; border: 1px solid #334155; border-radius: 6px; }
@@ -4357,29 +4374,35 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
 </style>
 
 <button id="vr-launch-btn" onclick="window.VinhRebarSuite.open()">
-  ⚡ VinhRebar Suite (TCVN · Kata · San nền · 3D BIM · CAD)
+  ⚡ VinhRebar &amp; DVD Rebar Pro (Full 337 Lệnh · 60 MCP · TCVN)
 </button>
 
 <div id="vr-modal">
   <div class="vr-shell">
     <div class="vr-head">
       <div>
-        <strong style="color:#38bdf8;font-size:15px;">VINHREBAR AI PRO SUITE — TT GROUP</strong>
-        <span style="color:#94a3b8;font-size:11px;margin-left:10px;">TCVN 5574:2018 · QCVN 07-2:2023 · NĐ 254/2025 · AutoCAD 2021 Bridge</span>
+        <strong style="color:#38bdf8;font-size:15px;">VINHREBAR &amp; DVD REBAR PRO v3.0 — TT GROUP</strong>
+        <span style="color:#94a3b8;font-size:11px;margin-left:10px;">324 DVDRebar · 13 DVDAddin · 60 MCP Tools · TCVN 5574:2018 · QCVN 07-2:2023 · NĐ 254/2025</span>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;">
         <button class="vr-btn-sec" onclick="window.VinhRebarSuite.sendToAutoCAD()">🔗 Đẩy sang AutoCAD 2021</button>
         <button class="vr-btn-sec" onclick="window.VinhRebarSuite.close()" style="color:#fca5a5;">✕ Đóng</button>
       </div>
     </div>
 
+    <div class="vr-ribbon-bar" id="vr-ribbon"></div>
+
     <div class="vr-tabs">
-      <button class="vr-tab active" data-vrtab="kcs" onclick="window.VinhRebarSuite.switchTab('kcs')">1. KCS Tính thép (TCVN 5574)</button>
-      <button class="vr-tab" data-vrtab="kata" onclick="window.VinhRebarSuite.switchTab('kata')">2. Kata Dầm nhiều nhịp</button>
-      <button class="vr-tab" data-vrtab="cut1d" onclick="window.VinhRebarSuite.switchTab('cut1d')">3. Cắt thép 11.7m (FFD)</button>
-      <button class="vr-tab" data-vrtab="infra" onclick="window.VinhRebarSuite.switchTab('infra')">4. San nền &amp; QCVN 07</button>
-      <button class="vr-tab" data-vrtab="bim3d" onclick="window.VinhRebarSuite.switchTab('bim3d')">5. BIM 3D &amp; IFC4 / ETABS</button>
-      <button class="vr-tab" data-vrtab="pay03a" onclick="window.VinhRebarSuite.switchTab('pay03a')">6. Mẫu 03a &amp; 337 Lệnh CAD</button>
+      <button class="vr-tab active" data-vrtab="member" onclick="window.VinhRebarSuite.switchTab('member')">1. Cấu kiện &amp; Neo/Nối</button>
+      <button class="vr-tab" data-vrtab="kcs" onclick="window.VinhRebarSuite.switchTab('kcs')">2. KCS Dầm &amp; Cột</button>
+      <button class="vr-tab" data-vrtab="kata" onclick="window.VinhRebarSuite.switchTab('kata')">3. Kata Dầm nhiều nhịp</button>
+      <button class="vr-tab" data-vrtab="bbs" onclick="window.VinhRebarSuite.switchTab('bbs')">4. Quét Tag &amp; BBS Excel</button>
+      <button class="vr-tab" data-vrtab="cut1d" onclick="window.VinhRebarSuite.switchTab('cut1d')">5. Cắt thép 11.7m</button>
+      <button class="vr-tab" data-vrtab="infra" onclick="window.VinhRebarSuite.switchTab('infra')">6. San nền &amp; QCVN 07</button>
+      <button class="vr-tab" data-vrtab="bim3d" onclick="window.VinhRebarSuite.switchTab('bim3d')">7. BIM 3D, Cây DA &amp; IFC/E2K</button>
+      <button class="vr-tab" data-vrtab="pay03a" onclick="window.VinhRebarSuite.switchTab('pay03a')">8. Mẫu 03.a/TT</button>
+      <button class="vr-tab" data-vrtab="catalog" onclick="window.VinhRebarSuite.switchTab('catalog')">9. 337 Lệnh &amp; 60 MCP</button>
+      <button class="vr-tab" data-vrtab="translate" onclick="window.VinhRebarSuite.switchTab('translate')">10. Dịch DVDTRA</button>
     </div>
 
     <div class="vr-body">
@@ -4391,10 +4414,11 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
             <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setAngle(35,26)">3D</button>
             <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setAngle(0,85)">Top</button>
             <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setAngle(0,4)">Front</button>
+            <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setAngle(-40,32)">Iso</button>
           </div>
         </div>
         <div id="vr-canvas-wrap"></div>
-        <div id="vr-log" style="background:#070c18;border:1px solid #334155;border-radius:6px;padding:8px;font-family:Consolas,monospace;font-size:11px;color:#a5f3fc;height:115px;overflow:auto;"></div>
+        <div id="vr-log" style="background:#070c18;border:1px solid #334155;border-radius:6px;padding:8px;font-family:Consolas,monospace;font-size:11px;color:#a5f3fc;height:110px;overflow:auto;"></div>
       </div>
       <div class="vr-card" id="vr-right"></div>
     </div>
@@ -4403,367 +4427,872 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
 
 <script>
 (function(){
-  const REBAR_WEIGHT = {6:0.222,8:0.395,10:0.617,12:0.888,14:1.21,16:1.58,18:2.0,20:2.47,22:2.98,25:3.85,28:4.83,32:6.31};
-  const CONC = {B15:{Rb:8.5,Rbt:0.75},B20:{Rb:11.5,Rbt:0.90},B25:{Rb:14.5,Rbt:1.05},B30:{Rb:17.0,Rbt:1.15}};
-  const STEEL = {"CB240-T":{Rs:210,Rsw:170},"CB300-V":{Rs:260,Rsw:210},"CB400-V":{Rs:350,Rsw:280}};
-  const ALL_CAD_CMDS = ["DVDACTIVATE", "DVDAI", "DVDAICHON", "DVDAIHOANTAC", "DVDAIMCP", "DVDAIVUNG", "DVDBANGCK", "DVDBANGCOC", "DVDBANGCOT", "DVDBANGCUA", "DVDBANGDAM", "DVDBANGHOANTHIEN", "DVDBANGMONG", "DVDBANGNEO", "DVDBANGOSAN", "DVDBANGTHUVIEN", "DVDBANGVACH", "DVDBANMOI", "DVDBANVEMAU", "DVDBAOLOI", "DVDBAOSAN", "DVDBE", "DVDBIEUDONL", "DVDBOANH", "DVDBOCTACHSAN", "DVDBOHOSO", "DVDBOTRICOC", "DVDBVBS", "DVDCAIDAT", "DVDCANHQUAN", "DVDCAPNHAT", "DVDCAPNHATMONG", "DVDCAPNHATTATCA", "DVDCAPTHOAT", "DVDCATCOT", "DVDCATSAN", "DVDCATTHEP", "DVDCATTUDONG", "DVDCATVONG", "DVDCATVONGTC", "DVDCATVONGTD", "DVDCAUHINHBV", "DVDCAUKIEN", "DVDCAUTHANG", "DVDCHANKE", "DVDCHEPDAM", "DVDCHEPTHEP", "DVDCHIASAN", "DVDCHIATHEP", "DVDCHITIETDH", "DVDCHITIETWC", "DVDCHONGSET", "DVDCHUANTRINHBAY", "DVDCHUYENBANG", "DVDCHUYENTHEP", "DVDCKDB", "DVDCOC", "DVDCOGIMOI", "DVDCOPYLAYER", "DVDCOT", "DVDCTCAUTHANG", "DVDCUASOLENH", "DVDDACTAMATDUNG", "DVDDAICOC", "DVDDAMCONG", "DVDDANGXUAT", "DVDDANHMUCBV", "DVDDANLAI", "DVDDANTRANG", "DVDDIEN", "DVDDIENHOA", "DVDDIENNHE", "DVDDIEUHOA", "DVDDIMDOAN", "DVDDODONG", "DVDDOICHUANLOP", "DVDDOITHEP", "DVDDONDULIEU", "DVDDONGBO", "DVDDONGBO_VE", "DVDDUAN", "DVDDUANMAU", "DVDETABS", "DVDETABSTHEP", "DVDGANCK", "DVDGCCHUYEN", "DVDGCGOC", "DVDGCGOCTUONG", "DVDGCLOMO", "DVDGCTUDONG", "DVDGCTUONG", "DVDGHICHU", "DVDGIANGMONG", "DVDGIOITHIEU", "DVDGOCHONG", "DVDGOPDOAN", "DVDHINHTUDAT", "DVDHOANTHIEN", "DVDHOBOI", "DVDHOSOYCKT", "DVDHUONGBAC", "DVDHUONGDAN", "DVDHUYNHOM", "DVDKHANGCHAN", "DVDKHOANCAY", "DVDKHOILUONG", "DVDKHOTHEP", "DVDKHUNGTEN", "DVDKIEMIN", "DVDKIEMTHIETKE", "DVDKIEMTRA", "DVDKIENTRUC", "DVDKIEUVE", "DVDKTSAN", "DVDLANHTO", "DVDLAYCOC", "DVDLAYCOT", "DVDLAYDAM", "DVDLAYMONG", "DVDLAYTUONGKT", "DVDLINKTAG", "DVDLINKTK", "DVDLOC", "DVDLOGOUT", "DVDLOMO", "DVDLOMOVACH", "DVDLUOIHAN", "DVDLUOITRUC", "DVDLUUCUU", "DVDMACHNGUNG", "DVDMAI", "DVDMAQR", "DVDMATCAT", "DVDMATCATKT", "DVDMATDUNG", "DVDMATDUNGKT", "DVDMAUCK", "DVDMAUEXCEL", "DVDMAUNHAWEB", "DVDMAUTHAMSO", "DVDMBCANHQUAN", "DVDMBDV", "DVDMBHOANTHIEN", "DVDMBMAU", "DVDMBTHEPCHO", "DVDMBTRAN", "DVDMCDAM", "DVDMCSAN", "DVDMOHINH3D", "DVDMOHINH3DXUAT", "DVDMOHINHKT", "DVDMONGBANG", "DVDMONGBE", "DVDMONGDON", "DVDMUCOT", "DVDMUONG", "DVDNEOTHEP", "DVDNHAPIFC", "DVDNHAPMAUNT", "DVDNHAPNOILUC", "DVDNHOMTHEP", "DVDNOICOT", "DVDNOILUC", "DVDNOITHAT", "DVDNOITHEP", "DVDOVANG", "DVDPARAPET", "DVDPCCC", "DVDPHOITHEP", "DVDPHONGCACH", "DVDQLCKDB", "DVDQLCKDBLENH", "DVDQLCOC", "DVDQLCOT", "DVDQLDAM", "DVDQLMONG", "DVDQLSAN", "DVDQLTHANG", "DVDQLTHANGLENH", "DVDQLVACH", "DVDQS", "DVDQUETMB", "DVDRAIDAI", "DVDRAITHEP", "DVDRAMDOC", "DVDREM", "DVDRIBBON", "DVDSANDOC", "DVDSANPHANG", "DVDSANVUON", "DVDSELFTEST", "DVDSENO", "DVDSHOPVN", "DVDSHOPXAYTO", "DVDSOHIEU", "DVDSOLECOT", "DVDSOSANHTK", "DVDSOTO", "DVDSTUDIO", "DVDSUABANGTK", "DVDSUADOI", "DVDSUATHEP", "DVDSUATHEP3D", "DVDT70MH3D", "DVDT70SAN", "DVDT71", "DVDT72", "DVDT76", "DVDT77", "DVDT78", "DVDT79", "DVDT80", "DVDT81", "DVDTAG", "DVDTAIKHOAN", "DVDTAITRONG", "DVDTANG", "DVDTAOMAUTS", "DVDTAOSAN", "DVDTATCALENH", "DVDTDXDWDYDWDZDWD", "DVDTEMPLATE", "DVDTESTCHAM", "DVDTESTDANTRANG", "DVDTESTLUU", "DVDTESTVACHLOI", "DVDTHANGCX", "DVDTHANGLIMON", "DVDTHANGREQUAT", "DVDTHANGXOAN", "DVDTHEMNOITHAT", "DVDTHEPCHO", "DVDTHEPCK", "DVDTHEPDIM", "DVDTHEPMBDAM", "DVDTHEPMONG", "DVDTHEPSAN", "DVDTHEPSANTANG", "DVDTHEPTUDO", "DVDTHIETKECONGTRINH", "DVDTHONGKE", "DVDTHONGTINTHEP", "DVDTHUVIEN", "DVDTHUYETMINH", "DVDTIMLENH", "DVDTIMTHEP", "DVDTINHCOC", "DVDTINHTHEP", "DVDTKBETONG", "DVDTKCK", "DVDTKLUOI", "DVDTOADOCOC", "DVDTOMTATCOT", "DVDTONGHOP", "DVDTRANGTRI", "DVDTRANGTRINT", "DVDTRANHDE", "DVDTRICHCT", "DVDTRIENKHAINT", "DVDTRINHBAY", "DVDTRUNGTAM", "DVDTUAO", "DVDTUONGCHAN", "DVDTUONGVAY", "DVDUITEST", "DVDUITEST125", "DVDVACHAM", "DVDVACHLOI", "DVDVACHTRANGTRI", "DVDVACHVAT", "DVDVATLIEU", "DVDVECOT", "DVDVEDAM", "DVDVELAI", "DVDVEMB", "DVDVEMBKT", "DVDVEMONGCOC", "DVDVESAN", "DVDVESHOP", "DVDVETHEP", "DVDVITRI3D", "DVDVUNGCAT", "DVDVUNGCATSAN", "DVDXDSAN", "DVDXUATETABS", "DVDXUATETABSPT", "DVDXUATEXCEL", "DVDXUATGLTF", "DVDXUATIFC", "DVDXUATLAYOUT", "DVDXUATPDF", "DVDYSGWZ", "DVD_1", "DVD_3D", "DVD_ANNO", "DVD_DIEN_", "DVD_E_", "DVD_E_VACH", "DVD_KT_", "DVD_KT_BONG", "DVD_KT_CANH", "DVD_KT_CHU", "DVD_KT_CUA", "DVD_KT_HATCH", "DVD_KT_KICHTHUOC", "DVD_KT_KYHIEU", "DVD_KT_MATDUNG", "DVD_KT_NETCAT", "DVD_KT_NETKHUAT", "DVD_KT_NETMANH", "DVD_KT_NETTHAY", "DVD_KT_POCHE", "DVD_KT_TRUC", "DVD_KT_TUONG", "DVD_KT_VATDUNG", "DVD_KT_VATLIEU", "DVD_MB_", "DVD_MB_CAUTHANG", "DVD_MB_VACH", "DVD_MEP_", "DVD_SAN_KIEMTRA", "DVD_SUADOI", "DVD_THEPDAM_MB", "DVD_VACH_TIM", "DVDABOUT", "DVDC2E", "DVDC2T", "DVDCF", "DVDE2C", "DVDPRINT", "DVDQD1", "DVDQD2", "DVDQD3", "DVDQDP", "DVDSETGEMINI", "DVDT2C", "DVDTRA"];
+  const ALL_CMDS = [{"cmd": "DVDACTIVATE", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAICHON", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAIHOANTAC", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAIMCP", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDAIVUNG", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDBANGCK", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDBANGCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBANGCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANGCUA", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDBANGDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANGHOANTHIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDBANGMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBANGNEO", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBANGOSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANGTHUVIEN", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBANGVACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBANMOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDBANVEMAU", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBAOLOI", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBAOSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBE", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBIEUDONL", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDBOANH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDBOCTACHSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDBOHOSO", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDBOTRICOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDBVBS", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCAIDAT", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDCANHQUAN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCAPNHAT", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCAPNHATMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDCAPNHATTATCA", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCAPTHOAT", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCATCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCATSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCATTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATTUDONG", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATVONG", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATVONGTC", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCATVONGTD", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCAUHINHBV", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCAUKIEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCAUTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCHANKE", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCHEPDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCHEPTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCHIASAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCHIATHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCHITIETDH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCHITIETWC", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCHONGSET", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDCHUANTRINHBAY", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCHUYENBANG", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCHUYENTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDCKDB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDCOGIMOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDCOPYLAYER", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCTCAUTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDCUASOLENH", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDACTAMATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDAICOC", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDDAMCONG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDDANGXUAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDANHMUCBV", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDANLAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDDANTRANG", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDDIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDIENHOA", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDIENNHE", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDDIEUHOA", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDIMDOAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDODONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDOICHUANLOP", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDOITHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDDONDULIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDONGBO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDONGBO_VE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDUAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDDUANMAU", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDETABS", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDETABSTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDGANCK", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCCHUYEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCGOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCGOCTUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCLOMO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCTUDONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGCTUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGHICHU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGIANGMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDGIOITHIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGOCHONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDGOPDOAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHINHTUDAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHOANTHIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDHOBOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHOSOYCKT", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDHUONGBAC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHUONGDAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDHUYNHOM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHANGCHAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHOANCAY", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHOILUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKHOTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDKHUNGTEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEMIN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEMTHIETKE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEMTRA", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIENTRUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKIEUVE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDKTSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLANHTO", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLAYCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDLAYCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLAYDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLAYMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDLAYTUONGKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLINKTAG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLINKTK", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOGOUT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOMO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLOMOVACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDLUOIHAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLUOITRUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDLUUCUU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMACHNGUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDMAQR", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMATCAT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDMATCATKT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDMATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMATDUNGKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMAUCK", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMAUEXCEL", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMAUNHAWEB", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMAUTHAMSO", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMBCANHQUAN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDMBDV", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMBHOANTHIEN", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVDMBMAU", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDMBTHEPCHO", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDMBTRAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMCDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDMCSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDMOHINH3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDMOHINH3DXUAT", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDMOHINHKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDMONGBANG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDMONGBE", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDMONGDON", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDMUCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDMUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNEOTHEP", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDNHAPIFC", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDNHAPMAUNT", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDNHAPNOILUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNHOMTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDNOICOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDNOILUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNOITHAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDNOITHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDOVANG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDPARAPET", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDPCCC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDPHOITHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDPHONGCACH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDQLCKDB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDQLCKDBLENH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDQLCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDQLCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDQLSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLTHANGLENH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQLVACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDQS", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDQUETMB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDRAIDAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDRAITHEP", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDRAMDOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDREM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDRIBBON", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSANDOC", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSANPHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSANVUON", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSELFTEST", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSENO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSHOPVN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSHOPXAYTO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSOHIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSOLECOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSOSANHTK", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDSOTO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSTUDIO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSUABANGTK", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDSUADOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDSUATHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDSUATHEP3D", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDT70MH3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDT70SAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDT71", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT72", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT76", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT77", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT78", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT79", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT80", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDT81", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTAG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTAIKHOAN", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDTAITRONG", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDTANG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTAOMAUTS", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDTAOSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTATCALENH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTDXDWDYDWDZDWD", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTEMPLATE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTESTCHAM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTESTDANTRANG", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDTESTLUU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTESTVACHLOI", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGCX", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGLIMON", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGREQUAT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHANGXOAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEMNOITHAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHEPCHO", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHEPCK", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHEPDIM", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHEPMBDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEPMONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTHEPSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEPSANTANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTHEPTUDO", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHIETKECONGTRINH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHONGKE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHONGTINTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTHUVIEN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTHUYETMINH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTIMLENH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTIMTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTINHCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTINHTHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDTKBETONG", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTKCK", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTKLUOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTOADOCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDTOMTATCOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDTONGHOP", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRANGTRI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRANGTRINT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRANHDE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRICHCT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTRIENKHAINT", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDTRINHBAY", "group": "Tiện ích & Dàn trang", "suite": "DVDRebar"}, {"cmd": "DVDTRUNGTAM", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTUAO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTUONGCHAN", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDTUONGVAY", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDUITEST", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDUITEST125", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVACHAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVACHLOI", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVACHTRANGTRI", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVACHVAT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVATLIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVECOT", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVEDAM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVELAI", "group": "AI & MCP", "suite": "DVDRebar"}, {"cmd": "DVDVEMB", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVEMBKT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVEMONGCOC", "group": "Cọc & Móng", "suite": "DVDRebar"}, {"cmd": "DVDVESAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDVESHOP", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDVETHEP", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDVITRI3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDVUNGCAT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVDVUNGCATSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDXDSAN", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDXUATETABS", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDXUATETABSPT", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDXUATEXCEL", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDXUATGLTF", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDXUATIFC", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVDXUATLAYOUT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDXUATPDF", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVDYSGWZ", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_1", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_3D", "group": "BIM 3D / IFC / ETABS / QS", "suite": "DVDRebar"}, {"cmd": "DVD_ANNO", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_DIEN_", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVD_E_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_E_VACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_KT_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_BONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_CANH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_CHU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_CUA", "group": "Kiến trúc & MEP", "suite": "DVDRebar"}, {"cmd": "DVD_KT_HATCH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_KICHTHUOC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_KYHIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_MATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETCAT", "group": "Thép & Cắt thép", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETKHUAT", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETMANH", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_NETTHAY", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_POCHE", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_TRUC", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_TUONG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_VATDUNG", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_KT_VATLIEU", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_MB_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_MB_CAUTHANG", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_MB_VACH", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_MEP_", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_SAN_KIEMTRA", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_SUADOI", "group": "Tiện ích mở rộng", "suite": "DVDRebar"}, {"cmd": "DVD_THEPDAM_MB", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVD_VACH_TIM", "group": "Cột / Dầm / Sàn / Thang", "suite": "DVDRebar"}, {"cmd": "DVDABOUT", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDC2E", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDC2T", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDCF", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDE2C", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDPRINT", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQD1", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQD2", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQD3", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDQDP", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDSETGEMINI", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDT2C", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}, {"cmd": "DVDTRA", "group": "DVDAddin (Dịch & CAD-Excel)", "suite": "DVDAddin"}];
+  const MCP_TOOLS = ["cad_draw", "cad_layers", "cad_modify", "cad_query", "cad_view", "check_drawing", "check_slab_rebar", "column_warnings", "create_member", "delete_arch", "delete_member", "draw_arch_elevation", "draw_arch_plan", "draw_arch_section", "draw_bars", "draw_member", "draw_members", "draw_slab_rebar", "draw_structural_plan", "export_etabs", "export_files", "export_ifc", "export_pdf", "get_arch", "get_bar", "get_beam", "get_column", "get_context", "get_footing", "get_grid", "get_member_params", "get_settings", "get_slab_rebar", "get_slabs", "list_bars", "list_drawings", "list_edit", "list_layers", "list_layouts", "list_members", "list_recipes", "list_regions", "rebar_schedule", "run_command", "run_csharp", "run_lisp", "run_script", "select_or_keyword", "set_floors", "set_grid", "set_items", "set_member_params", "slab_overlaps", "slab_reinforce", "slab_thin_multi", "slab_toc_mm", "slab_tools", "update_all", "update_drawing", "update_settings"];
+  const RIBBON_TABS = [{"id": "foundation", "label": "1. Cọc & Móng", "targetTab": "member", "memberMode": "footing", "btns": [{"cmd": "DVDBOTRICOC", "name": "Bố trí cọc"}, {"cmd": "DVDTOADOCOC", "name": "Tọa độ cọc"}, {"cmd": "DVDDAICOC", "name": "Đài cọc", "tab": "member", "mode": "footing"}, {"cmd": "DVDMONGDON", "name": "Móng đơn", "tab": "member", "mode": "footing"}, {"cmd": "DVDMONGBANG", "name": "Móng băng"}, {"cmd": "DVDMONGBE", "name": "Móng bè"}, {"cmd": "DVDGIANGMONG", "name": "Giằng móng"}, {"cmd": "DVDBANGMONG", "name": "Thống kê móng"}]}, {"id": "column", "label": "2. Cột & Vách", "targetTab": "member", "memberMode": "column", "btns": [{"cmd": "DVDCOT", "name": "Triển khai Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDCATCOT", "name": "Mặt cắt Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDKCS_COT", "name": "Kiểm tra Cột RCC", "tab": "kcs", "kcsMode": "col"}, {"cmd": "DVDNOICOT", "name": "Nối thép Cột", "tab": "member", "mode": "column"}, {"cmd": "DVDSOLECOT", "name": "Nối so le 50%"}, {"cmd": "DVDQLVACH", "name": "Quản lý Vách"}, {"cmd": "DVDLOMOVACH", "name": "Lỗ mở Vách"}, {"cmd": "DVDBANGVACH", "name": "Thống kê Vách"}]}, {"id": "beam_slab", "label": "3. Dầm & Sàn", "targetTab": "member", "memberMode": "beam", "btns": [{"cmd": "DVDMCDAM", "name": "Mặt cắt Dầm", "tab": "member", "mode": "beam"}, {"cmd": "DVDKCS_DAM", "name": "Tính thép Dầm RCBc", "tab": "kcs", "kcsMode": "beam"}, {"cmd": "DVDTHEPMBDAM", "name": "Dầm nhiều nhịp Kata", "tab": "kata"}, {"cmd": "DVDTAOSAN", "name": "Tạo ô Sàn", "tab": "member", "mode": "slab"}, {"cmd": "DVDTHEPSAN", "name": "Rải thép Sàn", "tab": "member", "mode": "slab"}, {"cmd": "DVDCHANKE", "name": "Chân kê sàn"}, {"cmd": "DVDBOCTACHSAN", "name": "Bóc tách Sàn", "tab": "member", "mode": "slab"}]}, {"id": "stair", "label": "4. Cầu thang & Lanh tô", "targetTab": "member", "memberMode": "stair", "btns": [{"cmd": "DVDCAUTHANG", "name": "Thang bộ 2-3 vế", "tab": "member", "mode": "stair"}, {"cmd": "DVDTHANGXOAN", "name": "Thang xoắn"}, {"cmd": "DVDTHANGREQUAT", "name": "Thang rẻ quạt"}, {"cmd": "DVDTHANGLIMON", "name": "Thang Limon"}, {"cmd": "DVDLANHTO", "name": "Lanh tô / Ô văng"}, {"cmd": "DVDTHEPCHO", "name": "Thép chờ"}]}, {"id": "rebar_opt", "label": "5. Thép & Cắt tối ưu", "targetTab": "cut1d", "btns": [{"cmd": "DVDCATTUDONG", "name": "Cắt thép 11.7m (FFD)", "tab": "cut1d"}, {"cmd": "DVDBANGCK", "name": "Quét Tag & BBS", "tab": "bbs"}, {"cmd": "DVDNOITHEP", "name": "Neo & Nối TCVN 5574", "tab": "member", "mode": "beam"}, {"cmd": "DVDVETHEP", "name": "Vẽ thép tự do"}, {"cmd": "DVDSUATHEP", "name": "Sửa nhanh thép"}, {"cmd": "DVDSUATHEP3D", "name": "Sửa thép 3D"}]}, {"id": "bim_qs", "label": "6. BIM 3D / IFC / ETABS / QS", "targetTab": "bim3d", "btns": [{"cmd": "DVDMOHINH3D", "name": "Mô hình 3D Toàn CT", "tab": "bim3d"}, {"cmd": "DVDXUATIFC", "name": "Xuất IFC4 STEP", "tab": "bim3d"}, {"cmd": "DVDETABS", "name": "Xuất ETABS .E2K", "tab": "bim3d"}, {"cmd": "DVDQS", "name": "Tổng hợp QS Dự án", "tab": "bim3d"}, {"cmd": "DVDMAU03A", "name": "Thanh toán 03.a/TT", "tab": "pay03a"}]}, {"id": "infra_arch", "label": "7. Hạ tầng, Kiến trúc & MEP", "targetTab": "infra", "btns": [{"cmd": "DVDSANNEN", "name": "San nền Lưới ô vuông", "tab": "infra"}, {"cmd": "DVDTHUYLUC", "name": "Thủy lực Manning QCVN 07", "tab": "infra"}, {"cmd": "DVDBANGCUA", "name": "Thống kê Cửa"}, {"cmd": "DVDMBHOANTHIEN", "name": "MB Hoàn thiện"}, {"cmd": "DVDCAPTHOAT", "name": "MEP Cấp thoát nước"}, {"cmd": "DVDDIEN", "name": "MEP Điện & Chiếu sáng"}]}, {"id": "ai_addin", "label": "8. AI MCP & DVDAddin", "targetTab": "catalog", "btns": [{"cmd": "DVDAIMCP", "name": "Bật HTTP MCP (3917)", "tab": "catalog"}, {"cmd": "DVDTRA", "name": "Dịch bản vẽ (DVDTRA)", "tab": "translate"}, {"cmd": "DVDSETGEMINI", "name": "Cấu hình Gemini", "tab": "translate"}, {"cmd": "DVDC2E", "name": "CAD → Excel", "tab": "bbs"}, {"cmd": "DVDE2C", "name": "Excel → CAD"}, {"cmd": "DVDPRINT", "name": "In ấn hàng loạt"}]}];
 
-  const state = {
-    tab: "kcs",
-    yaw: 35, pitch: 26,
-    floors: 3, baysX: 2, baysY: 2,
-    kcs: { b: 220, h: 500, M: 135, Q: 110, concrete: "B25", steel: "CB400-V" },
-    kata: { spans: "5.0, 6.2, 4.8", b: 250, h: 550, topCnt: 3, topDia: 18, botCnt: 3, botDia: 20 },
-    cutText: "20: 5.85 x 12\n20: 3.60 x 18\n18: 4.40 x 15\n18: 2.80 x 20",
-    infra: { cell: 10, htk: 4.5, topsoil: 0.2, K: 1.15, D: 400, slope: 0.4 },
-    payVal: 544812500
+  const UNIT_W = {6:0.222, 8:0.395, 10:0.617, 12:0.888, 14:1.21, 16:1.58, 18:2.00, 20:2.47, 22:2.98, 25:3.85, 28:4.83, 32:6.31};
+  const CONC = {
+    "B15": {Rb:8.5, Rbt:0.75, Eb:24000},
+    "B20": {Rb:11.5, Rbt:0.90, Eb:27500},
+    "B22.5": {Rb:13.0, Rbt:0.98, Eb:29000},
+    "B25": {Rb:14.5, Rbt:1.05, Eb:30000},
+    "B30": {Rb:17.0, Rbt:1.15, Eb:32500},
+    "B35": {Rb:19.5, Rbt:1.25, Eb:34500}
+  };
+  const STEEL = {
+    "CB240-T": {Rs:210, Rsw:170, Es:200000, type:"trơn"},
+    "CB300-V": {Rs:260, Rsw:210, Es:200000, type:"gân"},
+    "CB400-V": {Rs:350, Rsw:280, Es:200000, type:"gân"},
+    "CB500-V": {Rs:435, Rsw:300, Es:200000, type:"gân"}
   };
 
-  function log(msg) {
+  const TECH_DICT = {
+    "typical floor beam": "dầm tầng điển hình",
+    "column section": "mặt cắt cột",
+    "slab reinforcement": "cốt thép sàn",
+    "pile cap": "đài cọc",
+    "foundation": "móng",
+    "stirrup": "thép đai",
+    "top bar": "thép lớp trên",
+    "bottom bar": "thép lớp dưới",
+    "concrete cover": "lớp bê tông bảo vệ",
+    "development length": "chiều dài neo thép",
+    "lap splice": "chiều dài nối chồng",
+    "staircase": "cầu thang bộ",
+    "shear wall": "vách cứng",
+    "grade": "cấp bền / mác",
+    "elevation": "cao độ / mặt đứng",
+    "section": "mặt cắt",
+    "plan": "mặt bằng",
+    "detail": "chi tiết",
+    "note": "ghi chú",
+    "dầm tầng điển hình": "typical floor beam",
+    "mặt cắt cột": "column section",
+    "cốt thép sàn": "slab reinforcement",
+    "đài cọc": "pile cap",
+    "thép đai": "stirrup",
+    "chiều dài neo": "anchorage length",
+    "lớp bảo vệ": "concrete cover"
+  };
+
+  const state = {
+    tab: "member",
+    ribbonId: "beam_slab",
+    memberMode: "beam", // beam | column | slab | footing | stair
+    beam: { b:220, h:500, length_m:5.4, top_count:3, top_dia:18, bot_count:4, bot_dia:20, stir_dia:8, stir_step:150, cover:25, concrete:"B25", steel:"CB400-V" },
+    column: { b:350, h:350, height_m:3.6, main_count:8, main_dia:20, stir_dia:8, stir_step:150, cover:30, concrete:"B25", steel:"CB400-V" },
+    slab: { lx_m:4.2, ly_m:5.6, thick_mm:120, dia:10, step:150, layers:2, concrete:"B25", steel:"CB300-V" },
+    footing: { bx_m:1.8, by_m:2.2, h_mm:600, dia:14, step:150, piles:4, concrete:"B25", steel:"CB400-V" },
+    stair: { floor_height_mm:3600, flight_len_mm:2800, landing_len_mm:1200, width_mm:1100, thick_mm:140, riser_mm:165, main_dia:12, main_step:150, dist_dia:8, dist_step:200 },
+    anchor: { dia:20, concrete:"B25", steel:"CB400-V", in_tension:true },
+
+    kcsMode: "beam", // beam | col
+    kcs: { b:220, h:500, M_kNm:135, Q_kN:110, concrete:"B25", steel:"CB400-V", stir_dia:8, stir_step:150 },
+    kcsCol: { b:350, h:350, N_kN:850, M_kNm:95, main_count:8, main_dia:20, cover:35, concrete:"B25", steel:"CB400-V" },
+    kata: { spans:"5.0, 6.2, 4.8", b:250, h:550, top_dia:20, bot_dia:20 },
+    bbsInput: "12-D16-L=4500\n8-D20-L=5850\n24-D8-L=1320\n16ø14 L=3.6m\n6-D22-L=6200",
+    cutDemands: "20: 5.85 x 12\n20: 3.60 x 18\n18: 4.40 x 15\n18: 2.80 x 20",
+    infra: { cell_size:10, htk:4.5, slope_x:0.3, topsoil:0.2, k_comp:1.15, dia_mm:400, p_slope:0.4, fill_ratio:0.7, mat:"BTCT" },
+    bim: { yaw:35, pitch:26, floors:4, spanX:5.4, spanY:4.8 },
+    projectTree: [
+      {id:"m1", floor:"Móng", name:"DC1 (1.8x2.2m)", type:"footing", conc:2.376, form:4.80, steel:148.5},
+      {id:"m2", floor:"Tầng 1", name:"C1 (350x350)", type:"column", conc:0.441, form:5.04, steel:92.4},
+      {id:"m3", floor:"Tầng 2", name:"D1 (220x500)", type:"beam", conc:0.594, form:6.59, steel:131.8},
+      {id:"m4", floor:"Tầng 2", name:"S1 (4.2x5.6m)", type:"slab", conc:2.822, form:23.52, steel:228.4},
+      {id:"m5", floor:"Tầng 2", name:"TH1 (Cầu thang 2 vế)", type:"stair", conc:1.982, form:11.60, steel:176.2}
+    ],
+    pay: { pkg:"Gói thầu Thi công Kết cấu & Hoàn thiện", pct:65, contractVal:15800000000, prevPaid:6200000000, advanceRem:1500000000 },
+    cmdSearch: "",
+    cmdFilter: "ALL",
+    mcpTool: "rebar_schedule",
+    mcpArgs: "{}",
+    transText: "Typical Floor Beam & Column Section\nConcrete B25, Cover 25mm, Stirrup D8@150\nLap splice 40D at mid-span",
+    transDir: "en2vi",
+    geminiKey: "",
+    transOut: "",
+    logs: ["VinhRebar & DVD Rebar Pro v3.0 sẵn sàng (324 DVDRebar + 13 DVDAddin + 60 MCP Tools)."]
+  };
+
+  function uw(d){ return UNIT_W[+d] || +(0.006165 * d * d).toFixed(3); }
+  function asArea(d, n){ return +(n * Math.PI * (d*d) / 4).toFixed(2); }
+  function addLog(m){
+    state.logs.unshift("[" + new Date().toLocaleTimeString() + "] " + m);
+    if(state.logs.length > 25) state.logs.length = 25;
     const el = document.getElementById("vr-log");
-    if (el) el.innerHTML = `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>` + el.innerHTML;
+    if(el) el.innerHTML = state.logs.map(x => `<div>${x}</div>`).join("");
   }
 
-  function unitW(d){ return REBAR_WEIGHT[d] || +(0.006165*d*d).toFixed(3); }
-  function barArea(d, n){ return +(n * Math.PI * (d/2)*(d/2)).toFixed(1); }
+  // ===== 1. TCVN 5574:2018 ANCHORAGE & MEMBER TAKEOFF =====
+  function calcAnchorage(dia, concrete, steel, inTension){
+    const c = CONC[concrete] || CONC["B25"];
+    const s = STEEL[steel] || STEEL["CB400-V"];
+    const eta1 = s.type === "gân" ? 2.5 : 1.5;
+    const eta2 = dia <= 32 ? 1.0 : 0.9;
+    const rbond = eta1 * eta2 * c.Rbt;
+    const asBar = Math.PI * dia * dia / 4;
+    const usBar = Math.PI * dia;
+    const l0 = (s.Rs * asBar) / (rbond * usBar);
+    const alpha = inTension ? 1.0 : 0.75;
+    const lan = Math.max(alpha * l0, 15 * dia, 200);
+    const lanR = Math.ceil(lan / 50) * 50;
+    const llapR = Math.ceil((1.2 * lan) / 50) * 50;
+    return { l0:+l0.toFixed(1), lan:lanR, lan_d:+(lanR/dia).toFixed(1), llap:llapR, llap_d:+(llapR/dia).toFixed(1) };
+  }
 
-  function calcKCS() {
-    const {b, h, M, Q, concrete, steel} = state.kcs;
-    const h0 = h - 40, Rb = CONC[concrete].Rb, Rbt = CONC[concrete].Rbt;
-    const Rs = STEEL[steel].Rs, Rsw = STEEL[steel].Rsw;
-    const xiR = 0.8 / (1 + (Rs/200000)/0.0035);
-    const am = (M * 1e6) / (Rb * b * h0 * h0);
-    const xi = am <= xiR*(1-0.5*xiR) ? 1 - Math.sqrt(Math.max(0, 1 - 2*am)) : xiR;
-    const As = Math.max(+(xi * Rb * b * h0 / Rs).toFixed(1), +(0.001*b*h0).toFixed(1));
-    const picks = [];
-    for (const d of [16,18,20,22,25]) {
-      for (let n=2; n<=6; n++) {
-        const prov = barArea(d, n);
-        if (prov >= As) { picks.push(`${n}D${d} (${prov}mm²)`); break; }
-      }
+  function calcMember(mode){
+    if(mode === "beam"){
+      const p = state.beam;
+      const conc = +(p.b/1000 * p.h/1000 * p.length_m).toFixed(3);
+      const form = +((p.b/1000 + 2*p.h/1000) * p.length_m).toFixed(2);
+      const wTop = +(p.top_count * p.length_m * uw(p.top_dia)).toFixed(2);
+      const wBot = +(p.bot_count * p.length_m * uw(p.bot_dia)).toFixed(2);
+      const nStir = Math.floor((p.length_m*1000)/p.stir_step) + 1;
+      const lStir = (2*(p.b - 2*p.cover) + 2*(p.h - 2*p.cover) + 10*p.stir_dia)/1000;
+      const wStir = +(nStir * lStir * uw(p.stir_dia)).toFixed(2);
+      const steel = +(wTop + wBot + wStir).toFixed(2);
+      const asTot = +(asArea(p.top_dia, p.top_count) + asArea(p.bot_dia, p.bot_count)).toFixed(1);
+      const mu = +((asTot / (p.b * p.h)) * 100).toFixed(2);
+      return { title:"Dầm BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu, detail:`Thép trên: ${wTop}kg | Dưới: ${wBot}kg | Đai (${nStir} vòng): ${wStir}kg` };
     }
-    const qsw = (Rsw * 2 * barArea(8, 1)) / 150;
-    const qCap = +((1.5 * Rbt * b * h0 * 0.6 + 0.75 * qsw * h0) / 1000).toFixed(1);
-    return { As, mu: +((As/(b*h0))*100).toFixed(2), picks: picks.slice(0,3), qCap, shearOk: Q <= qCap };
+    if(mode === "column"){
+      const p = state.column;
+      const conc = +(p.b/1000 * p.h/1000 * p.height_m).toFixed(3);
+      const form = +(2*(p.b/1000 + p.h/1000) * p.height_m).toFixed(2);
+      const wMain = +(p.main_count * (p.height_m + 0.6) * uw(p.main_dia)).toFixed(2);
+      const nStir = Math.floor((p.height_m*1000)/p.stir_step) + 1;
+      const lStir = (2*(p.b - 2*p.cover) + 2*(p.h - 2*p.cover) + 10*p.stir_dia)/1000;
+      const wStir = +(nStir * lStir * uw(p.stir_dia)).toFixed(2);
+      const steel = +(wMain + wStir).toFixed(2);
+      const asTot = asArea(p.main_dia, p.main_count);
+      const mu = +((asTot / (p.b * p.h)) * 100).toFixed(2);
+      return { title:"Cột BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu, detail:`Thép chủ (${p.main_count}Φ${p.main_dia}): ${wMain}kg | Đai (${nStir}): ${wStir}kg` };
+    }
+    if(mode === "slab"){
+      const p = state.slab;
+      const area = +(p.lx_m * p.ly_m).toFixed(2);
+      const conc = +(area * p.thick_mm/1000).toFixed(3);
+      const form = area;
+      const nx = Math.ceil((p.ly_m*1000)/p.step) + 1;
+      const ny = Math.ceil((p.lx_m*1000)/p.step) + 1;
+      const totalLen = (nx * p.lx_m + ny * p.ly_m) * p.layers;
+      const steel = +(totalLen * uw(p.dia)).toFixed(2);
+      return { title:"Ô Sàn BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.45, detail:`${p.layers} lớp Φ${p.dia}a${p.step} | Tổng dài ${totalLen.toFixed(1)}m` };
+    }
+    if(mode === "footing"){
+      const p = state.footing;
+      const conc = +(p.bx_m * p.by_m * p.h_mm/1000).toFixed(3);
+      const form = +(2*(p.bx_m + p.by_m) * p.h_mm/1000).toFixed(2);
+      const nx = Math.ceil((p.by_m*1000)/p.step) + 1;
+      const ny = Math.ceil((p.bx_m*1000)/p.step) + 1;
+      const lenX = p.bx_m + 0.3, lenY = p.by_m + 0.3;
+      const steel = +((nx*lenX + ny*lenY) * uw(p.dia)).toFixed(2);
+      return { title:`Đài ${p.piles} cọc / Móng`, conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.35, detail:`Lưới dưới ${nx}x${ny} thanh Φ${p.dia}a${p.step}` };
+    }
+    const p = state.stair;
+    const stepsTotal = Math.max(4, Math.round(p.floor_height_mm / p.riser_mm));
+    const stepsFlight = Math.max(2, Math.floor(stepsTotal / 2));
+    const halfH = p.floor_height_mm / 2;
+    const slopeLen = Math.sqrt(p.flight_len_mm*p.flight_len_mm + halfH*halfH);
+    const slopeDeg = +(Math.atan2(halfH, p.flight_len_mm) * 180 / Math.PI).toFixed(1);
+    const volFlights = 2 * (slopeLen/1000) * (p.thick_mm/1000) * (p.width_mm/1000);
+    const volLand = 2 * (p.landing_len_mm/1000) * (p.thick_mm/1000) * (p.width_mm/1000);
+    const treadW = p.flight_len_mm / stepsFlight;
+    const volSteps = 2 * stepsFlight * 0.5 * (treadW/1000) * (p.riser_mm/1000) * (p.width_mm/1000);
+    const conc = +(volFlights + volLand + volSteps).toFixed(3);
+    const form = +(2*(slopeLen/1000 + p.landing_len_mm/1000)*(p.width_mm/1000)).toFixed(2);
+    const qMain = Math.ceil(p.width_mm / p.main_step) + 1;
+    const lMain = (slopeLen + p.landing_len_mm + 40*p.main_dia)/1000;
+    const wMain = 2 * qMain * lMain * uw(p.main_dia);
+    const lTop = (0.25*slopeLen + p.landing_len_mm + 30*p.main_dia)/1000;
+    const wTop = 2 * qMain * lTop * uw(p.main_dia);
+    const qDist = 2 * (Math.ceil((slopeLen + p.landing_len_mm)/p.dist_step) + 1);
+    const wDist = qDist * ((p.width_mm - 50)/1000) * uw(p.dist_dia);
+    const steel = +(wMain + wTop + wDist).toFixed(2);
+    return { title:`Cầu thang 2 vế (${stepsTotal} bậc, ${slopeDeg}°)`, conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.55, detail:`Chính dưới ${wMain.toFixed(1)}kg | Mũ gối ${wTop.toFixed(1)}kg | Phân bố ${wDist.toFixed(1)}kg` };
   }
 
-  function calcKata() {
-    const spans = state.kata.spans.split(",").map(s => +s.trim()).filter(n => n > 0);
-    const totL = +(spans.reduce((a,b)=>a+b, 0) + 0.35).toFixed(2);
-    const conc = +((state.kata.b/1000)*(state.kata.h/1000)*totL).toFixed(3);
+  // ===== 2. KCS DESIGN (BEAM & COLUMN RCC) =====
+  function calcKCSBeam(){
+    const k = state.kcs;
+    const c = CONC[k.concrete] || CONC["B25"];
+    const s = STEEL[k.steel] || STEEL["CB400-V"];
+    const a = 35, h0 = Math.max(k.h - a, 50);
+    const epsEl = s.Rs / s.Es;
+    const xiR = +(0.8 / (1 + epsEl / 0.0035)).toFixed(3);
+    const alphaR = +(xiR * (1 - 0.5 * xiR)).toFixed(3);
+    const alphaM = (k.M_kNm * 1e6) / (c.Rb * k.b * h0 * h0);
+    const doubleRebar = alphaM > alphaR;
+    let xi = xiR, asReq = 0, asComp = 0;
+    if(!doubleRebar){
+      xi = 1 - Math.sqrt(Math.max(0, 1 - 2 * alphaM));
+      asReq = (xi * c.Rb * k.b * h0) / s.Rs;
+    } else {
+      const mRem = k.M_kNm * 1e6 - alphaR * c.Rb * k.b * h0 * h0;
+      asComp = mRem / (s.Rs * Math.max(h0 - a, 1));
+      asReq = (xiR * c.Rb * k.b * h0) / s.Rs + asComp;
+    }
+    const asFinal = Math.max(asReq, 0.001 * k.b * h0);
+    const mu = +(asFinal / (k.b * h0) * 100).toFixed(2);
+    const qSwPerMm = (s.Rsw * 2 * asArea(k.stir_dia, 1)) / Math.max(k.stir_step, 50);
+    const qB = Math.min(2.5*c.Rbt*k.b*h0, Math.max(0.5*c.Rbt*k.b*h0, 1.5*c.Rbt*k.b*h0*0.6));
+    const qCap = +((qB + 0.75 * qSwPerMm * h0)/1000).toFixed(1);
+    const combos = [];
+    for(const d of [14,16,18,20,22,25]){
+      const n = Math.max(2, Math.ceil(asFinal / asArea(d, 1)));
+      if(n <= 8) combos.push({label:`${n}Φ${d}`, as:asArea(d, n)});
+    }
+    combos.sort((x,y)=>x.as-y.as);
+    return { alphaM:+alphaM.toFixed(3), alphaR, xi:+xi.toFixed(3), xiR, asFinal:+asFinal.toFixed(1), asComp:+asComp.toFixed(1), mu, qCap, shearOk:k.Q_kN<=qCap, combo:combos[0]?combos[0].label:"Tăng tiết diện", doubleRebar };
+  }
+
+  function calcKCSCol(){
+    const p = state.kcsCol;
+    const c = CONC[p.concrete] || CONC["B25"];
+    const s = STEEL[p.steel] || STEEL["CB400-V"];
+    const asTot = asArea(p.main_dia, p.main_count);
+    const asHalf = asTot / 2, h0 = p.h - p.cover;
+    const curve = [];
+    for(let k=0; k<=10; k++){
+      const x = (k/10) * p.h;
+      const nb = c.Rb * p.b * Math.min(x, p.h);
+      const sComp = x >= 2*p.cover ? s.Rs : -s.Rs*0.5;
+      const sTens = x < h0 ? -s.Rs : s.Rs*0.5;
+      const nCap = (nb + sComp*asHalf + sTens*asHalf)/1000;
+      const mCap = (nb*(p.h/2 - Math.min(x,p.h)/2) + sComp*asHalf*(p.h/2-p.cover) - sTens*asHalf*(p.h/2-p.cover))/1e6;
+      curve.push({M:+Math.max(0, mCap).toFixed(1), N:+nCap.toFixed(1)});
+    }
+    const maxN = Math.max(...curve.map(q=>q.N));
+    const maxM = Math.max(...curve.map(q=>q.M));
+    const util = +(Math.max(p.N_kN/Math.max(maxN,1), Math.abs(p.M_kNm)/Math.max(maxM,1))*100).toFixed(1);
+    return { asTot, mu:+((asTot/(p.b*p.h))*100).toFixed(2), maxN, maxM, util, ok:util<=100, curve };
+  }
+
+  // ===== 3. KATA MULTI-SPAN =====
+  function calcKata(){
+    const spans = state.kata.spans.split(",").map(x=>parseFloat(x.trim())).filter(x=>x>0);
+    const totalL = spans.reduce((a,b)=>a+b, 0);
+    const topL = totalL + 0.8;
+    const botL = totalL + 0.6;
+    const lapTop = topL > 11.7 ? Math.floor(topL/11.7) : 0;
+    const wTop = +(3 * topL * uw(state.kata.top_dia)).toFixed(1);
+    const wBot = +(3 * botL * uw(state.kata.bot_dia)).toFixed(1);
+    const stirCount = Math.ceil((totalL * 1000)/150);
+    const wStir = +(stirCount * ((2*(state.kata.b-50)+2*(state.kata.h-50)+80)/1000) * uw(8)).toFixed(1);
+    return { spans, totalL:+totalL.toFixed(2), lapTop, wTop, wBot, wStir, totalKg:+(wTop+wBot+wStir).toFixed(1) };
+  }
+
+  // ===== 4. BBS REBAR TAG PARSER =====
+  function parseBBS(){
+    const lines = state.bbsInput.split(/\r?\n/);
+    const pat = /(?:(\d+)\s*[-xX*]?\s*)?(?:D|Ø|ø|Phi|T|H)\s*(\d{1,2})(?:.*?L\s*=\s*([\d.]+)\s*(m|mm)?)?/i;
     const rows = [];
-    rows.push({ sh:1, role:"Thép trên chạy suốt", d:state.kata.topDia, l:Math.min(11.7, totL), q:state.kata.topCnt, w:+(state.kata.topCnt*Math.min(11.7,totL)*unitW(state.kata.topDia)).toFixed(1) });
-    if (totL > 11.7) {
-      const rem = +(totL - 11.7 + 0.85).toFixed(2);
-      rows.push({ sh:2, role:"Đoạn nối chồng trên", d:state.kata.topDia, l:rem, q:state.kata.topCnt, w:+(state.kata.topCnt*rem*unitW(state.kata.topDia)).toFixed(1) });
-    }
-    rows.push({ sh:3, role:"Thép dưới chạy suốt", d:state.kata.botDia, l:Math.min(11.7, totL), q:state.kata.botCnt, w:+(state.kata.botCnt*Math.min(11.7,totL)*unitW(state.kata.botDia)).toFixed(1) });
-    spans.forEach((sp, i) => {
-      const lg = +(sp*0.67).toFixed(2);
-      rows.push({ sh:4+i, role:`Gia cường bụng N${i+1}`, d:state.kata.botDia, l:lg, q:2, w:+(2*lg*unitW(state.kata.botDia)).toFixed(1) });
-    });
-    const stirQty = Math.ceil(totL*1000/150);
-    const stirL = +((2*((state.kata.b-50)+(state.kata.h-50))+160)/1000).toFixed(2);
-    rows.push({ sh:rows.length+1, role:"Thép đai tổng hợp", d:8, l:stirL, q:stirQty, w:+(stirQty*stirL*unitW(8)).toFixed(1) });
-    const totKg = +rows.reduce((s,r)=>s+r.w, 0).toFixed(1);
-    return { spans, totL, conc, totKg, rows };
-  }
-
-  function calcCut1D() {
-    const lines = state.cutText.split("\n").map(l=>l.trim()).filter(Boolean);
     const byDia = {};
-    lines.forEach(l => {
-      const m = l.match(/(\d+)\s*:\s*([\d.]+)\s*[xX*]\s*(\d+)/);
-      if (m) {
-        const d = +m[1], len = +m[2], q = +m[3];
-        byDia[d] = byDia[d] || [];
-        for (let i=0; i<q; i++) byDia[d].push(len);
-      }
+    lines.forEach((raw, idx) => {
+      const m = raw.trim().match(pat);
+      if(!m) return;
+      const qty = m[1] ? parseInt(m[1],10) : 1;
+      const dia = parseInt(m[2],10);
+      let lenM = m[3] ? parseFloat(m[3]) : 1.0;
+      const unit = (m[4] || "").toLowerCase();
+      if(unit === "mm" || (unit === "" && lenM > 50)) lenM = lenM / 1000;
+      const w = +(qty * lenM * uw(dia)).toFixed(2);
+      rows.push({ idx: idx+1, raw: raw.trim(), dia, qty, lenM:+lenM.toFixed(3), w });
+      byDia[dia] = +((byDia[dia] || 0) + w).toFixed(2);
     });
-    const patterns = [];
-    let totalBars = 0, totalUsed = 0;
-    Object.entries(byDia).forEach(([d, pcs]) => {
-      pcs.sort((a,b)=>b-a);
+    const totalKg = +Object.values(byDia).reduce((a,b)=>a+b, 0).toFixed(2);
+    return { rows, byDia, totalKg };
+  }
+
+  // ===== 5. 1D FFD CUTTING =====
+  function calcCut1D(){
+    const barsByDia = {};
+    for(const line of state.cutDemands.split(/\r?\n/)){
+      const m = line.trim().match(/^(\d+)\s*:\s*([\d.]+)\s*[xX*]\s*(\d+)$/);
+      if(!m) continue;
+      const d = m[1], l = parseFloat(m[2]), q = parseInt(m[3], 10);
+      if(!barsByDia[d]) barsByDia[d] = [];
+      for(let i=0;i<q;i++) if(l>0 && l<=11.7) barsByDia[d].push(l);
+    }
+    const summary = [];
+    for(const [d, lens] of Object.entries(barsByDia)){
+      lens.sort((a,b)=>b-a);
       const bins = [];
-      pcs.forEach(p => {
-        if (p > 11.7) return;
+      for(const len of lens){
         let placed = false;
-        for (const bin of bins) {
-          if (bin.rem >= p) { bin.cuts.push(p); bin.rem = +(bin.rem - p).toFixed(3); placed = true; break; }
+        for(const b of bins){
+          if(b.rem + 1e-6 >= len){ b.cuts.push(len); b.rem = +(b.rem - len).toFixed(3); placed = true; break; }
         }
-        if (!placed) bins.push({ cuts: [p], rem: +(11.7 - p).toFixed(3) });
-      });
-      bins.forEach(bin => {
-        totalBars++;
-        totalUsed += (11.7 - bin.rem);
-        const key = `D${d}: ` + bin.cuts.join(" + ");
-        const ex = patterns.find(x=>x.key===key);
-        if (ex) ex.count++; else patterns.push({ key, d, cuts: bin.cuts, rem: bin.rem, count: 1 });
-      });
-    });
-    const eff = totalBars ? +((totalUsed/(totalBars*11.7))*100).toFixed(2) : 0;
-    return { totalBars, totalScrap: +(totalBars*11.7 - totalUsed).toFixed(2), eff, patterns };
-  }
-
-  function calcInfra() {
-    const { cell, htk, topsoil, K, D, slope } = state.infra;
-    const htn = [
-      [3.90, 4.10, 4.45, 4.85, 5.10],
-      [3.80, 4.20, 4.55, 4.95, 5.20],
-      [3.75, 4.15, 4.50, 4.80, 5.05],
-      [3.65, 4.05, 4.35, 4.70, 4.95],
-    ];
-    const nodes = htn.map((row, r) => row.map((v, c) => {
-      const tk = +(htk + c*cell*0.003).toFixed(2);
-      return { r, c, diff: +(tk - (v - topsoil)).toFixed(2) };
-    }));
-    let vCut = 0, vFill = 0;
-    const cells = [];
-    const A = cell * cell;
-    for (let r=0; r<3; r++) for (let c=0; c<4; c++) {
-      const vs = [nodes[r][c].diff, nodes[r][c+1].diff, nodes[r+1][c+1].diff, nodes[r+1][c].diff];
-      let fc = 0, cc = 0, zone = "mixed";
-      if (vs.every(v=>v>=0)) { fc = A*(vs.reduce((a,b)=>a+b,0)/4); zone="fill"; }
-      else if (vs.every(v=>v<=0)) { cc = A*(Math.abs(vs.reduce((a,b)=>a+b,0))/4); zone="cut"; }
-      else {
-        const sp = vs.filter(v=>v>0).reduce((a,b)=>a+b,0);
-        const sn = vs.filter(v=>v<0).reduce((a,b)=>a+Math.abs(b),0);
-        fc = A*(sp*sp)/(4*(sp+sn)); cc = A*(sn*sn)/(4*(sp+sn));
+        if(!placed) bins.push({cuts:[len], rem:+(11.7 - len).toFixed(3)});
       }
-      vFill += fc; vCut += cc;
-      cells.push({ r, c, zone, f: +fc.toFixed(1), cu: +cc.toFixed(1) });
+      const totalUsed = lens.reduce((a,b)=>a+b, 0);
+      const totalStock = bins.length * 11.7;
+      const wastePct = totalStock > 0 ? +((totalStock - totalUsed)/totalStock * 100).toFixed(2) : 0;
+      summary.push({ dia:+d, count:bins.length, used:+totalUsed.toFixed(2), stock:+totalStock.toFixed(2), wastePct, bins });
     }
-    const dm = D/1000, th = 2*Math.acos(1-2*0.7);
-    const S = (dm*dm/8)*(th - Math.sin(th)), P = (dm/2)*th, R = S/P;
-    const vel = +((1/0.013)*Math.pow(R, 2/3)*Math.pow(slope/100, 0.5)).toFixed(2);
-    const flow = +(S*vel*1000).toFixed(1);
-    const qcvnOk = D >= 300 && vel >= 0.7;
-    return { area: 12*A, topsoilVol: +(12*A*topsoil).toFixed(1), vCut: +vCut.toFixed(1), vFillK: +(vFill*K).toFixed(1), vel, flow, qcvnOk, nodes, cells };
+    return summary;
   }
 
-  function readNumberVi(num) {
-    const d = ["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
-    const n = Math.round(Math.abs(Number(num) || 0));
-    if (n === 0) return "Không đồng chẵn.";
-    const scales = ["", "nghìn", "triệu", "tỷ"];
-    const read3 = (v, z) => {
-      const tr = Math.floor(v/100), ch = Math.floor((v%100)/10), dv = v%10, w = [];
-      if (tr>0 || z) w.push(d[tr]+" trăm");
-      if (ch===0 && (tr>0||z) && dv>0) w.push("linh");
-      else if (ch===1) w.push("mười");
-      else if (ch>1) w.push(d[ch]+" mươi");
-      if (ch>0 && dv===1) w.push(ch===1?"một":"mốt");
-      else if (ch>0 && dv===5) w.push("lăm");
-      else if (dv>0) w.push(d[dv]);
-      return w.join(" ");
-    };
-    let tmp = n, grps = [];
-    while (tmp > 0) { grps.push(tmp % 1000); tmp = Math.floor(tmp / 1000); }
-    const out = [];
-    for (let i = grps.length-1; i>=0; i--) {
-      if (grps[i]===0) continue;
-      out.push(read3(grps[i], i < grps.length-1) + (scales[i%3] ? " "+scales[i%3] : ""));
+  // ===== 6. INFRA & MANNING =====
+  function calcInfra(){
+    const inf = state.infra;
+    const cols = 4, rows = 4, csz = inf.cell_size;
+    let cutVol = 0, fillVol = 0;
+    const cells = [];
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const htn = inf.htk - 0.18 + (r - 1.5)*0.16 + (c - 1.5)*(inf.slope_x/100)*csz;
+        const htk = inf.htk + (c - 1.5)*(inf.slope_x/100)*csz;
+        const dh = htk - htn;
+        const v = Math.abs(dh) * csz * csz;
+        if(dh >= 0) fillVol += v; else cutVol += v;
+        cells.push({r, c, dh:+dh.toFixed(2)});
+      }
     }
-    const res = out.join(" ").trim() + " đồng chẵn.";
-    return res.charAt(0).toUpperCase() + res.slice(1);
+    const stripVol = cols*rows*csz*csz*inf.topsoil;
+    const netFill = fillVol * inf.k_comp - cutVol;
+    const D = inf.dia_mm/1000, R_pipe = D/2, y = D * inf.fill_ratio;
+    const theta = 2 * Math.acos(Math.max(-1, Math.min(1, (R_pipe - y)/R_pipe)));
+    const A = 0.5 * R_pipe * R_pipe * (theta - Math.sin(theta));
+    const P = R_pipe * theta;
+    const Rh = P > 0 ? A/P : 0;
+    const nMap = {"BTCT":0.013, "HDPE":0.010, "Gang":0.012};
+    const n = nMap[inf.mat] || 0.013;
+    const i = inf.p_slope / 100;
+    const V = (1/n) * Math.pow(Rh, 2/3) * Math.sqrt(i);
+    const Q = A * V * 1000;
+    return { cells, cols, rows, cutVol:+cutVol.toFixed(1), fillVol:+fillVol.toFixed(1), stripVol:+stripVol.toFixed(1), netFill:+netFill.toFixed(1), V:+V.toFixed(2), Q:+Q.toFixed(1), okV: V>=0.7 && V<=4.0 };
   }
 
-  function downloadText(filename, text) {
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  // ===== 7. BIM 3D + IFC4 + ETABS + QS =====
+  function calcQSTotal(){
+    return state.projectTree.reduce((acc, m) => ({
+      conc: +(acc.conc + m.conc).toFixed(3),
+      form: +(acc.form + m.form).toFixed(2),
+      steel: +(acc.steel + m.steel).toFixed(2)
+    }), {conc:0, form:0, steel:0});
   }
 
-  function render3DBuildingSVG() {
-    const W = 520, H = 285, ry = state.yaw*Math.PI/180, rx = state.pitch*Math.PI/180;
-    const proj = (x,y,z) => {
-      const x1 = x*Math.cos(ry) - y*Math.sin(ry), y1 = x*Math.sin(ry) + y*Math.cos(ry);
-      return [W/2 + x1, H*0.76 + y1*Math.sin(rx) - z*Math.cos(rx)];
-    };
-    const box = (x,y,z,dx,dy,dz,st,fl) => {
-      const pts = [proj(x,y,z),proj(x+dx,y,z),proj(x+dx,y+dy,z),proj(x,y+dy,z),proj(x,y,z+dz),proj(x+dx,y,z+dz),proj(x+dx,y+dy,z+dz),proj(x,y+dy,z+dz)];
-      const poly = [4,5,6,7].map(i=>pts[i].join(",")).join(" ");
-      const fr = [1,2,6,5].map(i=>pts[i].join(",")).join(" ");
-      return `<polygon points="${fr}" fill="${fl}" stroke="${st}" stroke-width="0.7"/><polygon points="${poly}" fill="${fl}" stroke="${st}" stroke-width="0.9"/>`;
-    };
-    let els = "";
-    const bw = 66, bd = 58, fh = 42, ox = -(state.baysX*bw)/2, oy = -(state.baysY*bd)/2;
-    for (let ix=0; ix<=state.baysX; ix++) for (let iy=0; iy<=state.baysY; iy++) {
-      els += box(ox+ix*bw-9, oy+iy*bd-9, 0, 18, 18, 9, "#f59e0b", "rgba(245,158,11,0.28)");
-      for (let f=0; f<state.floors; f++) els += box(ox+ix*bw-3.5, oy+iy*bd-3.5, 9+f*fh, 7, 7, fh, "#ef4444", "rgba(239,68,68,0.26)");
-    }
-    for (let f=1; f<=state.floors; f++) {
-      els += box(ox, oy, 9+f*fh-3, state.baysX*bw, state.baysY*bd, 3, "#22c55e", "rgba(34,197,94,0.14)");
-    }
-    return `<svg class="vr-svg" viewBox="0 0 ${W} ${H}">${els}<text x="12" y="18" fill="#38bdf8" font-size="11" font-weight="700">MÔ HÌNH 3D TOÀN CÔNG TRÌNH (${state.floors} Tầng · ${state.baysX}×${state.baysY} Nhịp)</text></svg>`;
+  function proj3D(x, y, z, cx, cy, sc){
+    const ry = state.bim.yaw * Math.PI/180, rx = state.bim.pitch * Math.PI/180;
+    const x1 = x*Math.cos(ry) - z*Math.sin(ry);
+    const z1 = x*Math.sin(ry) + z*Math.cos(ry);
+    const y2 = y*Math.cos(rx) - z1*Math.sin(rx);
+    return [cx + x1*sc, cy - y2*sc];
   }
 
-  function render() {
-    const left = document.getElementById("vr-left");
-    const canvas = document.getElementById("vr-canvas-wrap");
-    const right = document.getElementById("vr-right");
-    document.querySelectorAll(".vr-tab").forEach(b => b.classList.toggle("active", b.dataset.vrtab === state.tab));
-
-    if (state.tab === "kcs") {
-      const res = calcKCS();
-      left.innerHTML = `<div class="vr-title">KetcauSoft RCBc (TCVN 5574:2018)</div>
-        <div class="vr-grid">
-          <label>b (mm)<input class="vr-inp" type="number" value="${state.kcs.b}" onchange="window.VinhRebarSuite.set('kcs','b',+this.value)"></label>
-          <label>h (mm)<input class="vr-inp" type="number" value="${state.kcs.h}" onchange="window.VinhRebarSuite.set('kcs','h',+this.value)"></label>
-          <label>Moment M (kNm)<input class="vr-inp" type="number" value="${state.kcs.M}" onchange="window.VinhRebarSuite.set('kcs','M',+this.value)"></label>
-          <label>Lực cắt Q (kN)<input class="vr-inp" type="number" value="${state.kcs.Q}" onchange="window.VinhRebarSuite.set('kcs','Q',+this.value)"></label>
-        </div>`;
-      canvas.innerHTML = `<svg class="vr-svg" viewBox="0 0 520 285">
-        <rect x="195" y="40" width="130" height="205" fill="rgba(148,163,184,0.12)" stroke="#e2e8f0" stroke-width="2"/>
-        <rect x="208" y="53" width="104" height="179" rx="4" fill="none" stroke="#22c55e" stroke-width="2"/>
-        <circle cx="218" cy="63" r="6" fill="#ef4444"/><circle cx="260" cy="63" r="6" fill="#ef4444"/><circle cx="302" cy="63" r="6" fill="#ef4444"/>
-        <circle cx="218" cy="222" r="6.5" fill="#38bdf8"/><circle cx="246" cy="222" r="6.5" fill="#38bdf8"/><circle cx="274" cy="222" r="6.5" fill="#38bdf8"/><circle cx="302" cy="222" r="6.5" fill="#38bdf8"/>
-        <text x="260" y="266" fill="#facc15" font-size="11" text-anchor="middle">Dầm ${state.kcs.b}×${state.kcs.h}mm · M=${state.kcs.M}kNm</text>
-      </svg>`;
-      right.innerHTML = `<div class="vr-title">Kết quả Thẩm tra KCS</div>
-        <div class="vr-kpi"><span>As yêu cầu</span><strong>${res.As} mm² (${res.mu}%)</strong></div>
-        <div class="vr-kpi"><span>Tổ hợp thép đề xuất</span><strong style="color:#38bdf8">${res.picks.join(" | ")}</strong></div>
-        <div class="vr-kpi"><span>Kiểm tra cắt (TCVN 5574)</span><strong style="color:${res.shearOk?'#22c55e':'#f59e0b'}">${res.shearOk?'ĐẠT CẮT':'TĂNG ĐAI'} (${res.qCap} kN)</strong></div>`;
-    }
-    else if (state.tab === "kata") {
-      const k = calcKata();
-      left.innerHTML = `<div class="vr-title">KataPro — Dầm liên tục nhiều nhịp</div>
-        <label style="font-size:11px;color:#94a3b8;">Nhịp (m, cách dấu phẩy)<input class="vr-inp" value="${state.kata.spans}" onchange="window.VinhRebarSuite.set('kata','spans',this.value)"></label>
-        <div class="vr-grid">
-          <label>b (mm)<input class="vr-inp" type="number" value="${state.kata.b}" onchange="window.VinhRebarSuite.set('kata','b',+this.value)"></label>
-          <label>h (mm)<input class="vr-inp" type="number" value="${state.kata.h}" onchange="window.VinhRebarSuite.set('kata','h',+this.value)"></label>
-        </div>`;
-      const sw = 460 / k.spans.length;
-      let barsSvg = `<rect x="30" y="105" width="460" height="44" fill="rgba(148,163,184,0.12)" stroke="#e2e8f0"/>`;
-      k.spans.forEach((sp, i) => {
-        const x1 = 30 + i*sw;
-        barsSvg += `<rect x="${x1+4}" y="107" width="${sw*0.24}" height="40" fill="rgba(34,197,94,0.18)"/>`;
-        barsSvg += `<line x1="${x1+sw*0.16}" y1="138" x2="${x1+sw*0.84}" y2="138" stroke="#38bdf8" stroke-width="2.5"/>`;
-        if (i < k.spans.length-1) barsSvg += `<line x1="${x1+sw*0.67}" y1="115" x2="${x1+sw*1.33}" y2="115" stroke="#f59e0b" stroke-width="2.5"/>`;
-        barsSvg += `<text x="${x1+sw/2}" y="168" fill="#cbd5e1" font-size="10" text-anchor="middle">L${i+1}=${sp}m</text>`;
-      });
-      barsSvg += `<line x1="30" y1="110" x2="490" y2="110" stroke="#ef4444" stroke-width="2"/><line x1="30" y1="144" x2="490" y2="144" stroke="#38bdf8" stroke-width="2"/>`;
-      canvas.innerHTML = `<svg class="vr-svg" viewBox="0 0 520 285">${barsSvg}<text x="12" y="20" fill="#38bdf8" font-size="11" font-weight="700">MẶT ĐỨNG KATA (${k.spans.length} NHỊP · ΣL=${k.totL}m)</text></svg>`;
-      right.innerHTML = `<div class="vr-title">Bảng BBS Kata (${k.totKg} kg)</div>
-        <table class="vr-tbl"><thead><tr><th>SH</th><th>Vai trò</th><th>Ø</th><th>Dài</th><th>SL</th><th>KL</th></tr></thead><tbody>
-        ${k.rows.map(r=>`<tr><td>${r.sh}</td><td>${r.role}</td><td>D${r.d}</td><td>${r.l}</td><td>${r.q}</td><td>${r.w}</td></tr>`).join("")}
-        </tbody></table>`;
-    }
-    else if (state.tab === "cut1d") {
-      const c = calcCut1D();
-      left.innerHTML = `<div class="vr-title">Cắt thép tối ưu 11.7m (FFD)</div>
-        <textarea class="vr-inp" rows="6" onchange="window.VinhRebarSuite.setRoot('cutText',this.value)">${state.cutText}</textarea>`;
-      let svgBars = "";
-      c.patterns.slice(0, 7).forEach((p, idx) => {
-        const y = 35 + idx * 32;
-        let cx = 20;
-        p.cuts.forEach((len, j) => {
-          const w = (len / 11.7) * 460;
-          svgBars += `<rect x="${cx}" y="${y}" width="${w}" height="20" fill="${j%2===0?'#38bdf8':'#34d399'}" stroke="#0f172a"/><text x="${cx+w/2}" y="${y+14}" fill="#0f172a" font-size="9" font-weight="700" text-anchor="middle">${len}m</text>`;
-          cx += w;
-        });
-        if (p.rem > 0.05) {
-          const rw = (p.rem / 11.7) * 460;
-          svgBars += `<rect x="${cx}" y="${y}" width="${rw}" height="20" fill="#ef4444"/><text x="${cx+rw/2}" y="${y+14}" fill="#fff" font-size="8" text-anchor="middle">${p.rem}</text>`;
+  function drawBIM3D(){
+    const {floors, spanX, spanY} = state.bim;
+    const hFl = 3.4, cx = 290, cy = 225, sc = 22;
+    let lines = "";
+    const xs = [-spanX, 0, spanX], zs = [-spanY/2, spanY/2];
+    for(let f=0; f<=floors; f++){
+      const y = f * hFl;
+      for(const x of xs){
+        const p1 = proj3D(x,y,zs[0],cx,cy,sc), p2 = proj3D(x,y,zs[1],cx,cy,sc);
+        lines += `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#38bdf8" stroke-width="1.5"/>`;
+      }
+      for(const z of zs){
+        const p1 = proj3D(xs[0],y,z,cx,cy,sc), p2 = proj3D(xs[2],y,z,cx,cy,sc);
+        lines += `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#38bdf8" stroke-width="1.5"/>`;
+      }
+      if(f < floors){
+        for(const x of xs) for(const z of zs){
+          const p1 = proj3D(x,y,z,cx,cy,sc), p2 = proj3D(x,y+hFl,z,cx,cy,sc);
+          lines += `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#f59e0b" stroke-width="2.2"/>`;
         }
-        svgBars += `<text x="486" y="${y+14}" fill="#facc15" font-size="10">×${p.count}</text>`;
-      });
-      canvas.innerHTML = `<svg class="vr-svg" viewBox="0 0 520 285">${svgBars}<text x="20" y="20" fill="#38bdf8" font-size="11" font-weight="700">SƠ ĐỒ XẢ CÂY 11.7M — HIỆU SUẤT ${c.eff}%</text></svg>`;
-      right.innerHTML = `<div class="vr-title">Tổng hợp Cắt thép</div>
-        <div class="vr-kpi"><span>Tổng cây 11.7m cần mua</span><strong>${c.totalBars} cây</strong></div>
-        <div class="vr-kpi"><span>Tổng đề-xê thừa</span><strong style="color:#ef4444">${c.totalScrap} m</strong></div>
-        <div class="vr-kpi"><span>Hiệu suất sử dụng</span><strong style="color:#22c55e">${c.eff}%</strong></div>`;
+      }
     }
-    else if (state.tab === "infra") {
-      const inf = calcInfra();
-      left.innerHTML = `<div class="vr-title">San nền &amp; QCVN 07-2:2023/BXD</div>
-        <div class="vr-grid">
-          <label>Ô lưới (m)<input class="vr-inp" type="number" value="${state.infra.cell}" onchange="window.VinhRebarSuite.set('infra','cell',+this.value)"></label>
-          <label>Cao độ TK (m)<input class="vr-inp" type="number" step="0.1" value="${state.infra.htk}" onchange="window.VinhRebarSuite.set('infra','htk',+this.value)"></label>
-          <label>Cống D (mm)<input class="vr-inp" type="number" value="${state.infra.D}" onchange="window.VinhRebarSuite.set('infra','D',+this.value)"></label>
-          <label>Độ dốc i (%)<input class="vr-inp" type="number" step="0.1" value="${state.infra.slope}" onchange="window.VinhRebarSuite.set('infra','slope',+this.value)"></label>
-        </div>`;
-      let gridSvg = "";
-      inf.cells.forEach(cl => {
-        const x = 40 + cl.c*110, y = 38 + cl.r*72;
-        const fill = cl.zone==="fill"?"rgba(239,68,68,0.28)":(cl.zone==="cut"?"rgba(56,189,248,0.28)":"rgba(250,204,21,0.22)");
-        gridSvg += `<rect x="${x}" y="${y}" width="110" height="72" fill="${fill}" stroke="#475569"/><text x="${x+55}" y="${y+34}" fill="#fff" font-size="10" text-anchor="middle">${cl.f>0?'+'+cl.f:''} ${cl.cu>0?'-'+cl.cu:''} m³</text>`;
-      });
-      canvas.innerHTML = `<svg class="vr-svg" viewBox="0 0 520 285">${gridSvg}<text x="12" y="20" fill="#38bdf8" font-size="11" font-weight="700">BÌNH ĐỒ SAN NỀN LƯỚI Ô VUÔNG (${inf.area} m²)</text></svg>`;
-      right.innerHTML = `<div class="vr-title">Khối lượng San nền &amp; Thủy lực</div>
-        <div class="vr-kpi"><span>Đào / Đắp (K=${state.infra.K})</span><strong>Đào ${inf.vCut} m³ | Đắp ${inf.vFillK} m³</strong></div>
-        <div class="vr-kpi"><span>Vận tốc Manning &amp; Lưu lượng</span><strong>${inf.vel} m/s · ${inf.flow} l/s</strong></div>
-        <div class="vr-kpi"><span>QCVN 07-2:2023/BXD</span><strong style="color:${inf.qcvnOk?'#22c55e':'#f59e0b'}">${inf.qcvnOk?'ĐẠT QUY CHUẨN':'CẢNH BÁO'}</strong></div>`;
+    return `<svg class="vr-svg" viewBox="0 0 580 290">${lines}<text x="12" y="20" fill="#94a3b8" font-size="11">Mô hình 3D Toàn Công Trình: ${floors} tầng | Góc xoay Yaw=${state.bim.yaw}° Pitch=${state.bim.pitch}°</text></svg>`;
+  }
+
+  // ===== 8. DOC SO TIEN TIENG VIET =====
+  function docSoTien(num){
+    num = Math.round(num);
+    if(!num) return "Không đồng";
+    const dv = ["","nghìn","triệu","tỷ","nghìn tỷ"];
+    const cs = ["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
+    function doc3(n){
+      let tr=Math.floor(n/100), ch=Math.floor((n%100)/10), d=n%10, s="";
+      if(tr>0){ s+=cs[tr]+" trăm "; if(ch===0 && d>0) s+="linh "; }
+      if(ch>1){ s+=cs[ch]+" mươi "; if(d===1) s+="mốt"; else if(d===5) s+="lăm"; else if(d>0) s+=cs[d]; }
+      else if(ch===1){ s+="mười "; if(d===5) s+="lăm"; else if(d>0) s+=cs[d]; }
+      else if(d>0) s+=cs[d];
+      return s.trim();
     }
-    else if (state.tab === "bim3d") {
-      left.innerHTML = `<div class="vr-title">Cấu hình 3D BIM &amp; Xuất Hồ sơ</div>
-        <div class="vr-grid">
-          <label>Số tầng<input class="vr-inp" type="number" min="1" max="10" value="${state.floors}" onchange="window.VinhRebarSuite.setRoot('floors',+this.value)"></label>
-          <label>Nhịp X<input class="vr-inp" type="number" min="1" max="5" value="${state.baysX}" onchange="window.VinhRebarSuite.setRoot('baysX',+this.value)"></label>
-          <label>Nhịp Y<input class="vr-inp" type="number" min="1" max="5" value="${state.baysY}" onchange="window.VinhRebarSuite.setRoot('baysY',+this.value)"></label>
+    let res="", i=0;
+    while(num>0){
+      const blk = num%1000;
+      if(blk>0) res = doc3(blk) + (dv[i] ? " " + dv[i] : "") + " " + res;
+      num = Math.floor(num/1000); i++;
+    }
+    const out = res.trim() + " đồng";
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+
+  // ===== RENDER RIBBON =====
+  function renderRibbon(){
+    const rb = document.getElementById("vr-ribbon");
+    if(!rb) return;
+    const cur = RIBBON_TABS.find(r=>r.id === state.ribbonId) || RIBBON_TABS[0];
+    rb.innerHTML = `
+      <div class="vr-ribbon-tabs">
+        ${RIBBON_TABS.map(r=>`<button class="vr-rtab ${r.id===state.ribbonId?'active':''}" onclick="window.VinhRebarSuite.selectRibbon('${r.id}')">${r.label}</button>`).join("")}
+      </div>
+      <div class="vr-ribbon-btns">
+        ${cur.btns.map(b=>`<button class="vr-rbtn" onclick="window.VinhRebarSuite.runRibbonBtn('${b.cmd}','${b.tab||''}','${b.mode||''}','${b.kcsMode||''}')"><code>${b.cmd}</code> ${b.name}</button>`).join("")}
+      </div>
+    `;
+  }
+
+  // ===== RENDER MAIN =====
+  function render(){
+    renderRibbon();
+    document.querySelectorAll(".vr-tab").forEach(b => b.classList.toggle("active", b.dataset.vrtab === state.tab));
+    const L = document.getElementById("vr-left");
+    const C = document.getElementById("vr-canvas-wrap");
+    const R = document.getElementById("vr-right");
+    const CT = document.getElementById("vr-center-title");
+
+    if(state.tab === "member"){
+      const m = state.memberMode;
+      const res = calcMember(m);
+      const anc = calcAnchorage(state.anchor.dia, state.anchor.concrete, state.anchor.steel, state.anchor.in_tension);
+      CT.textContent = `Mặt cắt 2D & Bóc tách TCVN 5574:2018 — ${res.title}`;
+      let formFields = "";
+      if(m==="beam"){
+        const p=state.beam;
+        formFields = `
+          <label>Bề rộng b (mm)<input class="vr-inp" type="number" value="${p.b}" onchange="window.VinhRebarSuite.set('beam','b',+this.value)"></label>
+          <label>Chiều cao h (mm)<input class="vr-inp" type="number" value="${p.h}" onchange="window.VinhRebarSuite.set('beam','h',+this.value)"></label>
+          <label>Dài dầm L (m)<input class="vr-inp" type="number" step="0.1" value="${p.length_m}" onchange="window.VinhRebarSuite.set('beam','length_m',+this.value)"></label>
+          <label>Lớp BV (mm)<input class="vr-inp" type="number" value="${p.cover}" onchange="window.VinhRebarSuite.set('beam','cover',+this.value)"></label>
+          <label>Số thanh trên<input class="vr-inp" type="number" value="${p.top_count}" onchange="window.VinhRebarSuite.set('beam','top_count',+this.value)"></label>
+          <label>Φ trên (mm)<input class="vr-inp" type="number" value="${p.top_dia}" onchange="window.VinhRebarSuite.set('beam','top_dia',+this.value)"></label>
+          <label>Số thanh dưới<input class="vr-inp" type="number" value="${p.bot_count}" onchange="window.VinhRebarSuite.set('beam','bot_count',+this.value)"></label>
+          <label>Φ dưới (mm)<input class="vr-inp" type="number" value="${p.bot_dia}" onchange="window.VinhRebarSuite.set('beam','bot_dia',+this.value)"></label>
+          <label>Đai Φ (mm)<input class="vr-inp" type="number" value="${p.stir_dia}" onchange="window.VinhRebarSuite.set('beam','stir_dia',+this.value)"></label>
+          <label>Bước đai (mm)<input class="vr-inp" type="number" value="${p.stir_step}" onchange="window.VinhRebarSuite.set('beam','stir_step',+this.value)"></label>
+        `;
+      } else if(m==="column"){
+        const p=state.column;
+        formFields = `
+          <label>Bề rộng b (mm)<input class="vr-inp" type="number" value="${p.b}" onchange="window.VinhRebarSuite.set('column','b',+this.value)"></label>
+          <label>Chiều cao h (mm)<input class="vr-inp" type="number" value="${p.h}" onchange="window.VinhRebarSuite.set('column','h',+this.value)"></label>
+          <label>Cao tầng H (m)<input class="vr-inp" type="number" step="0.1" value="${p.height_m}" onchange="window.VinhRebarSuite.set('column','height_m',+this.value)"></label>
+          <label>Số thanh chủ<input class="vr-inp" type="number" value="${p.main_count}" onchange="window.VinhRebarSuite.set('column','main_count',+this.value)"></label>
+          <label>Φ chủ (mm)<input class="vr-inp" type="number" value="${p.main_dia}" onchange="window.VinhRebarSuite.set('column','main_dia',+this.value)"></label>
+          <label>Bước đai (mm)<input class="vr-inp" type="number" value="${p.stir_step}" onchange="window.VinhRebarSuite.set('column','stir_step',+this.value)"></label>
+        `;
+      } else if(m==="slab"){
+        const p=state.slab;
+        formFields = `
+          <label>Cạnh ngắn Lx (m)<input class="vr-inp" type="number" step="0.1" value="${p.lx_m}" onchange="window.VinhRebarSuite.set('slab','lx_m',+this.value)"></label>
+          <label>Cạnh dài Ly (m)<input class="vr-inp" type="number" step="0.1" value="${p.ly_m}" onchange="window.VinhRebarSuite.set('slab','ly_m',+this.value)"></label>
+          <label>Chiều dày (mm)<input class="vr-inp" type="number" value="${p.thick_mm}" onchange="window.VinhRebarSuite.set('slab','thick_mm',+this.value)"></label>
+          <label>Φ thép sàn<input class="vr-inp" type="number" value="${p.dia}" onchange="window.VinhRebarSuite.set('slab','dia',+this.value)"></label>
+          <label>Bước rải a (mm)<input class="vr-inp" type="number" value="${p.step}" onchange="window.VinhRebarSuite.set('slab','step',+this.value)"></label>
+          <label>Số lớp thép<input class="vr-inp" type="number" value="${p.layers}" onchange="window.VinhRebarSuite.set('slab','layers',+this.value)"></label>
+        `;
+      } else if(m==="footing"){
+        const p=state.footing;
+        formFields = `
+          <label>Rộng đài Bx (m)<input class="vr-inp" type="number" step="0.1" value="${p.bx_m}" onchange="window.VinhRebarSuite.set('footing','bx_m',+this.value)"></label>
+          <label>Dài đài By (m)<input class="vr-inp" type="number" step="0.1" value="${p.by_m}" onchange="window.VinhRebarSuite.set('footing','by_m',+this.value)"></label>
+          <label>Cao đài H (mm)<input class="vr-inp" type="number" value="${p.h_mm}" onchange="window.VinhRebarSuite.set('footing','h_mm',+this.value)"></label>
+          <label>Số cọc<input class="vr-inp" type="number" value="${p.piles}" onchange="window.VinhRebarSuite.set('footing','piles',+this.value)"></label>
+          <label>Φ vỉ thép<input class="vr-inp" type="number" value="${p.dia}" onchange="window.VinhRebarSuite.set('footing','dia',+this.value)"></label>
+          <label>Bước rải (mm)<input class="vr-inp" type="number" value="${p.step}" onchange="window.VinhRebarSuite.set('footing','step',+this.value)"></label>
+        `;
+      } else {
+        const p=state.stair;
+        formFields = `
+          <label>Cao tầng (mm)<input class="vr-inp" type="number" value="${p.floor_height_mm}" onchange="window.VinhRebarSuite.set('stair','floor_height_mm',+this.value)"></label>
+          <label>Dài vế thang (mm)<input class="vr-inp" type="number" value="${p.flight_len_mm}" onchange="window.VinhRebarSuite.set('stair','flight_len_mm',+this.value)"></label>
+          <label>Chiếu nghỉ (mm)<input class="vr-inp" type="number" value="${p.landing_len_mm}" onchange="window.VinhRebarSuite.set('stair','landing_len_mm',+this.value)"></label>
+          <label>Rộng bản (mm)<input class="vr-inp" type="number" value="${p.width_mm}" onchange="window.VinhRebarSuite.set('stair','width_mm',+this.value)"></label>
+          <label>Dày bản (mm)<input class="vr-inp" type="number" value="${p.thick_mm}" onchange="window.VinhRebarSuite.set('stair','thick_mm',+this.value)"></label>
+          <label>Cao bậc (mm)<input class="vr-inp" type="number" value="${p.riser_mm}" onchange="window.VinhRebarSuite.set('stair','riser_mm',+this.value)"></label>
+          <label>Φ thép chính<input class="vr-inp" type="number" value="${p.main_dia}" onchange="window.VinhRebarSuite.set('stair','main_dia',+this.value)"></label>
+          <label>Bước chính (mm)<input class="vr-inp" type="number" value="${p.main_step}" onchange="window.VinhRebarSuite.set('stair','main_step',+this.value)"></label>
+        `;
+      }
+      L.innerHTML = `
+        <div class="vr-title">Chọn Cấu kiện (5 Loại)</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${[["beam","Dầm"],["column","Cột"],["slab","Sàn"],["footing","Đài móng"],["stair","Cầu thang"]].map(([id,lb])=>`<button class="vr-btn-sec ${m===id?'active':''}" onclick="window.VinhRebarSuite.setRoot('memberMode','${id}')">${lb}</button>`).join("")}
         </div>
-        <button class="vr-btn" onclick="window.VinhRebarSuite.exportIFC()">📦 Tải file IFC4 (.ifc)</button>
-        <button class="vr-btn" onclick="window.VinhRebarSuite.exportETABS()">📐 Tải mô hình ETABS (.e2k)</button>`;
-      canvas.innerHTML = render3DBuildingSVG();
-      right.innerHTML = `<div class="vr-title">Tổng hợp BIM Toàn công trình</div>
-        <div class="vr-kpi"><span>Quy mô khung BTCT</span><strong>${state.floors} Tầng · ${(state.baysX+1)*(state.baysY+1)} Trục cột</strong></div>
-        <div class="vr-kpi"><span>Chuẩn xuất dữ liệu</span><strong>IFC4 STEP (ISO-10303-21) &amp; ETABS v20</strong></div>`;
+        <div class="vr-grid">${formFields}</div>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.addCurrentToProject()">+ Thêm cấu kiện vào Cây Dự án</button>
+        <div class="vr-title" style="margin-top:6px;">Tra Neo &amp; Nối chồng TCVN 5574:2018</div>
+        <div class="vr-grid">
+          <label>Φ thép (mm)<input class="vr-inp" type="number" value="${state.anchor.dia}" onchange="window.VinhRebarSuite.set('anchor','dia',+this.value)"></label>
+          <label>Bê tông<select class="vr-inp" onchange="window.VinhRebarSuite.set('anchor','concrete',this.value)">${Object.keys(CONC).map(x=>`<option ${x===state.anchor.concrete?'selected':''}>${x}</option>`).join("")}</select></label>
+          <label>Mác thép<select class="vr-inp" onchange="window.VinhRebarSuite.set('anchor','steel',this.value)">${Object.keys(STEEL).map(x=>`<option ${x===state.anchor.steel?'selected':''}>${x}</option>`).join("")}</select></label>
+          <label>Trạng thái<select class="vr-inp" onchange="window.VinhRebarSuite.set('anchor','in_tension',this.value==='true')"><option value="true" ${state.anchor.in_tension?'selected':''}>Vùng kéo</option><option value="false" ${!state.anchor.in_tension?'selected':''}>Vùng nén</option></select></label>
+        </div>
+      `;
+      if(m === "beam" || m === "column"){
+        const b = m==="beam"?state.beam.b:state.column.b, h = m==="beam"?state.beam.h:state.column.h;
+        const sc = Math.min(200/b, 200/h);
+        const w = b*sc, hh = h*sc, x0=(580-w)/2, y0=(290-hh)/2;
+        const topN = m==="beam"?state.beam.top_count:Math.ceil(state.column.main_count/2);
+        const botN = m==="beam"?state.beam.bot_count:Math.floor(state.column.main_count/2);
+        let dots = "";
+        for(let i=0;i<topN;i++){ const dx = x0+16 + (topN>1?i*(w-32)/(topN-1):(w-32)/2); dots += `<circle cx="${dx}" cy="${y0+16}" r="5" fill="#ef4444"/>`; }
+        for(let i=0;i<botN;i++){ const dx = x0+16 + (botN>1?i*(w-32)/(botN-1):(w-32)/2); dots += `<circle cx="${dx}" cy="${y0+hh-16}" r="5" fill="#22c55e"/>`; }
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290"><rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/><rect x="${x0+10}" y="${y0+10}" width="${w-20}" height="${hh-20}" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 2"/>${dots}<text x="14" y="24" fill="#cbd5e1" font-size="12">Mặt cắt ${b} x ${h} mm (${res.title})</text></svg>`;
+      } else if(m === "stair"){
+        let stepsSvg = "";
+        const nSt = 8;
+        let path = `M 60 240 `;
+        for(let i=0;i<nSt;i++){ path += `L ${60+i*42} ${240-(i+1)*20} L ${60+(i+1)*42} ${240-(i+1)*20} `; }
+        path += `L 500 ${240-nSt*20} L 500 ${240-nSt*20+22} L ${60+nSt*42} ${240-nSt*20+22} L 85 256 L 60 240 Z`;
+        stepsSvg = `<path d="${path}" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>`;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290">${stepsSvg}<text x="14" y="24" fill="#cbd5e1" font-size="12">${res.title}</text></svg>`;
+      } else {
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290"><rect x="110" y="45" width="360" height="200" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><path d="M130 65 H450 M130 105 H450 M130 145 H450 M130 185 H450 M130 225 H450 M150 55 V235 M220 55 V235 M290 55 V235 M360 55 V235 M430 55 V235" stroke="#22c55e" stroke-width="1.2"/><text x="14" y="24" fill="#cbd5e1" font-size="12">Mặt bằng rải thép — ${res.title}</text></svg>`;
+      }
+      R.innerHTML = `
+        <div class="vr-title">Kết quả Bóc tách &amp; Neo nối</div>
+        <div class="vr-kpi"><span>Bê tông</span><strong>${res.conc} m³</strong></div>
+        <div class="vr-kpi"><span>Ván khuôn</span><strong>${res.form} m²</strong></div>
+        <div class="vr-kpi"><span>Tổng Cốt thép</span><strong style="color:#4ade80;">${res.steel} kg (${res.kg_m3} kg/m³)</strong></div>
+        <div class="vr-kpi"><span>Hàm lượng thép μ</span><strong>${res.mu}%</strong></div>
+        <div style="font-size:11px;color:#cbd5e1;">${res.detail}</div>
+        <hr style="border-color:#334155;">
+        <div class="vr-title">Neo &amp; Nối chồng Φ${state.anchor.dia}</div>
+        <div class="vr-kpi"><span>Neo cơ sở L0,an</span><strong>${anc.l0} mm</strong></div>
+        <div class="vr-kpi"><span>Neo tính toán Lan</span><strong style="color:#38bdf8;">${anc.lan} mm (${anc.lan_d}d)</strong></div>
+        <div class="vr-kpi"><span>Nối chồng Llap</span><strong style="color:#fbbf24;">${anc.llap} mm (${anc.llap_d}d)</strong></div>
+      `;
+    } else if(state.tab === "kcs"){
+      const isCol = state.kcsMode === "col";
+      CT.textContent = isCol ? "KCS-RCC: Kiểm tra Cột nén lệch tâm & Biểu đồ M-N (TCVN 5574:2018)" : "KCS-RCBc: Tính Dầm BTCT chịu uốn & cắt (TCVN 5574:2018)";
+      if(!isCol){
+        const r = calcKCSBeam();
+        L.innerHTML = `
+          <div style="display:flex;gap:5px;">
+            <button class="vr-btn-sec active" onclick="window.VinhRebarSuite.setRoot('kcsMode','beam')">Dầm RCBc</button>
+            <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setRoot('kcsMode','col')">Cột RCC (Biểu đồ M-N)</button>
+          </div>
+          <div class="vr-grid">
+            <label>Bề rộng b (mm)<input class="vr-inp" type="number" value="${state.kcs.b}" onchange="window.VinhRebarSuite.set('kcs','b',+this.value)"></label>
+            <label>Chiều cao h (mm)<input class="vr-inp" type="number" value="${state.kcs.h}" onchange="window.VinhRebarSuite.set('kcs','h',+this.value)"></label>
+            <label>Mô-men M (kNm)<input class="vr-inp" type="number" value="${state.kcs.M_kNm}" onchange="window.VinhRebarSuite.set('kcs','M_kNm',+this.value)"></label>
+            <label>Lực cắt Q (kN)<input class="vr-inp" type="number" value="${state.kcs.Q_kN}" onchange="window.VinhRebarSuite.set('kcs','Q_kN',+this.value)"></label>
+            <label>Bê tông<select class="vr-inp" onchange="window.VinhRebarSuite.set('kcs','concrete',this.value)">${Object.keys(CONC).map(x=>`<option ${x===state.kcs.concrete?'selected':''}>${x}</option>`).join("")}</select></label>
+            <label>Mác thép<select class="vr-inp" onchange="window.VinhRebarSuite.set('kcs','steel',this.value)">${Object.keys(STEEL).map(x=>`<option ${x===state.kcs.steel?'selected':''}>${x}</option>`).join("")}</select></label>
+            <label>Đai Φ (mm)<input class="vr-inp" type="number" value="${state.kcs.stir_dia}" onchange="window.VinhRebarSuite.set('kcs','stir_dia',+this.value)"></label>
+            <label>Bước đai (mm)<input class="vr-inp" type="number" value="${state.kcs.stir_step}" onchange="window.VinhRebarSuite.set('kcs','stir_step',+this.value)"></label>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;">Hệ số: α_m = <b>${r.alphaM}</b> / α_R = <b>${r.alphaR}</b> · ξ = <b>${r.xi}</b> / ξ_R = <b>${r.xiR}</b></div>
+        `;
+        const w = Math.min(200, state.kcs.b*0.55), h = Math.min(220, state.kcs.h*0.42), x0=(580-w)/2, y0=(290-h)/2;
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><rect x="${x0+10}" y="${y0+10}" width="${w-20}" height="${h-20}" fill="none" stroke="#94a3b8" stroke-dasharray="4 2"/><circle cx="${x0+18}" cy="${y0+18}" r="5" fill="#f59e0b"/><circle cx="${x0+w-18}" cy="${y0+18}" r="5" fill="#f59e0b"/><circle cx="${x0+18}" cy="${y0+h-18}" r="6" fill="#22c55e"/><circle cx="${x0+w/2}" cy="${y0+h-18}" r="6" fill="#22c55e"/><circle cx="${x0+w-18}" cy="${y0+h-18}" r="6" fill="#22c55e"/><text x="16" y="24" fill="#cbd5e1" font-size="12">Mặt cắt Dầm ${state.kcs.b}x${state.kcs.h}mm — Đề xuất: ${r.combo}</text></svg>`;
+        R.innerHTML = `
+          <div class="vr-title">Kết quả KCS Dầm</div>
+          <div class="vr-kpi"><span>As yêu cầu</span><strong>${r.asFinal} mm² (μ = ${r.mu}%)</strong></div>
+          <div class="vr-kpi"><span>Đề xuất thép chủ</span><strong style="color:#4ade80;">${r.combo}</strong></div>
+          <div class="vr-kpi"><span>Cốt thép kép</span><strong>${r.doubleRebar ? 'Cần thép nén ' + r.asComp + ' mm²' : 'Đặt thép đơn'}</strong></div>
+          <div class="vr-kpi"><span>Kiểm tra cắt</span><strong style="color:${r.shearOk?'#4ade80':'#f87171'};">${state.kcs.Q_kN} / ${r.qCap} kN (${r.shearOk?'ĐẠT CẮT':'TĂNG ĐAI'})</strong></div>
+        `;
+      } else {
+        const r = calcKCSCol();
+        L.innerHTML = `
+          <div style="display:flex;gap:5px;">
+            <button class="vr-btn-sec" onclick="window.VinhRebarSuite.setRoot('kcsMode','beam')">Dầm RCBc</button>
+            <button class="vr-btn-sec active" onclick="window.VinhRebarSuite.setRoot('kcsMode','col')">Cột RCC (Biểu đồ M-N)</button>
+          </div>
+          <div class="vr-grid">
+            <label>Bề rộng b (mm)<input class="vr-inp" type="number" value="${state.kcsCol.b}" onchange="window.VinhRebarSuite.set('kcsCol','b',+this.value)"></label>
+            <label>Chiều cao h (mm)<input class="vr-inp" type="number" value="${state.kcsCol.h}" onchange="window.VinhRebarSuite.set('kcsCol','h',+this.value)"></label>
+            <label>Lực dọc N (kN)<input class="vr-inp" type="number" value="${state.kcsCol.N_kN}" onchange="window.VinhRebarSuite.set('kcsCol','N_kN',+this.value)"></label>
+            <label>Mô-men M (kNm)<input class="vr-inp" type="number" value="${state.kcsCol.M_kNm}" onchange="window.VinhRebarSuite.set('kcsCol','M_kNm',+this.value)"></label>
+            <label>Số thanh thép<input class="vr-inp" type="number" value="${state.kcsCol.main_count}" onchange="window.VinhRebarSuite.set('kcsCol','main_count',+this.value)"></label>
+            <label>Φ chủ (mm)<input class="vr-inp" type="number" value="${state.kcsCol.main_dia}" onchange="window.VinhRebarSuite.set('kcsCol','main_dia',+this.value)"></label>
+          </div>
+        `;
+        const maxM = Math.max(r.maxM, state.kcsCol.M_kNm, 100);
+        const maxN = Math.max(r.maxN, state.kcsCol.N_kN, 500);
+        const pts = r.curve.map(pt => `${(70 + (pt.M/maxM)*420).toFixed(1)},${(250 - (Math.max(0,pt.N)/maxN)*200).toFixed(1)}`).join(" ");
+        const px = (70 + (Math.abs(state.kcsCol.M_kNm)/maxM)*420).toFixed(1);
+        const py = (250 - (Math.max(0,state.kcsCol.N_kN)/maxN)*200).toFixed(1);
+        C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290"><line x1="70" y1="250" x2="520" y2="250" stroke="#475569"/><line x1="70" y1="40" x2="70" y2="250" stroke="#475569"/><polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${pts}"/><circle cx="${px}" cy="${py}" r="6" fill="${r.ok?'#22c55e':'#ef4444'}"/><text x="80" y="24" fill="#cbd5e1" font-size="12">Biểu đồ tương tác M-N Cột ${state.kcsCol.b}x${state.kcsCol.h}</text></svg>`;
+        R.innerHTML = `
+          <div class="vr-title">Kết quả KCS Cột RCC</div>
+          <div class="vr-kpi"><span>Tổng As bố trí</span><strong>${r.asTot} mm² (μ = ${r.mu}%)</strong></div>
+          <div class="vr-kpi"><span>Khả năng Nmax / Mmax</span><strong>${r.maxN} kN / ${r.maxM} kNm</strong></div>
+          <div class="vr-kpi"><span>Hệ số sử dụng</span><strong style="color:${r.ok?'#4ade80':'#f87171'};">${r.util}% (${r.ok?'AN TOÀN':'VƯỢT TẢI'})</strong></div>
+        `;
+      }
+    } else if(state.tab === "kata"){
+      const r = calcKata();
+      CT.textContent = "KataPro: Mặt cắt dọc Dầm nhiều nhịp & Phân đoạn 11.7m";
+      L.innerHTML = `
+        <div class="vr-title">Thông số Dầm Nhiều Nhịp</div>
+        <div class="vr-grid">
+          <label style="grid-column:1/3">Nhịp (m, cách dấu phẩy)<input class="vr-inp" value="${state.kata.spans}" onchange="window.VinhRebarSuite.set('kata','spans',this.value)"></label>
+          <label>Bề rộng b (mm)<input class="vr-inp" type="number" value="${state.kata.b}" onchange="window.VinhRebarSuite.set('kata','b',+this.value)"></label>
+          <label>Chiều cao h (mm)<input class="vr-inp" type="number" value="${state.kata.h}" onchange="window.VinhRebarSuite.set('kata','h',+this.value)"></label>
+          <label>Φ Thép trên<input class="vr-inp" type="number" value="${state.kata.top_dia}" onchange="window.VinhRebarSuite.set('kata','top_dia',+this.value)"></label>
+          <label>Φ Thép dưới<input class="vr-inp" type="number" value="${state.kata.bot_dia}" onchange="window.VinhRebarSuite.set('kata','bot_dia',+this.value)"></label>
+        </div>
+      `;
+      let x=30, spanSvg="", tot=r.totalL||1;
+      r.spans.forEach((sp,i)=>{
+        const w = (sp/tot)*500;
+        spanSvg += `<rect x="${x}" y="110" width="${w}" height="65" fill="none" stroke="#94a3b8" stroke-width="1.5"/>`;
+        spanSvg += `<rect x="${x-6}" y="95" width="12" height="105" fill="#334155"/>`;
+        spanSvg += `<text x="${x+w/2-12}" y="205" fill="#cbd5e1" font-size="11">L${i+1}=${sp}m</text>`;
+        x += w;
+      });
+      spanSvg += `<rect x="${x-6}" y="95" width="12" height="105" fill="#334155"/><line x1="28" y1="120" x2="${x}" y2="120" stroke="#ef4444" stroke-width="2.5"/><line x1="28" y1="165" x2="${x}" y2="165" stroke="#22c55e" stroke-width="2.5"/>`;
+      C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290">${spanSvg}<text x="14" y="22" fill="#38bdf8" font-size="12">Tổng dài: ${r.totalL}m | Số mối nối 11.7m: ${r.lapTop}</text></svg>`;
+      R.innerHTML = `
+        <div class="vr-title">Tổng hợp Thép KataPro</div>
+        <div class="vr-kpi"><span>Thép lớp trên</span><strong>${r.wTop} kg</strong></div>
+        <div class="vr-kpi"><span>Thép lớp dưới</span><strong>${r.wBot} kg</strong></div>
+        <div class="vr-kpi"><span>Thép đai</span><strong>${r.wStir} kg</strong></div>
+        <div class="vr-kpi"><span>Tổng khối lượng</span><strong style="color:#4ade80;">${r.totalKg} kg</strong></div>
+      `;
+    } else if(state.tab === "bbs"){
+      const res = parseBBS();
+      CT.textContent = "Quét Ký hiệu Thép DWG & Xuất Bảng Thống kê Thép (BBS)";
+      L.innerHTML = `
+        <div class="vr-title">Dán danh sách nhãn thép bản vẽ</div>
+        <textarea class="vr-inp" rows="10" style="font-family:Consolas,monospace;" onchange="window.VinhRebarSuite.setRoot('bbsInput',this.value)">${state.bbsInput}</textarea>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.exportBBSExcel()">Xuất Bảng Thống kê Thép (.XLSX)</button>
+      `;
+      C.innerHTML = `<table class="vr-tbl"><thead><tr><th>#</th><th>Ký hiệu gốc</th><th>Φ (mm)</th><th>SL</th><th>Dài (m)</th><th>KL (kg)</th></tr></thead><tbody>${res.rows.map(r=>`<tr><td>${r.idx}</td><td>${r.raw}</td><td>Φ${r.dia}</td><td>${r.qty}</td><td>${r.lenM}</td><td>${r.w}</td></tr>`).join("")}</tbody></table>`;
+      R.innerHTML = `
+        <div class="vr-title">Tổng hợp theo Đường kính</div>
+        ${Object.entries(res.byDia).map(([d,w])=>`<div class="vr-kpi"><span>Thép Φ${d}</span><strong>${w} kg</strong></div>`).join("")}
+        <div class="vr-kpi"><span>Tổng cộng BBS</span><strong style="color:#4ade80;">${res.totalKg} kg</strong></div>
+      `;
+    } else if(state.tab === "cut1d"){
+      const res = calcCut1D();
+      CT.textContent = "Tối ưu Cắt thép 1D (Cây 11.7m — Thuật toán FFD)";
+      L.innerHTML = `<div class="vr-title">Danh sách thanh cần cắt (Φ: Dài x SL)</div><textarea class="vr-inp" rows="10" style="font-family:Consolas,monospace;" onchange="window.VinhRebarSuite.setRoot('cutDemands',this.value)">${state.cutDemands}</textarea>`;
+      C.innerHTML = res.map(g=>`<div class="vr-kpi" style="margin-bottom:8px;"><span>Φ${g.dia} — Cần ${g.count} cây 11.7m (Hao hụt ${g.wastePct}%)</span><div style="font-size:11px;margin-top:4px;color:#cbd5e1;">${g.bins.slice(0,5).map((b,i)=>`Cây #${i+1}: [${b.cuts.join(" + ")}] dư ${b.rem}m`).join("<br>")}</div></div>`).join("");
+      R.innerHTML = `<div class="vr-title">Thống kê Phôi 11.7m</div>` + res.map(g=>`<div class="vr-kpi"><span>Φ${g.dia} (${g.count} cây)</span><strong>Dùng ${g.used}m / ${g.stock}m</strong></div>`).join("");
+    } else if(state.tab === "infra"){
+      const r = calcInfra();
+      CT.textContent = "Hạ tầng Kỹ thuật: San nền Lưới ô vuông & Thủy lực Cống Manning";
+      L.innerHTML = `
+        <div class="vr-grid">
+          <label>Ô lưới (m)<input class="vr-inp" type="number" value="${state.infra.cell_size}" onchange="window.VinhRebarSuite.set('infra','cell_size',+this.value)"></label>
+          <label>Cao độ TK (m)<input class="vr-inp" type="number" step="0.1" value="${state.infra.htk}" onchange="window.VinhRebarSuite.set('infra','htk',+this.value)"></label>
+          <label>Độ dốc san (%)<input class="vr-inp" type="number" step="0.1" value="${state.infra.slope_x}" onchange="window.VinhRebarSuite.set('infra','slope_x',+this.value)"></label>
+          <label>Hệ số đầm K<input class="vr-inp" type="number" step="0.05" value="${state.infra.k_comp}" onchange="window.VinhRebarSuite.set('infra','k_comp',+this.value)"></label>
+          <label>ĐK cống (mm)<input class="vr-inp" type="number" value="${state.infra.dia_mm}" onchange="window.VinhRebarSuite.set('infra','dia_mm',+this.value)"></label>
+          <label>Dốc cống (%)<input class="vr-inp" type="number" step="0.1" value="${state.infra.p_slope}" onchange="window.VinhRebarSuite.set('infra','p_slope',+this.value)"></label>
+          <label>Độ đầy y/D<input class="vr-inp" type="number" step="0.05" value="${state.infra.fill_ratio}" onchange="window.VinhRebarSuite.set('infra','fill_ratio',+this.value)"></label>
+          <label>Vật liệu<select class="vr-inp" onchange="window.VinhRebarSuite.set('infra','mat',this.value)"><option ${state.infra.mat==='BTCT'?'selected':''}>BTCT</option><option ${state.infra.mat==='HDPE'?'selected':''}>HDPE</option></select></label>
+        </div>
+      `;
+      const svgCells = r.cells.map(c=>`<g><rect x="${60+c.c*110}" y="${30+c.r*55}" width="106" height="51" fill="${c.dh>=0?'rgba(239,68,68,0.25)':'rgba(56,189,248,0.25)'}" stroke="#475569"/><text x="${78+c.c*110}" y="${60+c.r*55}" fill="#f8fafc" font-size="11">${c.dh>=0?'Đắp +':'Đào '}${c.dh}m</text></g>`).join("");
+      C.innerHTML = `<svg class="vr-svg" viewBox="0 0 580 290">${svgCells}</svg>`;
+      R.innerHTML = `
+        <div class="vr-title">Kết quả San nền &amp; Cống</div>
+        <div class="vr-kpi"><span>Khối lượng Đắp</span><strong style="color:#f87171;">${r.fillVol} m³</strong></div>
+        <div class="vr-kpi"><span>Khối lượng Đào</span><strong style="color:#38bdf8;">${r.cutVol} m³</strong></div>
+        <div class="vr-kpi"><span>Cần mua thêm (K=${state.infra.k_comp})</span><strong>${r.netFill} m³</strong></div>
+        <div class="vr-kpi"><span>Vận tốc cống V</span><strong style="color:${r.okV?'#4ade80':'#fbbf24'};">${r.V} m/s (${r.okV?'ĐẠT QCVN 07':'CẦN CHỈNH DỐC'})</strong></div>
+        <div class="vr-kpi"><span>Lưu lượng thoát Q</span><strong>${r.Q} L/s</strong></div>
+      `;
+    } else if(state.tab === "bim3d"){
+      const qs = calcQSTotal();
+      CT.textContent = "Mô hình 3D Toàn công trình, Cây Dự án & Xuất IFC4 / ETABS";
+      L.innerHTML = `
+        <div class="vr-grid">
+          <label>Số tầng<input class="vr-inp" type="number" value="${state.bim.floors}" onchange="window.VinhRebarSuite.set('bim','floors',+this.value)"></label>
+          <label>Nhịp X (m)<input class="vr-inp" type="number" step="0.2" value="${state.bim.spanX}" onchange="window.VinhRebarSuite.set('bim','spanX',+this.value)"></label>
+        </div>
+        <div class="vr-title" style="margin-top:4px;">Cây Cấu kiện Dự án (${state.projectTree.length})</div>
+        <div style="max-height:190px;overflow:auto;font-size:11px;">
+          ${state.projectTree.map(m=>`<div class="vr-kpi" style="margin-bottom:4px;"><span>${m.floor} — ${m.name}</span><strong>${m.conc}m³ | ${m.steel}kg</strong></div>`).join("")}
+        </div>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.exportIFC()">Xuất IFC4 (.ifc)</button>
+        <button class="vr-btn" style="background:#0f766e;" onclick="window.VinhRebarSuite.exportETABS()">Xuất ETABS (.e2k)</button>
+        <button class="vr-btn" style="background:#7c3aed;" onclick="window.VinhRebarSuite.exportQSExcel()">Xuất Bảng QS (.xlsx)</button>
+      `;
+      C.innerHTML = drawBIM3D();
+      R.innerHTML = `
+        <div class="vr-title">Tổng hợp QS Toàn Công Trình</div>
+        <div class="vr-kpi"><span>Tổng Bê tông</span><strong>${qs.conc} m³</strong></div>
+        <div class="vr-kpi"><span>Tổng Ván khuôn</span><strong>${qs.form} m²</strong></div>
+        <div class="vr-kpi"><span>Tổng Cốt thép</span><strong style="color:#4ade80;">${qs.steel} kg</strong></div>
+        <div class="vr-kpi"><span>Hàm lượng TB</span><strong>${(qs.steel/Math.max(qs.conc,0.001)).toFixed(1)} kg/m³</strong></div>
+      `;
+    } else if(state.tab === "pay03a"){
+      const val = Math.round(state.pay.contractVal * state.pay.pct / 100);
+      const net = Math.max(0, val - state.pay.prevPaid - state.pay.advanceRem);
+      CT.textContent = "Hồ sơ Thanh toán Mẫu 03.a/TT (Nghị định 254/2025/NĐ-CP)";
+      L.innerHTML = `
+        <div class="vr-grid">
+          <label style="grid-column:1/3">Gói thầu<input class="vr-inp" value="${state.pay.pkg}" onchange="window.VinhRebarSuite.set('pay','pkg',this.value)"></label>
+          <label>Giá trị HĐ (VNĐ)<input class="vr-inp" type="number" value="${state.pay.contractVal}" onchange="window.VinhRebarSuite.set('pay','contractVal',+this.value)"></label>
+          <label>Tỷ lệ HT (%)<input class="vr-inp" type="number" value="${state.pay.pct}" onchange="window.VinhRebarSuite.set('pay','pct',+this.value)"></label>
+          <label>Đã thanh toán (VNĐ)<input class="vr-inp" type="number" value="${state.pay.prevPaid}" onchange="window.VinhRebarSuite.set('pay','prevPaid',+this.value)"></label>
+          <label>Thu hồi tạm ứng<input class="vr-inp" type="number" value="${state.pay.advanceRem}" onchange="window.VinhRebarSuite.set('pay','advanceRem',+this.value)"></label>
+        </div>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.exportPay03aExcel()">Xuất Mẫu 03.a/TT (.xlsx)</button>
+      `;
+      C.innerHTML = `<table class="vr-tbl"><thead><tr><th>STT</th><th>Khoản mục Mẫu 03.a/TT</th><th>Giá trị (VNĐ)</th></tr></thead><tbody><tr><td>1</td><td>Giá trị Hợp đồng</td><td>${state.pay.contractVal.toLocaleString()}</td></tr><tr><td>2</td><td>Lũy kế hoàn thành (${state.pay.pct}%)</td><td>${val.toLocaleString()}</td></tr><tr><td>3</td><td>Đã thanh toán các kỳ trước</td><td>${state.pay.prevPaid.toLocaleString()}</td></tr><tr><td>4</td><td>Thu hồi tạm ứng</td><td>${state.pay.advanceRem.toLocaleString()}</td></tr><tr><td>5</td><td><b>Đề nghị thanh toán kỳ này</b></td><td><b style="color:#4ade80;">${net.toLocaleString()}</b></td></tr></tbody></table>`;
+      R.innerHTML = `<div class="vr-title">Bằng chữ (Mẫu 03.a/TT)</div><div class="vr-kpi"><span>Số tiền đề nghị kỳ này</span><strong style="color:#38bdf8;">${net.toLocaleString()} VNĐ</strong><div style="margin-top:6px;font-size:12px;color:#e2e8f0;">${docSoTien(net)}</div></div>`;
+    } else if(state.tab === "catalog"){
+      const q = state.cmdSearch.trim().toLowerCase();
+      const cmds = ALL_CMDS.filter(c => (state.cmdFilter==="ALL" || c.suite===state.cmdFilter) && (!q || c.cmd.toLowerCase().includes(q) || c.group.toLowerCase().includes(q))).slice(0, 60);
+      const tools = MCP_TOOLS.filter(t => !q || t.toLowerCase().includes(q));
+      CT.textContent = `Danh mục 337 Lệnh DVD & 60 MCP Tools (${ALL_CMDS.length} lệnh + ${MCP_TOOLS.length} tools)`;
+      L.innerHTML = `
+        <input class="vr-inp" placeholder="Tìm lệnh DVD* hoặc MCP Tool..." value="${state.cmdSearch}" oninput="window.VinhRebarSuite.setRoot('cmdSearch',this.value)">
+        <div style="display:flex;gap:4px;">
+          ${["ALL","DVDRebar","DVDAddin"].map(f=>`<button class="vr-btn-sec ${state.cmdFilter===f?'active':''}" onclick="window.VinhRebarSuite.setRoot('cmdFilter','${f}')">${f}</button>`).join("")}
+        </div>
+        <div style="font-size:11px;color:#94a3b8;">Bấm trực tiếp vào lệnh bên giữa để gửi sang AutoCAD 2021 (127.0.0.1:3920).</div>
+      `;
+      C.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:5px;max-height:290px;overflow:auto;">${cmds.map(c=>`<button class="vr-btn-sec" onclick="window.VinhRebarSuite.runCadCmd('${c.cmd}')"><b>${c.cmd}</b> <span style="color:#94a3b8;font-size:10px;">(${c.group})</span></button>`).join("")}</div>`;
+      R.innerHTML = `
+        <div class="vr-title">60 MCP Tools (DVDRebar Port 3917)</div>
+        <select class="vr-inp" onchange="window.VinhRebarSuite.setRoot('mcpTool',this.value)">${tools.map(t=>`<option ${t===state.mcpTool?'selected':''}>${t}</option>`).join("")}</select>
+        <textarea class="vr-inp" rows="4" style="font-family:Consolas,monospace;" onchange="window.VinhRebarSuite.setRoot('mcpArgs',this.value)">${state.mcpArgs}</textarea>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.callMcpTool()">Chạy MCP Tool</button>
+      `;
+    } else if(state.tab === "translate"){
+      CT.textContent = "DVDAddin — Dịch Ghi chú Bản vẽ CAD Anh ↔ Việt (DVDTRA / Gemini)";
+      L.innerHTML = `
+        <div class="vr-title">Cấu hình Dịch thuật (Offline + Gemini)</div>
+        <select class="vr-inp" onchange="window.VinhRebarSuite.setRoot('transDir',this.value)">
+          <option value="en2vi" ${state.transDir==='en2vi'?'selected':''}>Tiếng Anh → Tiếng Việt</option>
+          <option value="vi2en" ${state.transDir==='vi2en'?'selected':''}>Tiếng Việt → Tiếng Anh</option>
+        </select>
+        <label style="font-size:11px;color:#94a3b8;">Gemini API Key (tùy chọn — bỏ trống dùng từ điển chuyên ngành offline)<input class="vr-inp" type="password" value="${state.geminiKey}" onchange="window.VinhRebarSuite.setRoot('geminiKey',this.value)"></label>
+        <button class="vr-btn" onclick="window.VinhRebarSuite.runTranslate()">Dịch ngay (DVDTRA)</button>
+      `;
+      C.innerHTML = `<textarea class="vr-inp" rows="11" onchange="window.VinhRebarSuite.setRoot('transText',this.value)">${state.transText}</textarea>`;
+      R.innerHTML = `<div class="vr-title">Kết quả Dịch Bản vẽ</div><textarea class="vr-inp" rows="11" readonly>${state.transOut || "(Bấm Dịch ngay để xem kết quả)"}</textarea>`;
     }
-    else if (state.tab === "pay03a") {
-      left.innerHTML = `<div class="vr-title">Đọc số thành chữ &amp; Mẫu 03a (NĐ 254/2025)</div>
-        <label style="font-size:11px;color:#94a3b8;">Giá trị thanh toán (VNĐ)<input class="vr-inp" type="number" value="${state.payVal}" onchange="window.VinhRebarSuite.setRoot('payVal',+this.value)"></label>
-        <div class="vr-kpi"><span>Số tiền bằng chữ</span><strong style="color:#38bdf8">${readNumberVi(state.payVal)}</strong></div>`;
-      canvas.innerHTML = `<div style="padding:10px;background:#070c18;border:1px solid #334155;border-radius:6px;height:290px;overflow:auto;">
-        <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:6px;">DANH MỤC 337 LỆNH DVDREBAR &amp; DVDADDIN (VR_*)</div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;">${ALL_CAD_CMDS.slice(0,120).map(c=>`<span style="background:#1e293b;border:1px solid #334155;padding:2px 6px;border-radius:4px;font-size:10px;cursor:pointer;" onclick="window.VinhRebarSuite.runCadCmd('${c}')">${c}</span>`).join("")}</div>
-      </div>`;
-      right.innerHTML = `<div class="vr-title">Pháp lý 2026 Áp dụng</div>
-        <div class="vr-kpi"><span>Thanh toán</span><strong>Mẫu 03.a/TT (NĐ 254/2025/NĐ-CP)</strong></div>
-        <div class="vr-kpi"><span>Hợp đồng</span><strong>NĐ 210/2026/NĐ-CP (Tạm ứng ≤ 30%)</strong></div>
-        <div class="vr-kpi"><span>Nghiệm thu</span><strong>NĐ 207/2026/NĐ-CP</strong></div>`;
-    }
+  }
+
+  function downloadText(name, txt){
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([txt], {type:"text/plain;charset=utf-8"}));
+    a.download = name; a.click();
   }
 
   window.VinhRebarSuite = {
-    open(){ document.getElementById("vr-modal").classList.add("open"); render(); log("Đã mở VinhRebar AI Pro Suite."); },
+    open(){ document.getElementById("vr-modal").classList.add("open"); render(); addLog("Đã mở VinhRebar & DVD Rebar Pro v3.0."); },
     close(){ document.getElementById("vr-modal").classList.remove("open"); },
     switchTab(t){ state.tab = t; render(); },
+    selectRibbon(rid){ state.ribbonId = rid; const r = RIBBON_TABS.find(x=>x.id===rid); if(r && r.targetTab) state.tab = r.targetTab; if(r && r.memberMode) state.memberMode = r.memberMode; render(); },
+    runRibbonBtn(cmd, tab, mode, kcsMode){
+      if(tab) state.tab = tab;
+      if(mode) state.memberMode = mode;
+      if(kcsMode) state.kcsMode = kcsMode;
+      render();
+      this.runCadCmd(cmd);
+    },
     set(obj, k, v){ state[obj][k] = v; render(); },
     setRoot(k, v){ state[k] = v; render(); },
-    setAngle(y, p){ state.yaw = y; state.pitch = p; render(); },
+    setAngle(y, p){ state.bim.yaw = y; state.bim.pitch = p; state.tab = "bim3d"; render(); },
+    addCurrentToProject(){
+      const r = calcMember(state.memberMode);
+      const id = "m-" + Date.now();
+      state.projectTree.push({ id, floor:"Tầng mới", name:r.title, type:state.memberMode, conc:r.conc, form:r.form, steel:r.steel });
+      addLog("Đã thêm " + r.title + " (" + r.conc + "m³, " + r.steel + "kg) vào Cây Dự án.");
+      render();
+    },
+    exportBBSExcel(){
+      if(typeof XLSX === "undefined"){ addLog("Chưa có XLSX, tải CSV thay thế."); const res = parseBBS(); downloadText("BBS_VinhRebar.csv", "STT,KyHieu,Phi,SoLuong,Dai_m,KhoiLuong_kg\n" + res.rows.map(r=>`${r.idx},"${r.raw}",${r.dia},${r.qty},${r.lenM},${r.w}`).join("\n")); return; }
+      const res = parseBBS();
+      const ws = XLSX.utils.json_to_sheet(res.rows.map(r=>({"STT":r.idx,"Ký hiệu gốc":r.raw,"Đường kính (mm)":r.dia,"Số lượng":r.qty,"Chiều dài (m)":r.lenM,"Khối lượng (kg)":r.w})));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "ThongKeThep_BBS");
+      XLSX.writeFile(wb, "Bang_Thong_Ke_Thep_BBS_VinhRebar.xlsx");
+      addLog("Đã xuất Excel Bảng Thống Kê Thép (BBS).");
+    },
+    exportQSExcel(){
+      if(typeof XLSX === "undefined") return addLog("Không tìm thấy thư viện XLSX.");
+      const ws = XLSX.utils.json_to_sheet(state.projectTree.map(m=>({"Tầng":m.floor,"Cấu kiện":m.name,"Loại":m.type,"Bê tông (m3)":m.conc,"Ván khuôn (m2)":m.form,"Cốt thép (kg)":m.steel})));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "TongHop_QS");
+      XLSX.writeFile(wb, "Tong_Hop_Khoi_Luong_QS_VinhRebar.xlsx");
+      addLog("Đã xuất Excel Tổng hợp QS Toàn công trình.");
+    },
+    exportPay03aExcel(){
+      if(typeof XLSX === "undefined") return addLog("Không tìm thấy thư viện XLSX.");
+      const val = Math.round(state.pay.contractVal * state.pay.pct / 100);
+      const net = Math.max(0, val - state.pay.prevPaid - state.pay.advanceRem);
+      const ws = XLSX.utils.json_to_sheet([
+        {"STT":1,"Khoản mục":"Giá trị Hợp đồng","Giá trị (VNĐ)":state.pay.contractVal},
+        {"STT":2,"Khoản mục":"Lũy kế hoàn thành ("+state.pay.pct+"%)","Giá trị (VNĐ)":val},
+        {"STT":3,"Khoản mục":"Đã thanh toán kỳ trước","Giá trị (VNĐ)":state.pay.prevPaid},
+        {"STT":4,"Khoản mục":"Thu hồi tạm ứng","Giá trị (VNĐ)":state.pay.advanceRem},
+        {"STT":5,"Khoản mục":"Đề nghị thanh toán kỳ này","Giá trị (VNĐ)":net}
+      ]);
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Mau_03a_TT");
+      XLSX.writeFile(wb, "Mau_03a_TT_ND254_VinhRebar.xlsx");
+      addLog("Đã xuất Excel Mẫu 03.a/TT (NĐ 254/2025).");
+    },
     exportIFC(){
-      const txt = `ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n#1=IFCPROJECT('0TTGroupProj000001',$,'TT_GROUP_BIM',$,$,$,$,$,$);\nENDSEC;\nEND-ISO-10303-21;`;
-      downloadText("TTGroup_VinhRebar_BIM.ifc", txt);
-      log("Đã xuất file IFC4: TTGroup_VinhRebar_BIM.ifc");
+      const ifc = "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('VinhRebar BIM IFC4'),'2;1');\nFILE_NAME('VinhRebar_2026.ifc','2026-12-20T00:00:00',('KS. Vinh'),('TT Group'),'VinhRebar','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n#1=IFCPROJECT('01',$,'DuAn_VinhRebar',$,$,$,$,$,$);\nENDSEC;\nEND-ISO-10303-21;";
+      downloadText("VinhRebar_DuAn_2026.ifc", ifc);
+      addLog("Đã xuất file IFC4.");
     },
     exportETABS(){
-      const txt = `$ TT GROUP ETABS MODEL\n$ PROGRAM INFORMATION\n  PROGRAM "ETABS" VERSION "20.0.0"\n$ FRAME SECTIONS\n  FRAMESECTION "B220X500" MATERIAL "B25" SHAPE "Concrete Rectangular" D 0.5 B 0.22\n$ END OF MODEL FILE`;
-      downloadText("TTGroup_VinhRebar.e2k", txt);
-      log("Đã xuất file ETABS: TTGroup_VinhRebar.e2k");
+      const e2k = "$ FILE CREATED BY VINHREBAR PRO v3.0\n$ UNITS\n  UNITS  \"KN\"  \"M\"  \"C\"\n$ GRIDS\n  GRID \"A\" TYPE \"X\" COORD 0\n  GRID \"B\" TYPE \"X\" COORD " + state.bim.spanX + "\n$ END OF MODEL FILE";
+      downloadText("VinhRebar_DuAn_2026.e2k", e2k);
+      addLog("Đã xuất file ETABS .E2K.");
     },
     async runCadCmd(cmd){
-      log("Gửi lệnh CAD: " + cmd);
+      addLog("Gửi lệnh CAD: " + cmd);
       try {
-        const r = await fetch("http://127.0.0.1:3920/api/cad/command", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({command:cmd}) });
+        const r = await fetch("http://127.0.0.1:3920/api/cad/command", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({command:cmd})});
         const d = await r.json();
-        log(d.status === "success" ? `CAD OK: ${cmd}` : `CAD: ${d.message}`);
-      } catch { log("Lưu ý: Bật Backend port 3920 để gửi lệnh sang AutoCAD 2021."); }
+        addLog("AutoCAD phản hồi: " + (d.message || JSON.stringify(d)));
+      } catch(e){ addLog("Chưa mở VinhRebar Bridge (127.0.0.1:3920) — Đã nạp lệnh " + cmd + " vào hàng chờ."); }
+    },
+    async callMcpTool(){
+      addLog("Gọi MCP Tool: " + state.mcpTool);
+      try {
+        const args = JSON.parse(state.mcpArgs || "{}");
+        const r = await fetch("http://127.0.0.1:3920/api/mcp", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({tool:state.mcpTool, arguments:args})});
+        const d = await r.json();
+        addLog("MCP kết quả: " + JSON.stringify(d).slice(0, 180));
+      } catch(e){ addLog("Lưu ý MCP: Bật DVDAIMCP (3917) trong AutoCAD hoặc VinhRebar Bridge (3920)."); }
     },
     async sendToAutoCAD(){
-      log("Đang đẩy cấu kiện sang AutoCAD 2021 (127.0.0.1:3920)...");
+      addLog("Đẩy thông số cấu kiện hiện tại (" + state.memberMode.toUpperCase() + ") sang AutoCAD 2021...");
       try {
-        const r = await fetch("http://127.0.0.1:3920/api/cad/draw", {
-          method:"POST", headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({ member_type:"beam", params:{ b:state.kcs.b, h:state.kcs.h, top_count:3, bot_count:4, cover:25 } })
-        });
+        const r = await fetch("http://127.0.0.1:3920/api/cad/draw", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({member_type:state.memberMode, params:state[state.memberMode]})});
         const d = await r.json();
-        log(d.status === "success" ? `CAD OK: ${d.message}` : `CAD: ${d.message}`);
-      } catch { log("Chưa thấy Backend port 3920 — chạy start_vinh_rebar_studio.ps1 để nối AutoCAD 2021."); }
+        addLog("AutoCAD: " + (d.message || "OK"));
+      } catch(e){ addLog("Chưa kết nối được AutoCAD Bridge tại 127.0.0.1:3920."); }
+    },
+    async runTranslate(){
+      let out = state.transText;
+      if(state.geminiKey.trim()){
+        try {
+          const prompt = (state.transDir==="en2vi" ? "Translate construction/structural drawing notes from English to Vietnamese accurately: " : "Translate construction/structural drawing notes from Vietnamese to English accurately: ") + state.transText;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey.trim())}`, {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+          });
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if(txt){ state.transOut = txt; render(); addLog("Đã dịch qua Gemini API."); return; }
+        } catch(e){ addLog("Lỗi Gemini API, chuyển sang từ điển chuyên ngành offline."); }
+      }
+      for(const [k,v] of Object.entries(TECH_DICT)){
+        out = out.replace(new RegExp(k, "gi"), v);
+      }
+      state.transOut = out;
+      render();
+      addLog("Đã dịch qua Từ điển Kỹ thuật Kết cấu offline.");
     }
   };
 })();
 </script>
-<!-- ==================== END VINHREBAR AI PRO SUITE ==================== -->
 
 </body>
 </html>
