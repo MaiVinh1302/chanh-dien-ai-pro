@@ -4485,6 +4485,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     ribbonId: "beam_slab",
     memberMode: "beam", // beam | column | slab | footing | stair
     memberView: "quad", // quad | cross | long | plan | 3d
+    layers: { conc:true, rebar:true, form:true, dim:true },
     beam: { b:220, h:500, length_m:5.4, top_count:3, top_dia:18, bot_count:4, bot_dia:20, stir_dia:8, stir_step:150, cover:25, concrete:"B25", steel:"CB400-V" },
     column: { b:350, h:350, height_m:3.6, main_count:8, main_dia:20, stir_dia:8, stir_step:150, cover:30, concrete:"B25", steel:"CB400-V" },
     slab: { lx_m:4.2, ly_m:5.6, thick_mm:120, dia:10, step:150, layers:2, concrete:"B25", steel:"CB300-V" },
@@ -4558,7 +4559,11 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const steel = +(wTop + wBot + wStir).toFixed(2);
       const asTot = +(asArea(p.top_dia, p.top_count) + asArea(p.bot_dia, p.bot_count)).toFixed(1);
       const mu = +((asTot / (p.b * p.h)) * 100).toFixed(2);
-      return { title:"Dầm BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu, detail:`Thép trên: ${wTop}kg | Dưới: ${wBot}kg | Đai (${nStir} vòng): ${wStir}kg` };
+      return { title:"Dầm BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu, concGrade:p.concrete, formDetail:`Đáy (${(p.b/1000*p.length_m).toFixed(2)}m²) + 2 Thành (${(2*p.h/1000*p.length_m).toFixed(2)}m²)`, bars:[
+        {id:"①", role:"Thép trên", qty:p.top_count, dia:p.top_dia, grade:p.steel, lenM:p.length_m, w:wTop},
+        {id:"②", role:"Thép dưới", qty:p.bot_count, dia:p.bot_dia, grade:p.steel, lenM:p.length_m, w:wBot},
+        {id:"③", role:`Đai a${p.stir_step}`, qty:nStir, dia:p.stir_dia, grade:"CB240-T", lenM:+lStir.toFixed(2), w:wStir}
+      ], detail:`Thép trên: ${wTop}kg | Dưới: ${wBot}kg | Đai (${nStir} vòng): ${wStir}kg` };
     }
     if(mode === "column"){
       const p = state.column;
@@ -4571,7 +4576,10 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const steel = +(wMain + wStir).toFixed(2);
       const asTot = asArea(p.main_dia, p.main_count);
       const mu = +((asTot / (p.b * p.h)) * 100).toFixed(2);
-      return { title:"Cột BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu, detail:`Thép chủ (${p.main_count}Φ${p.main_dia}): ${wMain}kg | Đai (${nStir}): ${wStir}kg` };
+      return { title:"Cột BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu, concGrade:p.concrete, formDetail:`4 Mặt cột (${form}m²) + Gông cột`, bars:[
+        {id:"①", role:"Thép chủ dọc", qty:p.main_count, dia:p.main_dia, grade:p.steel, lenM:+(p.height_m+0.6).toFixed(2), w:wMain},
+        {id:"②", role:`Đai a${p.stir_step}`, qty:nStir, dia:p.stir_dia, grade:"CB240-T", lenM:+lStir.toFixed(2), w:wStir}
+      ], detail:`Thép chủ (${p.main_count}Φ${p.main_dia}): ${wMain}kg | Đai (${nStir}): ${wStir}kg` };
     }
     if(mode === "slab"){
       const p = state.slab;
@@ -4582,7 +4590,10 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const ny = Math.ceil((p.lx_m*1000)/p.step) + 1;
       const totalLen = (nx * p.lx_m + ny * p.ly_m) * p.layers;
       const steel = +(totalLen * uw(p.dia)).toFixed(2);
-      return { title:"Ô Sàn BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.45, detail:`${p.layers} lớp Φ${p.dia}a${p.step} | Tổng dài ${totalLen.toFixed(1)}m` };
+      return { title:"Ô Sàn BTCT", conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.45, concGrade:p.concrete, formDetail:`Đáy sàn (${form}m²) + Xà gồ & Cây chống`, bars:[
+        {id:"①", role:`Phương X (${p.layers} lớp)`, qty:nx*p.layers, dia:p.dia, grade:p.steel, lenM:p.lx_m, w:+(nx*p.layers*p.lx_m*uw(p.dia)).toFixed(1)},
+        {id:"②", role:`Phương Y (${p.layers} lớp)`, qty:ny*p.layers, dia:p.dia, grade:p.steel, lenM:p.ly_m, w:+(ny*p.layers*p.ly_m*uw(p.dia)).toFixed(1)}
+      ], detail:`${p.layers} lớp Φ${p.dia}a${p.step} | Tổng dài ${totalLen.toFixed(1)}m` };
     }
     if(mode === "footing"){
       const p = state.footing;
@@ -4590,9 +4601,13 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
       const form = +(2*(p.bx_m + p.by_m) * p.h_mm/1000).toFixed(2);
       const nx = Math.ceil((p.by_m*1000)/p.step) + 1;
       const ny = Math.ceil((p.bx_m*1000)/p.step) + 1;
-      const lenX = p.bx_m + 0.3, lenY = p.by_m + 0.3;
-      const steel = +((nx*lenX + ny*lenY) * uw(p.dia)).toFixed(2);
-      return { title:`Đài ${p.piles} cọc / Móng`, conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.35, detail:`Lưới dưới ${nx}x${ny} thanh Φ${p.dia}a${p.step}` };
+      const lenX = +(p.bx_m + 0.3).toFixed(2), lenY = +(p.by_m + 0.3).toFixed(2);
+      const wX = +(nx*lenX*uw(p.dia)).toFixed(1), wY = +(ny*lenY*uw(p.dia)).toFixed(1);
+      const steel = +(wX + wY).toFixed(2);
+      return { title:`Đài ${p.piles} cọc / Móng`, conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.35, concGrade:p.concrete, formDetail:`4 Thành đài (${form}m²) + BT lót 100mm`, bars:[
+        {id:"①", role:`Vỉ phương X a${p.step}`, qty:nx, dia:p.dia, grade:p.steel, lenM:lenX, w:wX},
+        {id:"②", role:`Vỉ phương Y a${p.step}`, qty:ny, dia:p.dia, grade:p.steel, lenM:lenY, w:wY}
+      ], detail:`Lưới dưới ${nx}x${ny} thanh Φ${p.dia}a${p.step}` };
     }
     const p = state.stair;
     const stepsTotal = Math.max(4, Math.round(p.floor_height_mm / p.riser_mm));
@@ -4607,14 +4622,19 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     const conc = +(volFlights + volLand + volSteps).toFixed(3);
     const form = +(2*(slopeLen/1000 + p.landing_len_mm/1000)*(p.width_mm/1000)).toFixed(2);
     const qMain = Math.ceil(p.width_mm / p.main_step) + 1;
-    const lMain = (slopeLen + p.landing_len_mm + 40*p.main_dia)/1000;
-    const wMain = 2 * qMain * lMain * uw(p.main_dia);
-    const lTop = (0.25*slopeLen + p.landing_len_mm + 30*p.main_dia)/1000;
-    const wTop = 2 * qMain * lTop * uw(p.main_dia);
+    const lMain = +((slopeLen + p.landing_len_mm + 40*p.main_dia)/1000).toFixed(2);
+    const wMain = +(2 * qMain * lMain * uw(p.main_dia)).toFixed(1);
+    const lTop = +((0.25*slopeLen + p.landing_len_mm + 30*p.main_dia)/1000).toFixed(2);
+    const wTop = +(2 * qMain * lTop * uw(p.main_dia)).toFixed(1);
     const qDist = 2 * (Math.ceil((slopeLen + p.landing_len_mm)/p.dist_step) + 1);
-    const wDist = qDist * ((p.width_mm - 50)/1000) * uw(p.dist_dia);
+    const lDist = +((p.width_mm - 50)/1000).toFixed(2);
+    const wDist = +(qDist * lDist * uw(p.dist_dia)).toFixed(1);
     const steel = +(wMain + wTop + wDist).toFixed(2);
-    return { title:`Cầu thang 2 vế (${stepsTotal} bậc, ${slopeDeg}°)`, conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.55, detail:`Chính dưới ${wMain.toFixed(1)}kg | Mũ gối ${wTop.toFixed(1)}kg | Phân bố ${wDist.toFixed(1)}kg` };
+    return { title:`Cầu thang 2 vế (${stepsTotal} bậc, ${slopeDeg}°)`, conc, form, steel, kg_m3:+(steel/Math.max(conc,0.001)).toFixed(1), mu:0.55, concGrade:"B25", formDetail:`Đáy nghiêng + Chiếu nghỉ (${form}m²) + Ván bậc`, bars:[
+      {id:"①", role:`Chính dưới a${p.main_step}`, qty:2*qMain, dia:p.main_dia, grade:"CB400-V", lenM:lMain, w:wMain},
+      {id:"②", role:`Mũ gối trên a${p.main_step}`, qty:2*qMain, dia:p.main_dia, grade:"CB400-V", lenM:lTop, w:wTop},
+      {id:"③", role:`Phân bố a${p.dist_step}`, qty:qDist, dia:p.dist_dia, grade:"CB240-T", lenM:lDist, w:wDist}
+    ], detail:`Chính dưới ${wMain}kg | Mũ gối ${wTop}kg | Phân bố ${wDist}kg` };
   }
 
   // ===== 2. KCS DESIGN (BEAM & COLUMN RCC) =====
@@ -4787,116 +4807,196 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     return edges.map(([a,b]) => `<line x1="${pts[a][0].toFixed(1)}" y1="${pts[a][1].toFixed(1)}" x2="${pts[b][0].toFixed(1)}" y2="${pts[b][1].toFixed(1)}" stroke="${color}" stroke-width="${sw}" ${dash?`stroke-dasharray="${dash}"`:""}/>`).join("");
   }
 
+  function svgConcPattern(pid){
+    return `<defs><pattern id="${pid}" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#1e293b"/><polygon points="3,5 7,3 6,8" fill="#475569" opacity="0.7"/><polygon points="12,13 16,11 14,16" fill="#475569" opacity="0.7"/><circle cx="13" cy="5" r="1.1" fill="#64748b"/><circle cx="5" cy="14" r="1.1" fill="#64748b"/></pattern></defs>`;
+  }
+
+  function svgDimH(x1, x2, y, label){
+    if(!state.layers.dim) return "";
+    return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#facc15" stroke-width="1"/><line x1="${x1}" y1="${y-5}" x2="${x1}" y2="${y+5}" stroke="#facc15" stroke-width="1"/><line x1="${x2}" y1="${y-5}" x2="${x2}" y2="${y+5}" stroke="#facc15" stroke-width="1"/><line x1="${x1-3}" y1="${y+3}" x2="${x1+3}" y2="${y-3}" stroke="#facc15" stroke-width="1.3"/><line x1="${x2-3}" y1="${y+3}" x2="${x2+3}" y2="${y-3}" stroke="#facc15" stroke-width="1.3"/><text x="${(x1+x2)/2}" y="${y+11}" text-anchor="middle" fill="#facc15" font-size="9.5" font-weight="600">${label}</text>`;
+  }
+
+  function svgDimV(x, y1, y2, label){
+    if(!state.layers.dim) return "";
+    return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#facc15" stroke-width="1"/><line x1="${x-5}" y1="${y1}" x2="${x+5}" y2="${y1}" stroke="#facc15" stroke-width="1"/><line x1="${x-5}" y1="${y2}" x2="${x+5}" y2="${y2}" stroke="#facc15" stroke-width="1"/><line x1="${x-3}" y1="${y1+3}" x2="${x+3}" y2="${y1-3}" stroke="#facc15" stroke-width="1.3"/><line x1="${x-3}" y1="${y2+3}" x2="${x+3}" y2="${y2-3}" stroke="#facc15" stroke-width="1.3"/><text x="${x-5}" y="${(y1+y2)/2+3}" text-anchor="end" fill="#facc15" font-size="9.5" font-weight="600">${label}</text>`;
+  }
+
+  function svgCallout(tx, ty, lx, ly, num, text, color){
+    if(!state.layers.dim) return "";
+    const anchor = lx >= tx ? "start" : "end";
+    const bx = lx >= tx ? lx + 9 : lx - 9;
+    return `<line x1="${tx}" y1="${ty}" x2="${lx}" y2="${ly}" stroke="${color}" stroke-width="1"/><circle cx="${tx}" cy="${ty}" r="2.2" fill="${color}"/><circle cx="${lx}" cy="${ly}" r="6.5" fill="#0b1120" stroke="${color}" stroke-width="1.2"/><text x="${lx}" y="${ly+3}" text-anchor="middle" fill="${color}" font-size="8.5" font-weight="700">${num}</text><text x="${bx}" y="${ly+3}" text-anchor="${anchor}" fill="#e2e8f0" font-size="8.8">${text}</text>`;
+  }
+
   function renderMemberCross(m, W, H){
-    const cx = W/2, cy = H/2;
+    const cx = W/2, cy = H/2 + 4;
+    const pid = "hc_" + m + "_" + W;
+    const concFill = state.layers.conc ? `url(#${pid})` : "none";
+    const concStroke = state.layers.conc ? "#94a3b8" : "#334155";
     if(m==="beam" || m==="column"){
       const p = m==="beam"?state.beam:state.column;
-      const sc = Math.min((W-110)/p.b, (H-70)/p.h);
+      const sc = Math.min((W-165)/p.b, (H-76)/p.h);
       const w = p.b*sc, h = p.h*sc, x0=cx-w/2, y0=cy-h/2;
       const cPx = Math.max(6, p.cover*sc);
       const topN = m==="beam"?p.top_count:Math.ceil(p.main_count/2);
       const botN = m==="beam"?p.bot_count:Math.floor(p.main_count/2);
-      let bars = "";
-      for(let i=0;i<topN;i++){ const dx = x0+cPx+4 + (topN>1?i*(w-2*cPx-8)/(topN-1):(w-2*cPx-8)/2); bars += `<circle cx="${dx}" cy="${y0+cPx+4}" r="4.5" fill="#ef4444"/>`; }
-      for(let i=0;i<botN;i++){ const dx = x0+cPx+4 + (botN>1?i*(w-2*cPx-8)/(botN-1):(w-2*cPx-8)/2); bars += `<circle cx="${dx}" cy="${y0+h-cPx-4}" r="4.5" fill="#22c55e"/>`; }
-      if(m==="column" && p.main_count>=6){
-        bars += `<circle cx="${x0+cPx+4}" cy="${cy}" r="4.5" fill="#f59e0b"/><circle cx="${x0+w-cPx-4}" cy="${cy}" r="4.5" fill="#f59e0b"/>`;
+      let bars = "", stir = "", form = "", callouts = "";
+      if(state.layers.form){
+        if(m==="beam"){
+          form = `<path d="M${x0-4} ${y0} V${y0+h+4} H${x0+w+4} V${y0}" fill="none" stroke="#f97316" stroke-width="3.2"/><line x1="${cx}" y1="${y0+h+5}" x2="${cx}" y2="${y0+h+20}" stroke="#f97316" stroke-width="2" stroke-dasharray="3 2"/><line x1="${cx-12}" y1="${y0+h+10}" x2="${cx+12}" y2="${y0+h+10}" stroke="#f97316" stroke-width="2"/>`;
+        } else {
+          form = `<rect x="${x0-4}" y="${y0-4}" width="${w+8}" height="${h+8}" fill="none" stroke="#f97316" stroke-width="3"/><line x1="${x0-10}" y1="${y0-4}" x2="${x0+w+10}" y2="${y0-4}" stroke="#fb923c" stroke-width="1.5"/><line x1="${x0-10}" y1="${y0+h+4}" x2="${x0+w+10}" y2="${y0+h+4}" stroke="#fb923c" stroke-width="1.5"/>`;
+        }
       }
-      const hook = `<path d="M${x0+cPx+7} ${y0+cPx} L${x0+cPx+15} ${y0+cPx+8} M${x0+cPx} ${y0+cPx+7} L${x0+cPx+8} ${y0+cPx+15}" stroke="#38bdf8" stroke-width="1.3"/>`;
-      const dim = `<line x1="${x0}" y1="${y0+h+14}" x2="${x0+w}" y2="${y0+h+14}" stroke="#facc15" stroke-width="1"/><text x="${cx}" y="${y0+h+26}" text-anchor="middle" fill="#facc15" font-size="10">b=${p.b}mm</text><line x1="${x0-14}" y1="${y0}" x2="${x0-14}" y2="${y0+h}" stroke="#facc15" stroke-width="1"/><text x="${x0-18}" y="${cy}" text-anchor="end" fill="#facc15" font-size="10">h=${p.h}</text>`;
-      const lbl = m==="beam" ? `${p.top_count}Φ${p.top_dia} / ${p.bot_count}Φ${p.bot_dia} | Đai Φ${p.stir_dia}a${p.stir_step}` : `${p.main_count}Φ${p.main_dia} | Đai Φ${p.stir_dia}a${p.stir_step}`;
-      return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/><rect x="${x0+cPx}" y="${y0+cPx}" width="${w-2*cPx}" height="${h-2*cPx}" rx="4" fill="none" stroke="#38bdf8" stroke-width="1.6"/>${hook}${bars}${dim}<text x="10" y="16" fill="#cbd5e1" font-size="10">${lbl}</text></svg>`;
+      if(state.layers.rebar){
+        stir = `<rect x="${x0+cPx}" y="${y0+cPx}" width="${w-2*cPx}" height="${h-2*cPx}" rx="4" fill="none" stroke="#38bdf8" stroke-width="1.6"/><path d="M${x0+cPx+6} ${y0+cPx} L${x0+cPx+13} ${y0+cPx+7} M${x0+cPx} ${y0+cPx+6} L${x0+cPx+7} ${y0+cPx+13}" stroke="#38bdf8" stroke-width="1.3"/>`;
+        for(let i=0;i<topN;i++){ const dx = x0+cPx+4 + (topN>1?i*(w-2*cPx-8)/(topN-1):(w-2*cPx-8)/2); bars += `<circle cx="${dx}" cy="${y0+cPx+4}" r="4" fill="#ef4444"/>`; }
+        for(let i=0;i<botN;i++){ const dx = x0+cPx+4 + (botN>1?i*(w-2*cPx-8)/(botN-1):(w-2*cPx-8)/2); bars += `<circle cx="${dx}" cy="${y0+h-cPx-4}" r="4" fill="#22c55e"/>`; }
+        if(m==="column" && p.main_count>=6){
+          bars += `<circle cx="${x0+cPx+4}" cy="${cy}" r="4" fill="#f59e0b"/><circle cx="${x0+w-cPx-4}" cy="${cy}" r="4" fill="#f59e0b"/>`;
+        }
+      }
+      if(m==="beam"){
+        callouts += svgCallout(x0+w-cPx-4, y0+cPx+4, x0+w+26, y0+10, "1", `${p.top_count}Φ${p.top_dia} (${p.steel})`, "#ef4444");
+        callouts += svgCallout(x0+w-cPx-4, y0+h-cPx-4, x0+w+26, y0+h-8, "2", `${p.bot_count}Φ${p.bot_dia} (${p.steel})`, "#22c55e");
+        callouts += svgCallout(x0+w-cPx, cy, x0+w+26, cy, "3", `Đai Φ${p.stir_dia}a${p.stir_step}`, "#38bdf8");
+      } else {
+        callouts += svgCallout(x0+w-cPx-4, y0+cPx+4, x0+w+26, y0+14, "1", `${p.main_count}Φ${p.main_dia} (${p.steel})`, "#22c55e");
+        callouts += svgCallout(x0+w-cPx, cy, x0+w+26, cy+10, "2", `Đai Φ${p.stir_dia}a${p.stir_step}`, "#38bdf8");
+      }
+      const dims = svgDimH(x0, x0+w, y0+h+14, `b=${p.b}mm`) + svgDimV(x0-10, y0, y0+h, `h=${p.h}`);
+      const head = state.layers.dim ? `<text x="10" y="14" fill="#94a3b8" font-size="9.5">BT ${p.concrete} | BV c=${p.cover}mm${state.layers.form?' | Cốp pha cam':''}</text>` : "";
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${concFill}" stroke="${concStroke}" stroke-width="1.6"/>${form}${stir}${bars}${dims}${callouts}${head}</svg>`;
     }
     if(m==="slab"){
-      const p = state.slab;
-      const w = W-80, h = Math.max(28, Math.min(70, p.thick_mm*0.42)), x0=40, y0=cy-h/2;
-      let dots = "";
-      for(let i=0;i<10;i++) dots += `<circle cx="${x0+18+i*((w-36)/9)}" cy="${y0+h-8}" r="3" fill="#22c55e"/>` + (p.layers>=2?`<circle cx="${x0+18+i*((w-36)/9)}" cy="${y0+8}" r="3" fill="#ef4444"/>`:"");
-      return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/><line x1="${x0+8}" y1="${y0+h-8}" x2="${x0+w-8}" y2="${y0+h-8}" stroke="#22c55e" stroke-width="2"/>${p.layers>=2?`<line x1="${x0+8}" y1="${y0+8}" x2="${x0+w-8}" y2="${y0+8}" stroke="#ef4444" stroke-width="2"/>`:""}${dots}<text x="12" y="18" fill="#cbd5e1" font-size="10">Mặt cắt Sàn dày ${p.thick_mm}mm — ${p.layers} lớp Φ${p.dia}a${p.step}</text></svg>`;
+      const p = state.slab, w = W-130, h = Math.max(26, Math.min(62, p.thick_mm*0.38)), x0=42, y0=cy-h/2;
+      let bars="", form="", dots="";
+      if(state.layers.form) form = `<line x1="${x0-10}" y1="${y0+h+3}" x2="${x0+w+10}" y2="${y0+h+3}" stroke="#f97316" stroke-width="3.2"/><line x1="${x0+30}" y1="${y0+h+5}" x2="${x0+30}" y2="${y0+h+24}" stroke="#f97316" stroke-width="2" stroke-dasharray="3 2"/><line x1="${x0+w-30}" y1="${y0+h+5}" x2="${x0+w-30}" y2="${y0+h+24}" stroke="#f97316" stroke-width="2" stroke-dasharray="3 2"/>`;
+      if(state.layers.rebar){
+        for(let i=0;i<9;i++) dots += `<circle cx="${x0+16+i*((w-32)/8)}" cy="${y0+h-7}" r="2.8" fill="#22c55e"/>` + (p.layers>=2?`<circle cx="${x0+16+i*((w-32)/8)}" cy="${y0+7}" r="2.8" fill="#ef4444"/>`:"");
+        bars = `<line x1="${x0+6}" y1="${y0+h-7}" x2="${x0+w-6}" y2="${y0+h-7}" stroke="#22c55e" stroke-width="2"/>${p.layers>=2?`<line x1="${x0+6}" y1="${y0+7}" x2="${x0+w-6}" y2="${y0+7}" stroke="#ef4444" stroke-width="2"/>`:""}${dots}`;
+      }
+      const dims = svgDimV(x0-8, y0, y0+h, `hs=${p.thick_mm}`) + svgDimH(x0, x0+w, y0+h+18, `Lx=${p.lx_m}m`);
+      const calls = svgCallout(x0+w-20, y0+h-7, x0+w+16, y0+h-2, "1", `Dưới Φ${p.dia}a${p.step}`, "#22c55e") + (p.layers>=2?svgCallout(x0+w-20, y0+7, x0+w+16, y0+4, "2", `Trên Φ${p.dia}a${p.step}`, "#ef4444"):"");
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${concFill}" stroke="${concStroke}" stroke-width="1.6"/>${form}${bars}${dims}${calls}</svg>`;
     }
     if(m==="footing"){
-      const p = state.footing;
-      const w = W-100, h = Math.min(85, Math.max(40, p.h_mm*0.12)), x0=50, y0=cy-10;
-      const cw = 48;
-      let piles = "";
+      const p = state.footing, w = W-135, h = Math.min(72, Math.max(36, p.h_mm*0.10)), x0=44, y0=cy-6, cw=40;
+      let piles="", form="", rebar="";
       const np = Math.min(4, Math.max(2, Math.ceil(p.piles/2)));
-      for(let i=0;i<np;i++){ const px = x0+28 + (np>1?i*(w-56)/(np-1):(w-56)/2); piles += `<rect x="${px-12}" y="${y0+h}" width="24" height="36" fill="#0f172a" stroke="#64748b" stroke-dasharray="3 2"/>`; }
-      return `<svg viewBox="0 0 ${W} ${H}">${piles}<rect x="${cx-cw/2}" y="${y0-36}" width="${cw}" height="36" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/><path d="M${x0+10} ${y0+10} V${y0+h-10} H${x0+w-10} V${y0+10}" fill="none" stroke="#22c55e" stroke-width="2"/><text x="12" y="18" fill="#cbd5e1" font-size="10">Mặt cắt Đài ${p.piles} cọc (${p.bx_m}x${p.by_m}m, H=${p.h_mm}mm)</text></svg>`;
+      for(let i=0;i<np;i++){ const px = x0+24 + (np>1?i*(w-48)/(np-1):(w-48)/2); piles += `<rect x="${px-10}" y="${y0+h+5}" width="20" height="30" fill="#0f172a" stroke="#64748b" stroke-dasharray="3 2"/>`; }
+      if(state.layers.form) form = `<line x1="${x0-3}" y1="${y0}" x2="${x0-3}" y2="${y0+h}" stroke="#f97316" stroke-width="3"/><line x1="${x0+w+3}" y1="${y0}" x2="${x0+w+3}" y2="${y0+h}" stroke="#f97316" stroke-width="3"/><rect x="${x0-8}" y="${y0+h}" width="${w+16}" height="5" fill="#64748b" opacity="0.6"/>`;
+      if(state.layers.rebar) rebar = `<path d="M${x0+8} ${y0+10} V${y0+h-8} H${x0+w-8} V${y0+10}" fill="none" stroke="#22c55e" stroke-width="2"/>`;
+      const dims = svgDimV(x0-8, y0, y0+h, `H=${p.h_mm}`) + svgDimH(x0, x0+w, y0+h+14, `Bx=${p.bx_m}m`);
+      const calls = svgCallout(x0+w-14, y0+h-8, x0+w+16, y0+h-12, "1", `Vỉ Φ${p.dia}a${p.step}`, "#22c55e");
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}${piles}<rect x="${cx-cw/2}" y="${y0-30}" width="${cw}" height="30" fill="${concFill}" stroke="${concStroke}" stroke-width="1.4"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${concFill}" stroke="${concStroke}" stroke-width="1.6"/>${form}${rebar}${dims}${calls}</svg>`;
     }
-    const p = state.stair;
-    const nSt = 7;
-    let path = `M 40 ${H-35} `;
-    for(let i=0;i<nSt;i++) path += `L ${40+i*28} ${H-35-(i+1)*15} L ${40+(i+1)*28} ${H-35-(i+1)*15} `;
-    path += `L ${W-35} ${H-35-nSt*15} L ${W-35} ${H-35-nSt*15+16} L ${40+nSt*28} ${H-35-nSt*15+16} L 62 ${H-22} L 40 ${H-35} Z`;
-    return `<svg viewBox="0 0 ${W} ${H}"><path d="${path}" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/><line x1="48" y1="${H-30}" x2="${40+nSt*28}" y2="${H-35-nSt*15+10}" stroke="#22c55e" stroke-width="2"/><text x="12" y="18" fill="#cbd5e1" font-size="10">Mặt cắt Cầu thang (Dày ${p.thick_mm}mm, Φ${p.main_dia}a${p.main_step})</text></svg>`;
+    const p = state.stair, nSt = 6;
+    let path = `M 38 ${H-34} `;
+    for(let i=0;i<nSt;i++) path += `L ${38+i*24} ${H-34-(i+1)*14} L ${38+(i+1)*24} ${H-34-(i+1)*14} `;
+    path += `L ${W-65} ${H-34-nSt*14} L ${W-65} ${H-34-nSt*14+15} L ${38+nSt*24} ${H-34-nSt*14+15} L 58 ${H-22} L 38 ${H-34} Z`;
+    const form = state.layers.form ? `<line x1="56" y1="${H-19}" x2="${38+nSt*24}" y2="${H-34-nSt*14+18}" stroke="#f97316" stroke-width="3"/><line x1="110" y1="${H-52}" x2="110" y2="${H-15}" stroke="#f97316" stroke-width="1.8" stroke-dasharray="3 2"/>` : "";
+    const rebar = state.layers.rebar ? `<line x1="48" y1="${H-28}" x2="${38+nSt*24}" y2="${H-34-nSt*14+10}" stroke="#22c55e" stroke-width="2"/><line x1="${38+nSt*24-30}" y1="${H-34-nSt*14+4}" x2="${W-68}" y2="${H-34-nSt*14+4}" stroke="#ef4444" stroke-width="2"/>` : "";
+    const calls = svgCallout(120, H-66, 175, H-32, "1", `Chính Φ${p.main_dia}a${p.main_step}`, "#22c55e") + svgCallout(W-85, H-34-nSt*14+4, W-60, H-34-nSt*14-12, "2", `Mũ Φ${p.main_dia}`, "#ef4444");
+    return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<path d="${path}" fill="${concFill}" stroke="${concStroke}" stroke-width="1.6"/>${form}${rebar}${calls}</svg>`;
   }
 
   function renderMemberLong(m, W, H){
+    const pid = "hl_" + m + "_" + W;
+    const concFill = state.layers.conc ? `url(#${pid})` : "none";
+    const concStroke = state.layers.conc ? "#94a3b8" : "#334155";
     if(m==="beam"){
-      const p = state.beam, x0=36, w=W-72, y0=H/2-34, h=68;
-      let stirs = "";
-      for(let i=0;i<=16;i++){ const sx = x0+10+i*(w-20)/16; stirs += `<line x1="${sx}" y1="${y0+7}" x2="${sx}" y2="${y0+h-7}" stroke="#38bdf8" stroke-width="1.2"/>`; }
-      return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0-14}" y="${y0-16}" width="18" height="${h+32}" fill="#334155"/><rect x="${x0+w-4}" y="${y0-16}" width="18" height="${h+32}" fill="#334155"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6"/>${stirs}<line x1="${x0-4}" y1="${y0+10}" x2="${x0+w+4}" y2="${y0+10}" stroke="#ef4444" stroke-width="2.2"/><line x1="${x0-4}" y1="${y0+h-10}" x2="${x0+w+4}" y2="${y0+h-10}" stroke="#22c55e" stroke-width="2.2"/><text x="12" y="16" fill="#facc15" font-size="10">Mặt cắt dọc Dầm L=${p.length_m}m (Đai gối &amp; nhịp Φ${p.stir_dia}a${p.stir_step})</text></svg>`;
+      const p = state.beam, x0=36, w=W-100, y0=H/2-28, h=56;
+      let stirs = "", form = "", rebar = "";
+      if(state.layers.form) form = `<line x1="${x0}" y1="${y0+h+3}" x2="${x0+w}" y2="${y0+h+3}" stroke="#f97316" stroke-width="3"/><line x1="${x0+w*0.25}" y1="${y0+h+4}" x2="${x0+w*0.25}" y2="${y0+h+24}" stroke="#f97316" stroke-width="2" stroke-dasharray="3 2"/><line x1="${x0+w*0.75}" y1="${y0+h+4}" x2="${x0+w*0.75}" y2="${y0+h+24}" stroke="#f97316" stroke-width="2" stroke-dasharray="3 2"/>`;
+      if(state.layers.rebar){
+        for(let i=0;i<=15;i++){ const sx = x0+8+i*(w-16)/15; stirs += `<line x1="${sx}" y1="${y0+6}" x2="${sx}" y2="${y0+h-6}" stroke="#38bdf8" stroke-width="1.1"/>`; }
+        rebar = `${stirs}<line x1="${x0-6}" y1="${y0+9}" x2="${x0+w+6}" y2="${y0+9}" stroke="#ef4444" stroke-width="2.2"/><line x1="${x0-6}" y1="${y0+h-9}" x2="${x0+w+6}" y2="${y0+h-9}" stroke="#22c55e" stroke-width="2.2"/>`;
+      }
+      const dims = svgDimH(x0, x0+w, y0+h+18, `L=${p.length_m}m`) + svgDimV(x0-10, y0, y0+h, `${p.h}`);
+      const calls = svgCallout(x0+w*0.6, y0+9, x0+w+12, y0+6, "1", `${p.top_count}Φ${p.top_dia} L=${p.length_m}m`, "#ef4444") + svgCallout(x0+w*0.6, y0+h-9, x0+w+12, y0+h-4, "2", `${p.bot_count}Φ${p.bot_dia}`, "#22c55e");
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<rect x="${x0-12}" y="${y0-14}" width="14" height="${h+28}" fill="#334155"/><rect x="${x0+w-2}" y="${y0-14}" width="14" height="${h+28}" fill="#334155"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${concFill}" stroke="${concStroke}" stroke-width="1.5"/>${form}${rebar}${dims}${calls}</svg>`;
     }
     if(m==="column"){
-      const p = state.column, x0=W/2-36, w=72, y0=24, h=H-44;
-      let stirs = "";
-      for(let i=0;i<=10;i++){ const sy = y0+12+i*(h-24)/10; stirs += `<line x1="${x0+8}" y1="${sy}" x2="${x0+w-8}" y2="${sy}" stroke="#38bdf8" stroke-width="1.2"/>`; }
-      return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0-24}" y="${y0-10}" width="${w+48}" height="12" fill="#334155"/><rect x="${x0-24}" y="${y0+h}" width="${w+48}" height="12" fill="#334155"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6"/>${stirs}<line x1="${x0+10}" y1="${y0-8}" x2="${x0+10}" y2="${y0+h+4}" stroke="#22c55e" stroke-width="2.2"/><line x1="${x0+w-10}" y1="${y0-8}" x2="${x0+w-10}" y2="${y0+h+4}" stroke="#22c55e" stroke-width="2.2"/><text x="12" y="16" fill="#facc15" font-size="10">Mặt đứng Cột H=${p.height_m}m</text></svg>`;
+      const p = state.column, x0=W/2-34, w=56, y0=20, h=H-44;
+      let stirs = "", form = "", rebar = "";
+      if(state.layers.form) form = `<line x1="${x0-3}" y1="${y0}" x2="${x0-3}" y2="${y0+h}" stroke="#f97316" stroke-width="3"/><line x1="${x0+w+3}" y1="${y0}" x2="${x0+w+3}" y2="${y0+h}" stroke="#f97316" stroke-width="3"/>`;
+      if(state.layers.rebar){
+        for(let i=0;i<=9;i++){ const sy = y0+10+i*(h-20)/9; stirs += `<line x1="${x0+7}" y1="${sy}" x2="${x0+w-7}" y2="${sy}" stroke="#38bdf8" stroke-width="1.1"/>`; }
+        rebar = `${stirs}<line x1="${x0+9}" y1="${y0-8}" x2="${x0+9}" y2="${y0+h+4}" stroke="#22c55e" stroke-width="2.2"/><line x1="${x0+w-9}" y1="${y0-8}" x2="${x0+w-9}" y2="${y0+h+4}" stroke="#22c55e" stroke-width="2.2"/>`;
+      }
+      const dims = svgDimV(x0-10, y0, y0+h, `H=${p.height_m}m`);
+      const calls = svgCallout(x0+w-9, y0+30, x0+w+18, y0+24, "1", `${p.main_count}Φ${p.main_dia}`, "#22c55e") + svgCallout(x0+w-7, y0+h/2, x0+w+18, y0+h/2+10, "2", `Đai Φ${p.stir_dia}a${p.stir_step}`, "#38bdf8");
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<rect x="${x0-20}" y="${y0-10}" width="${w+40}" height="10" fill="#334155"/><rect x="${x0-20}" y="${y0+h}" width="${w+40}" height="10" fill="#334155"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${concFill}" stroke="${concStroke}" stroke-width="1.5"/>${form}${rebar}${dims}${calls}</svg>`;
     }
-    return renderMemberCross(m, W, H).replace("Mặt cắt ", "Mặt đứng / Cắt dọc ");
+    return renderMemberCross(m, W, H);
   }
 
   function renderMemberPlan(m, W, H){
+    const pid = "hp_" + m + "_" + W;
+    const concFill = state.layers.conc ? `url(#${pid})` : "none";
     if(m==="beam" || m==="slab"){
-      const x0=45, y0=36, w=W-90, h=H-64;
+      const x0=44, y0=28, w=W-108, h=H-58;
       let grid = "";
-      for(let i=1;i<6;i++) grid += `<line x1="${x0+i*w/6}" y1="${y0}" x2="${x0+i*w/6}" y2="${y0+h}" stroke="#22c55e" stroke-width="1" stroke-dasharray="3 2"/>`;
-      for(let j=1;j<4;j++) grid += `<line x1="${x0}" y1="${y0+j*h/4}" x2="${x0+w}" y2="${y0+j*h/4}" stroke="#ef4444" stroke-width="1"/>`;
-      return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>${grid}<text x="12" y="18" fill="#cbd5e1" font-size="10">${m==="beam"?"Mặt bằng định vị Dầm &amp; Gối cột":"Mặt bằng rải thép Sàn 2 phương"}</text></svg>`;
+      if(state.layers.rebar){
+        for(let i=1;i<6;i++) grid += `<line x1="${x0+i*w/6}" y1="${y0}" x2="${x0+i*w/6}" y2="${y0+h}" stroke="#22c55e" stroke-width="1.1" stroke-dasharray="3 2"/>`;
+        for(let j=1;j<4;j++) grid += `<line x1="${x0}" y1="${y0+j*h/4}" x2="${x0+w}" y2="${y0+j*h/4}" stroke="#ef4444" stroke-width="1.1"/>`;
+      }
+      const dims = m==="slab" ? svgDimH(x0, x0+w, y0+h+12, `Ly=${state.slab.ly_m}m`) + svgDimV(x0-8, y0, y0+h, `Lx=${state.slab.lx_m}m`) : svgDimH(x0, x0+w, y0+h+12, `L=${state.beam.length_m}m`);
+      const calls = m==="slab" ? svgCallout(x0+w-18, y0+h/4, x0+w+12, y0+20, "1", `Φ${state.slab.dia}a${state.slab.step}`, "#ef4444") : "";
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${concFill}" stroke="#38bdf8" stroke-width="1.6"/>${grid}${dims}${calls}</svg>`;
     }
     if(m==="column"){
-      const cx=W/2, cy=H/2, s=64;
-      return `<svg viewBox="0 0 ${W} ${H}"><line x1="20" y1="${cy}" x2="${W-20}" y2="${cy}" stroke="#ef4444" stroke-dasharray="6 3" stroke-width="1"/><line x1="${cx}" y1="18" x2="${cx}" y2="${H-18}" stroke="#ef4444" stroke-dasharray="6 3" stroke-width="1"/><rect x="${cx-s/2}" y="${cy-s/2}" width="${s}" height="${s}" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="12" y="18" fill="#cbd5e1" font-size="10">Mặt bằng định vị Tim trục Cột</text></svg>`;
+      const cx=W/2, cy=H/2, s=56;
+      const form = state.layers.form ? `<rect x="${cx-s/2-4}" y="${cy-s/2-4}" width="${s+8}" height="${s+8}" fill="none" stroke="#f97316" stroke-width="2.5"/>` : "";
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<line x1="20" y1="${cy}" x2="${W-20}" y2="${cy}" stroke="#ef4444" stroke-dasharray="6 3" stroke-width="1"/><line x1="${cx}" y1="14" x2="${cx}" y2="${H-14}" stroke="#ef4444" stroke-dasharray="6 3" stroke-width="1"/><rect x="${cx-s/2}" y="${cy-s/2}" width="${s}" height="${s}" fill="${concFill}" stroke="#38bdf8" stroke-width="1.8"/>${form}${svgDimH(cx-s/2, cx+s/2, cy+s/2+14, `b=${state.column.b}`)}</svg>`;
     }
     if(m==="footing"){
-      const p=state.footing, x0=W/2-85, y0=32, w=170, h=H-56;
-      let piles="";
+      const p=state.footing, x0=W/2-75, y0=26, w=150, h=H-56;
+      let piles="", form="";
       const n=Math.min(6, Math.max(1, p.piles));
       for(let i=0;i<n;i++){
-        const px = x0+30 + (i%2)*(w-60), py = y0+26 + Math.floor(i/2)*((h-52)/Math.max(1,Math.ceil(n/2)-1));
-        piles += `<circle cx="${n===1?W/2:px}" cy="${n<=2?H/2:py}" r="11" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/>`;
+        const px = x0+28 + (i%2)*(w-56), py = y0+24 + Math.floor(i/2)*((h-48)/Math.max(1,Math.ceil(n/2)-1));
+        piles += `<circle cx="${n===1?W/2:px}" cy="${n<=2?H/2:py}" r="10" fill="#0f172a" stroke="#f59e0b" stroke-width="1.6"/>`;
       }
-      return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>${piles}<rect x="${W/2-18}" y="${H/2-18}" width="36" height="36" fill="#334155" stroke="#94a3b8"/><text x="12" y="18" fill="#cbd5e1" font-size="10">Mặt bằng Đài &amp; ${p.piles} tim cọc</text></svg>`;
+      if(state.layers.form) form = `<rect x="${x0-4}" y="${y0-4}" width="${w+8}" height="${h+8}" fill="none" stroke="#f97316" stroke-width="2.5"/>`;
+      return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${concFill}" stroke="#38bdf8" stroke-width="1.6"/>${form}${piles}<rect x="${W/2-16}" y="${H/2-16}" width="32" height="32" fill="#334155" stroke="#94a3b8"/>${svgDimH(x0, x0+w, y0+h+12, `${p.bx_m}x${p.by_m}m (${p.piles} cọc)`)}</svg>`;
     }
-    return `<svg viewBox="0 0 ${W} ${H}"><rect x="60" y="30" width="${W-120}" height="${H-54}" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/><line x1="60" y1="${H/2}" x2="${W-120}" y2="${H/2}" stroke="#94a3b8" stroke-width="1.5"/><path d="M90 ${H/2+24} H${W-140} L${W-152} ${H/2+18}" fill="none" stroke="#facc15" stroke-width="2"/><text x="12" y="18" fill="#cbd5e1" font-size="10">Mặt bằng Cầu thang 2 vế &amp; Chiếu nghỉ</text></svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}">${svgConcPattern(pid)}<rect x="52" y="24" width="${W-104}" height="${H-48}" fill="${concFill}" stroke="#38bdf8" stroke-width="1.6"/><line x1="52" y1="${H/2}" x2="${W-52}" y2="${H/2}" stroke="#94a3b8" stroke-width="1.4"/><path d="M84 ${H/2+20} H${W-96} L${W-108} ${H/2+14}" fill="none" stroke="#facc15" stroke-width="2"/>${svgDimH(52, W-52, H-16, `Rộng vế ${state.stair.width_mm}mm`)}</svg>`;
   }
 
   function renderMember3D(m, W, H){
-    const cx = W/2, cy = H/2 + 12;
+    const cx = W/2, cy = H/2 + 10;
     let body = "";
     if(m==="beam"){
       const sc = 28, L = Math.min(6.5, state.beam.length_m), b = 0.9, h = 1.4;
-      body += box3DLines(-L/2,-h/2,-b/2, L/2,h/2,b/2, cx, cy, sc, "#64748b", 1.2, "3 2");
-      body += box3DLines(-L/2+0.15,-h/2+0.15,-b/2+0.15, L/2-0.15,h/2-0.15,b/2-0.15, cx, cy, sc, "#22c55e", 1.8);
-      for(let i=-3;i<=3;i++){
-        const x = i*(L/8);
-        const pts = [[x,-h/2+0.15,-b/2+0.15],[x,h/2-0.15,-b/2+0.15],[x,h/2-0.15,b/2-0.15],[x,-h/2+0.15,b/2-0.15]].map(p=>proj3D(p[0],p[1],p[2],cx,cy,sc));
-        body += `<polygon points="${pts.map(q=>q.join(",")).join(" ")}" fill="none" stroke="#38bdf8" stroke-width="1.2"/>`;
+      if(state.layers.conc) body += box3DLines(-L/2,-h/2,-b/2, L/2,h/2,b/2, cx, cy, sc, "#64748b", 1.2, "3 2");
+      if(state.layers.form) body += box3DLines(-L/2,-h/2-0.08,-b/2-0.08, L/2,h/2+0.02,b/2+0.08, cx, cy, sc, "#f97316", 1.3, "5 3");
+      if(state.layers.rebar){
+        body += box3DLines(-L/2+0.15,-h/2+0.15,-b/2+0.15, L/2-0.15,h/2-0.15,b/2-0.15, cx, cy, sc, "#22c55e", 1.8);
+        for(let i=-3;i<=3;i++){
+          const x = i*(L/8);
+          const pts = [[x,-h/2+0.15,-b/2+0.15],[x,h/2-0.15,-b/2+0.15],[x,h/2-0.15,b/2-0.15],[x,-h/2+0.15,b/2-0.15]].map(p=>proj3D(p[0],p[1],p[2],cx,cy,sc));
+          body += `<polygon points="${pts.map(q=>q.join(",")).join(" ")}" fill="none" stroke="#38bdf8" stroke-width="1.2"/>`;
+        }
       }
     } else if(m==="column"){
       const sc = 30, b = 1.0, h = 3.2;
-      body += box3DLines(-b/2,-h/2,-b/2, b/2,h/2,b/2, cx, cy, sc, "#64748b", 1.2, "3 2");
-      body += box3DLines(-b/2+0.15,-h/2+0.1,-b/2+0.15, b/2-0.15,h/2-0.1,b/2-0.15, cx, cy, sc, "#22c55e", 1.8);
-      for(let i=-2;i<=2;i++){
-        const y = i*0.6;
-        const pts = [[-b/2+0.15,y,-b/2+0.15],[b/2-0.15,y,-b/2+0.15],[b/2-0.15,y,b/2-0.15],[-b/2+0.15,y,b/2-0.15]].map(p=>proj3D(p[0],p[1],p[2],cx,cy,sc));
-        body += `<polygon points="${pts.map(q=>q.join(",")).join(" ")}" fill="none" stroke="#38bdf8" stroke-width="1.3"/>`;
+      if(state.layers.conc) body += box3DLines(-b/2,-h/2,-b/2, b/2,h/2,b/2, cx, cy, sc, "#64748b", 1.2, "3 2");
+      if(state.layers.form) body += box3DLines(-b/2-0.1,-h/2,-b/2-0.1, b/2+0.1,h/2,b/2+0.1, cx, cy, sc, "#f97316", 1.3, "5 3");
+      if(state.layers.rebar){
+        body += box3DLines(-b/2+0.15,-h/2+0.1,-b/2+0.15, b/2-0.15,h/2-0.1,b/2-0.15, cx, cy, sc, "#22c55e", 1.8);
+        for(let i=-2;i<=2;i++){
+          const y = i*0.6;
+          const pts = [[-b/2+0.15,y,-b/2+0.15],[b/2-0.15,y,-b/2+0.15],[b/2-0.15,y,b/2-0.15],[-b/2+0.15,y,b/2-0.15]].map(p=>proj3D(p[0],p[1],p[2],cx,cy,sc));
+          body += `<polygon points="${pts.map(q=>q.join(",")).join(" ")}" fill="none" stroke="#38bdf8" stroke-width="1.3"/>`;
+        }
       }
     } else if(m==="slab" || m==="footing"){
       const sc = 28, lx = 3.4, lz = 2.6, th = m==="slab"?0.45:1.1;
-      body += box3DLines(-lx/2,-th/2,-lz/2, lx/2,th/2,lz/2, cx, cy, sc, "#38bdf8", 1.5);
-      body += box3DLines(-lx/2+0.2,-th/2+0.12,-lz/2+0.2, lx/2-0.2,th/2-0.12,lz/2-0.2, cx, cy, sc, "#22c55e", 1.5);
+      if(state.layers.conc) body += box3DLines(-lx/2,-th/2,-lz/2, lx/2,th/2,lz/2, cx, cy, sc, "#38bdf8", 1.5);
+      if(state.layers.form) body += box3DLines(-lx/2-0.08,-th/2-0.08,-lz/2-0.08, lx/2+0.08,th/2,lz/2+0.08, cx, cy, sc, "#f97316", 1.3, "5 3");
+      if(state.layers.rebar) body += box3DLines(-lx/2+0.2,-th/2+0.12,-lz/2+0.2, lx/2-0.2,th/2-0.12,lz/2-0.2, cx, cy, sc, "#22c55e", 1.5);
       if(m==="footing"){
         for(const px of [-1.0,1.0]) for(const pz of [-0.7,0.7]){
           body += box3DLines(px-0.2,-th/2-1.1,pz-0.2, px+0.2,-th/2,pz+0.2, cx, cy, sc, "#f59e0b", 1.3);
@@ -4905,11 +5005,12 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     } else {
       const sc = 26;
       for(let s=0;s<5;s++){
-        body += box3DLines(-2+s*0.7, -1+s*0.45, -1.0, -1.3+s*0.7, -0.55+s*0.45, 1.0, cx, cy, sc, "#38bdf8", 1.4);
+        if(state.layers.conc) body += box3DLines(-2+s*0.7, -1+s*0.45, -1.0, -1.3+s*0.7, -0.55+s*0.45, 1.0, cx, cy, sc, "#38bdf8", 1.4);
       }
-      body += box3DLines(1.5, 1.25, -1.0, 2.7, 1.6, 1.0, cx, cy, sc, "#22c55e", 1.5);
+      if(state.layers.form) body += box3DLines(-2.1,-1.1,-1.05, 2.75,1.55,1.05, cx, cy, sc, "#f97316", 1.2, "5 3");
+      if(state.layers.rebar) body += box3DLines(1.5, 1.25, -1.0, 2.7, 1.6, 1.0, cx, cy, sc, "#22c55e", 1.5);
     }
-    return `<svg viewBox="0 0 ${W} ${H}">${body}<text x="10" y="16" fill="#94a3b8" font-size="10">3D Lồng thép (Yaw=${state.bim.yaw}° Pitch=${state.bim.pitch}°)</text></svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}">${body}<text x="10" y="14" fill="#94a3b8" font-size="9.5">3D (${state.layers.conc?'BT ':''}${state.layers.rebar?'Thép ':''}${state.layers.form?'Cốp pha':''}) Yaw=${state.bim.yaw}°</text></svg>`;
   }
 
   function proj3D(x, y, z, cx, cy, sc){
@@ -5073,12 +5174,16 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
         </div>
       `;
       const viewBar = `
-        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center;">
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;align-items:center;">
           ${[["quad","4 Góc nhìn"],["cross","Mặt cắt Ngang"],["long","Mặt cắt Dọc"],["plan","Mặt bằng"],["3d","3D Lồng thép"]].map(([id,lb])=>`<button class="vr-btn-sec ${vw===id?'active':''}" onclick="window.VinhRebarSuite.setRoot('memberView','${id}')">${lb}</button>`).join("")}
           <span style="margin-left:auto;font-size:10px;color:#94a3b8;">Yaw ${state.bim.yaw}°</span>
-          <input type="range" min="-180" max="180" value="${state.bim.yaw}" style="width:65px;" oninput="window.VinhRebarSuite.set('bim','yaw',+this.value)">
+          <input type="range" min="-180" max="180" value="${state.bim.yaw}" style="width:55px;" oninput="window.VinhRebarSuite.set('bim','yaw',+this.value)">
           <span style="font-size:10px;color:#94a3b8;">Pitch ${state.bim.pitch}°</span>
-          <input type="range" min="-85" max="85" value="${state.bim.pitch}" style="width:55px;" oninput="window.VinhRebarSuite.set('bim','pitch',+this.value)">
+          <input type="range" min="-85" max="85" value="${state.bim.pitch}" style="width:50px;" oninput="window.VinhRebarSuite.set('bim','pitch',+this.value)">
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center;font-size:10.5px;">
+          <span style="color:#94a3b8;">Lớp hiển thị:</span>
+          ${[["conc","Bê tông","#94a3b8"],["rebar","Cốt thép","#4ade80"],["form","Ván khuôn","#f97316"],["dim","Dim & Ghi chú","#facc15"]].map(([k,lb,col])=>`<button class="vr-btn-sec ${state.layers[k]?'active':''}" style="padding:3px 7px;border-color:${state.layers[k]?col:'#334155'};" onclick="window.VinhRebarSuite.toggleLayer('${k}')">${state.layers[k]?'✓':'✕'} ${lb}</button>`).join("")}
         </div>
       `;
       if(vw === "quad"){
@@ -5100,17 +5205,16 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
         C.innerHTML = viewBar + `<div class="vr-svg">${renderMember3D(m, 580, 340)}</div>`;
       }
       R.innerHTML = `
-        <div class="vr-title">Kết quả Bóc tách &amp; Neo nối</div>
-        <div class="vr-kpi"><span>Bê tông</span><strong>${res.conc} m³</strong></div>
-        <div class="vr-kpi"><span>Ván khuôn</span><strong>${res.form} m²</strong></div>
-        <div class="vr-kpi"><span>Tổng Cốt thép</span><strong style="color:#4ade80;">${res.steel} kg (${res.kg_m3} kg/m³)</strong></div>
-        <div class="vr-kpi"><span>Hàm lượng thép μ</span><strong>${res.mu}%</strong></div>
-        <div style="font-size:11px;color:#cbd5e1;">${res.detail}</div>
-        <hr style="border-color:#334155;">
-        <div class="vr-title">Neo &amp; Nối chồng Φ${state.anchor.dia}</div>
-        <div class="vr-kpi"><span>Neo cơ sở L0,an</span><strong>${anc.l0} mm</strong></div>
-        <div class="vr-kpi"><span>Neo tính toán Lan</span><strong style="color:#38bdf8;">${anc.lan} mm (${anc.lan_d}d)</strong></div>
-        <div class="vr-kpi"><span>Nối chồng Llap</span><strong style="color:#fbbf24;">${anc.llap} mm (${anc.llap_d}d)</strong></div>
+        <div class="vr-title">Bê tông, Ván khuôn &amp; Cốt thép</div>
+        <div class="vr-kpi"><span>Bê tông (${res.concGrade})</span><strong>${res.conc} m³</strong></div>
+        <div class="vr-kpi"><span>Ván khuôn (Màu cam)</span><strong style="color:#fb923c;">${res.form} m²</strong><div style="font-size:10px;color:#cbd5e1;">${res.formDetail}</div></div>
+        <div class="vr-kpi"><span>Tổng Cốt thép (μ = ${res.mu}%)</span><strong style="color:#4ade80;">${res.steel} kg (${res.kg_m3} kg/m³)</strong></div>
+        <div class="vr-title" style="margin-top:4px;">Ghi chú Thanh thép (TCVN)</div>
+        <table class="vr-tbl"><thead><tr><th>SH</th><th>Vị trí / Chủng loại</th><th>SL×Φ</th><th>Dài(m)</th><th>KL(kg)</th></tr></thead><tbody>
+          ${res.bars.map(b=>`<tr><td><b>${b.id}</b></td><td>${b.role} <span style="color:#94a3b8;">(${b.grade})</span></td><td>${b.qty}Φ${b.dia}</td><td>${b.lenM}</td><td>${b.w}</td></tr>`).join("")}
+        </tbody></table>
+        <div class="vr-title" style="margin-top:4px;">Neo &amp; Nối chồng Φ${state.anchor.dia}</div>
+        <div class="vr-kpi"><span>Lan / Llap</span><strong style="color:#38bdf8;">${anc.lan}mm (${anc.lan_d}d) / ${anc.llap}mm (${anc.llap_d}d)</strong></div>
       `;
     } else if(state.tab === "kcs"){
       const isCol = state.kcsMode === "col";
@@ -5342,6 +5446,7 @@ Trả về JSON: {"reply": "toàn bộ nội dung văn bản hành chính hoàn 
     },
     set(obj, k, v){ state[obj][k] = v; render(); },
     setRoot(k, v){ state[k] = v; render(); },
+    toggleLayer(k){ state.layers[k] = !state.layers[k]; render(); },
     setAngle(y, p){ state.bim.yaw = y; state.bim.pitch = p; if(state.tab !== "member") state.tab = "bim3d"; render(); },
     addCurrentToProject(){
       const r = calcMember(state.memberMode);
