@@ -223,6 +223,30 @@ export function calcBuildAgeCheck(birthYear: number, buildYear: number) {
   };
 }
 
+export function findBorrowableAges(homeownerYear: number, buildYear: number) {
+  const bHome = BRANCHES[(((homeownerYear - 4) % 12) + 12) % 12];
+  const XUNG: Record<string, string> = {
+    Tý: "Ngọ", Ngọ: "Tý", Sửu: "Mùi", Mùi: "Sửu", Dần: "Thân", Thân: "Dần",
+    Mão: "Dậu", Dậu: "Mão", Thìn: "Tuất", Tuất: "Thìn", Tỵ: "Hợi", Hợi: "Tỵ",
+  };
+  const LUC_HOP: Record<string, string> = {
+    Tý: "Sửu", Sửu: "Tý", Dần: "Hợi", Hợi: "Dần", Mão: "Tuất", Tuất: "Mão",
+    Thìn: "Dậu", Dậu: "Thìn", Tỵ: "Thân", Thân: "Tỵ", Ngọ: "Mùi", Mùi: "Ngọ",
+  };
+  const results: { year: number; canChi: string; tuoiMu: number; relation: string }[] = [];
+  for (let y = 1955; y <= 2002; y++) {
+    const chk = calcBuildAgeCheck(y, buildYear);
+    if (!chk.isTamTai && !chk.kimLauReason && chk.hoangOc.good) {
+      const bY = BRANCHES[(((y - 4) % 12) + 12) % 12];
+      if (bY === XUNG[bHome]) continue;
+      const sY = STEMS[(((y - 4) % 10) + 10) % 10];
+      const rel = LUC_HOP[bHome] === bY ? "Lục Hợp (Ưu tiên 1)" : "Hợp / Bình hòa";
+      results.push({ year: y, canChi: `${sY} ${bY}`, tuoiMu: chk.tuoiMu, relation: rel });
+    }
+  }
+  return results.sort((a, b) => (a.relation.includes("Lục Hợp") ? -1 : 1) - (b.relation.includes("Lục Hợp") ? -1 : 1)).slice(0, 6);
+}
+
 const TRUC_12 = [
   ["Kiến", "Bình", "Tốt cho khởi sự, xuất hành; kỵ động thổ"],
   ["Trừ", "Cát", "Tốt cho dọn dẹp, chữa bệnh, giải trừ"],

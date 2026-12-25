@@ -25,11 +25,13 @@ import {
   castThreeCoins,
   compareAges,
   detailedFengShuiAnalysis,
+  findBorrowableAges,
   interpretHexagram,
   lucHaoForHexagram,
   maiHoaFromNumbers,
 } from "./engine-index.ts";
 import { HEXAGRAM_TEXTS } from "./data/hexagramTexts.ts";
+import { CompassSvg } from "./components/CompassSvg.tsx";
 import { LunarCalendarTab } from "./components/LunarCalendarTab.tsx";
 import { MediaUploadPanel, type UploadedMedia } from "./components/MediaUploadPanel.tsx";
 import type { TuongAssessmentInput } from "./data/nhanTuong.ts";
@@ -255,6 +257,35 @@ export default function App() {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
   };
 
+  const handleRealTimeMaiHoa = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    const h = now.getHours();
+    const min = now.getMinutes();
+    const upper = y + m + d;
+    const lower = upper + h + 1;
+    const moving = upper + h + min + 1;
+    setMethod("mai_hoa");
+    setMhNums([upper, lower, moving]);
+    const next = maiHoaFromNumbers(upper, lower, moving).values;
+    setValues(next);
+    const b = buildHexagram(next);
+    const entry: HistoryEntry = {
+      id: `${Date.now()}`,
+      at: now.toLocaleString("vi-VN"),
+      question: question.trim() || "(Mai Hoa Thời Gian Thực)",
+      method: "mai_hoa",
+      values: next,
+      baseName: b.base.hanViet,
+      changedName: b.changed ? b.changed.hanViet : null,
+    };
+    const updated = [entry, ...history].slice(0, 20);
+    setHistory(updated);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+  };
+
   const filteredHexagrams = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return HEXAGRAMS;
@@ -320,6 +351,7 @@ export default function App() {
 
   const batTrach = useMemo(() => calcBatTrach(birthYear, gender), [birthYear, gender]);
   const buildAge = useMemo(() => calcBuildAgeCheck(birthYear, fsViewYear), [birthYear, fsViewYear]);
+  const borrowAges = useMemo(() => findBorrowableAges(birthYear, fsViewYear), [birthYear, fsViewYear]);
   const layoutAdvice = useMemo(() => buildLayoutAdvice(batTrach.directions), [batTrach]);
   const flyingStars = useMemo(() => calcFlyingStars(period, facingDeg), [period, facingDeg]);
   const annualFs = useMemo(() => calcAnnualAfflictions(fsViewYear), [fsViewYear]);
@@ -467,9 +499,18 @@ export default function App() {
                 </div>
               )}
 
-              <button className="btn-primary" onClick={handleCast}>
-                {method === "manual" ? "Lưu & Phân tích Quẻ" : "Gieo Quẻ Ngay"}
-              </button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="btn-primary" style={{ flex: 1 }} onClick={handleCast}>
+                  {method === "manual" ? "Lưu & Phân tích Quẻ" : "Gieo Quẻ Ngay"}
+                </button>
+                <button
+                  className="btn-ghost"
+                  onClick={handleRealTimeMaiHoa}
+                  title="Lấy Năm + Tháng + Ngày + Giờ + Phút hiện tại lập quẻ Mai Hoa Dịch Số"
+                >
+                  ⏱ Mai Hoa Thời Gian Thực
+                </button>
+              </div>
             </div>
 
             <div className="card">
@@ -512,6 +553,21 @@ export default function App() {
           </div>
 
           <div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
+              <span className="muted" style={{ fontSize: "0.78rem" }}>6 hào (Hào 1 → 6):</span>
+              {values.map((v, i) => {
+                const isMoving = v === 6 || v === 9;
+                return (
+                  <span
+                    key={i}
+                    className={`badge ${isMoving ? "badge-hung" : "badge-kv"}`}
+                    title={`Hào ${i + 1}: ${v === 9 ? "Lão Dương (động)" : v === 6 ? "Lão Âm (động)" : v === 7 ? "Thiếu Dương" : "Thiếu Âm"}`}
+                  >
+                    H{i + 1}: {v}{isMoving ? "★" : ""}
+                  </span>
+                );
+              })}
+            </div>
             <div className="hex-boxes">
               <div className="hex-box">
                 <div className="tag">Quẻ Bản · #{built.base.id} · {built.structureType}</div>
@@ -1085,13 +1141,35 @@ export default function App() {
 
             <div style={{ marginTop: 14, borderTop: "1px solid var(--border)", paddingTop: 10 }}>
               <h3 style={{ margin: "0 0 8px", color: "var(--gold)" }}>Phân Bổ Ngũ Hành (Tứ Trụ + Lệnh Tháng)</h3>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                {Object.entries(baziChart.counts).map(([el, val]) => (
-                  <span key={el} className="badge badge-kv" style={{ fontSize: "0.85rem", padding: "4px 10px" }}>
-                    {el}: <strong>{val}</strong>
-                  </span>
-                ))}
-              </div>
+              {(() => {
+                const entries = Object.entries(baziChart.counts) as [string, number][];
+                const total = entries.reduce((acc, [, v]) => acc + v, 0) || 1;
+                const colors: Record<string, string> = {
+                  "Mộc": "#3fb950",
+                  "Hỏa": "#f85149",
+                  "Thổ": "#d4a843",
+                  "Kim": "#a3b3c6",
+                  "Thủy": "#58a6ff",
+                };
+                return (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                    {entries.map(([el, val]) => {
+                      const pct = Math.round((val / total) * 100);
+                      return (
+                        <div key={el} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.82rem" }}>
+                          <span style={{ width: 42, fontWeight: 700 }}>{el}</span>
+                          <div style={{ flex: 1, height: 10, background: "var(--panel-2)", borderRadius: 99, overflow: "hidden", border: "1px solid var(--border)" }}>
+                            <div style={{ width: `${pct}%`, height: "100%", background: colors[el] ?? "var(--gold)", borderRadius: 99, transition: "width 0.3s ease" }} />
+                          </div>
+                          <span className="muted" style={{ width: 64, textAlign: "right" }}>
+                            <strong>{val}</strong> ({pct}%)
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             <div style={{ marginTop: 14, borderTop: "1px solid var(--border)", paddingTop: 10 }}>
@@ -1147,6 +1225,20 @@ export default function App() {
                   • {buildAge.tamTaiDetail} · {buildAge.kimLauReason ?? "Không phạm Kim Lâu"} · Hoang Ốc: {buildAge.hoangOc.name} ({buildAge.hoangOc.good ? "Tốt" : "Xấu"})
                 </div>
                 <div style={{ color: "var(--gold)", fontWeight: 600, marginTop: 2 }}>{buildAge.verdict}</div>
+                {!buildAge.verdict.includes("ĐẸP") && borrowAges.length > 0 && (
+                  <div style={{ marginTop: 8, padding: "8px 10px", background: "var(--panel-2)", borderRadius: 8, border: "1px solid var(--border)" }}>
+                    <div style={{ fontWeight: 600, fontSize: "0.8rem", color: "var(--cat)", marginBottom: 4 }}>
+                      Gợi ý Mượn Tuổi Làm Nhà năm {fsViewYear}:
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {borrowAges.map((b) => (
+                        <span key={b.year} className="badge badge-cat" title={`${b.relation} — ${b.tuoiMu} tuổi mụ`}>
+                          {b.year} ({b.canChi}) · {b.relation}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1201,6 +1293,11 @@ export default function App() {
           </div>
 
           <div>
+            <div className="card">
+              <h2>La Bàn Bát Trạch 8 Hướng ({batTrach.cungPhi})</h2>
+              <CompassSvg cungPhi={batTrach.cungPhi} directions={batTrach.directions} facingDeg={facingDeg} />
+            </div>
+
             <div className="card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
                 <h2 style={{ margin: 0 }}>Tư Vấn Hướng Nhà & Bày Trí Đồ Đạc (Nhà Ở & Văn Phòng)</h2>

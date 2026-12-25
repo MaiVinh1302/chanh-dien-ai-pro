@@ -6,6 +6,13 @@ export default defineConfig({
   base: "./",
   build: {
     outDir: "../kinh-dich",
-    emptyOutDir: true
-  }
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          docx: ["docx"],
+        },
+      },
+    },
+  },
 });
